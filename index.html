@@ -356,6 +356,9 @@ function renderOrders() {
     ${mineB.length ? mineB.map(b => `<div class="card row between"><div><b>${esc(b.storeName)}</b><div class="small muted">${esc(b.service)}</div><div class="small bold">${b.day} às ${b.slot}</div></div><span class="tag ok">Confirmado</span></div>`).join('') : '<p class="small muted">Nenhum horário marcado.</p>'}`;
 }
 /* ---------- FIM: meus pedidos ---------- */
+  window.addEventListener('scroll', () => {
+  document.querySelector('.topbar').classList.toggle('scrolled', window.scrollY > 8);
+});
 
 /* ============ FIM: JAVASCRIPT DO MORADOR ============ */
 </script>
