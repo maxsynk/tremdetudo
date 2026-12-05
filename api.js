@@ -3,8 +3,7 @@
    Se API_URL estiver vazio, os HTMLs caem no modo protótipo (localStorage).
    ====================================================================== */
 
-const API_URL = ''; // <-- COLOQUE AQUI: 'https://trem-api.SEU-SUBDOMINIO.workers.dev'
-
+const API_URL = ''; // https://systemgym-api.maxprimefotovideo.workers.dev
 const API_ON = !!API_URL;
 const TOKEN_KEY = 'trem-token';
 const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
