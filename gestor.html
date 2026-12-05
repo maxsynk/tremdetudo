@@ -36,7 +36,10 @@
 
     <!-- INÍCIO: Aguardando aprovação -->
     <section>
-      <h2 class="h2" style="margin-bottom:12px">Aguardando aprovação</h2>
+      <div class="row between" style="margin-bottom:12px">
+        <h2 class="h2">Aguardando aprovação</h2>
+        <span class="tag brand" id="pending-count" style="height:auto;padding:4px 10px"></span>
+      </div>
       <div class="stack" id="pending"></div>
     </section>
     <!-- FIM: Aguardando aprovação -->
@@ -79,8 +82,12 @@ function render() {
     <div class="kpi"><span>Receita/mês</span><b style="font-size:18px;margin-top:4px">${brl(receita)}</b></div>
     <div class="kpi"><span>Bairros</span><b>${BAIRROS.length}</b></div>`;
 
+  const pc = $('pending-count');
+  pc.textContent = DB.pending.length ? `${DB.pending.length} nova${DB.pending.length > 1 ? 's' : ''}` : '';
+  pc.style.display = DB.pending.length ? '' : 'none';
+
   $('pending').innerHTML = DB.pending.length ? DB.pending.map(p => `
-    <div class="card">
+    <div class="card new">
       <div class="row between"><div class="grow"><div class="xs muted">${p.store.bairro}</div><b>${esc(p.store.name)}</b>
         <div class="small muted">${p.store.category} · Plano ${PLANS[p.store.plan].name}</div></div></div>
       <div class="row sep"><button class="btn btn-primary btn-sm grow" onclick="approve('${p.pid}')">Aprovar</button><button class="btn btn-ghost btn-sm" onclick="reject('${p.pid}')">Recusar</button></div>

@@ -16,7 +16,7 @@
 <div class="app">
 
   <!-- INÍCIO: Cabeçalho -->
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
     <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
   </header>
@@ -113,6 +113,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('bairro').innerHTML = BAIRROS.map(b => `<option>${b}</option>`).join('');
   $('devlinks').innerHTML = devLinks('index.html');
   renderCats(); renderChips(); render(); updateCart();
+
+  // Header ganha borda ao rolar (efeito iFood)
+  window.addEventListener('scroll', () => {
+    $('topbar').classList.toggle('scrolled', window.scrollY > 8);
+  }, { passive:true });
 });
 window.onDbChange = () => { render(); if (!$('orders-ov').classList.contains('hidden')) renderOrders(); };
 /* ---------- FIM: início da página ---------- */
@@ -179,7 +184,7 @@ function render() {
     <div class="hl-card" onclick="openStore(${s.id})">
       <div class="tile"><i class="fa-solid ${CAT_ICON[s.category]}"></i></div>
       <div class="grow"><div class="bold ellipsis">${esc(s.name)}</div>
-        <div class="small muted"><span class="star"><i class="fa-solid fa-star"></i></span> ${rate(s.rating)} · ${s.time.split(' · ')[0]}</div></div>
+        <div class="small"><span class="star"><i class="fa-solid fa-star"></i></span> ${rate(s.rating)} · ${s.time.split(' · ')[0]}</div></div>
     </div>`).join('');
 
   $('list').innerHTML = list.length
@@ -356,9 +361,6 @@ function renderOrders() {
     ${mineB.length ? mineB.map(b => `<div class="card row between"><div><b>${esc(b.storeName)}</b><div class="small muted">${esc(b.service)}</div><div class="small bold">${b.day} às ${b.slot}</div></div><span class="tag ok">Confirmado</span></div>`).join('') : '<p class="small muted">Nenhum horário marcado.</p>'}`;
 }
 /* ---------- FIM: meus pedidos ---------- */
-  window.addEventListener('scroll', () => {
-  document.querySelector('.topbar').classList.toggle('scrolled', window.scrollY > 8);
-});
 
 /* ============ FIM: JAVASCRIPT DO MORADOR ============ */
 </script>

@@ -60,13 +60,19 @@
       <div class="card stack">
         <h2 class="h2">Novo item</h2>
         <div class="row" style="align-items:flex-start">
-          <div style="width:96px;flex:none"><div class="photo-box" id="photo" onclick="fakePhoto()"><i class="fa-solid fa-camera"></i>Foto 400x400</div></div>
+          <div style="width:96px;flex:none">
+            <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="onPhoto(event)">
+            <div class="photo-box" id="photo" onclick="$('photo-input').click()">
+              <i class="fa-solid fa-camera"></i>
+              <span>Toque para enviar</span>
+            </div>
+          </div>
           <div class="grow stack" style="margin-top:0">
             <input id="p-name" class="field" placeholder="Nome (ex: Café Mineiro 500g)">
             <div class="row"><input id="p-price" class="field" type="number" step="0.01" placeholder="Preço (R$)"><input id="p-unit" class="field" placeholder="Unidade"></div>
           </div>
         </div>
-        <div class="tag ok hidden" id="photo-ok" style="height:auto;padding:8px 10px;font-size:13px">Foto ajustada em fundo branco 400x400 (38 KB)</div>
+        <div class="tag ok hidden" id="photo-ok" style="height:auto;padding:8px 10px;font-size:13px"></div>
         <button class="btn btn-primary btn-block" onclick="addItem()">Salvar no catálogo</button>
       </div>
       <h2 class="h2" style="margin:20px 0 4px">Itens cadastrados</h2>
@@ -81,7 +87,7 @@
 <script>
 /* ============ INÍCIO: JAVASCRIPT DA LOJA ============ */
 
-let tab = 'pedidos', photoDone = false;
+let tab = 'pedidos', fotoBlob = null, fotoTipo = null;
 
 /* ---------- INÍCIO: início da página ---------- */
 document.addEventListener('DOMContentLoaded', () => {
@@ -166,22 +172,58 @@ function simulateOrder() {
     total:its.reduce((a, i) => a + i.price, 0) + s.fee, payment:'Pix na entrega', status:'Novo Pedido' });
   saveDB(); render(); toast('Novo pedido chegou!');
 }
-function fakePhoto() {
-  photoDone = true;
-  $('photo').innerHTML = '<span style="font-size:36px">📦</span>400x400 OK';
-  $('photo-ok').classList.remove('hidden');
+
+/* ---------- INÍCIO: foto real ---------- */
+async function onPhoto(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const box = $('photo');
+  box.classList.add('has-photo');
+  box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Reduzindo…</span>';
+
+  try {
+    const { comprimirFoto } = await import('./comprimir-foto.js');
+    const blob = await comprimirFoto(f);
+    fotoBlob = blob;
+    fotoTipo = blob.type;
+    const kb = Math.round(blob.size / 1024);
+    const url = URL.createObjectURL(blob);
+    box.innerHTML = `<img src="${url}" alt="Prévia da foto">`;
+    $('photo-ok').textContent = `Foto pronta: ${kb} KB · quadrada 600px, fundo branco`;
+    $('photo-ok').classList.remove('hidden');
+  } catch (e) {
+    box.classList.remove('has-photo');
+    box.innerHTML = '<i class="fa-solid fa-camera"></i><span>Toque para enviar</span>';
+    $('photo-ok').classList.add('hidden');
+    toast(e.message || 'Falha ao processar foto');
+  }
 }
+/* ---------- FIM: foto real ---------- */
+
 function addItem() {
   const s = cur();
   if (s.type !== 'produtos') { toast('Escolha uma loja de produtos no topo.'); return; }
   const name = $('p-name').value.trim(), price = parseFloat($('p-price').value), unit = $('p-unit').value.trim() || 'unidade';
   if (!name || isNaN(price)) { toast('Preencha nome e preço.'); return; }
-  s.sections[0].items.unshift({ id:Date.now(), name, desc:'Item novo no catálogo.', price, unit, emoji:photoDone ? '📦' : '🛍️' });
+
+  // Emoji do item: usa o nome como dica, sem depender de foto nesta fase
+  s.sections[0].items.unshift({ id:Date.now(), name, desc:'Item novo no catálogo.', price, unit, emoji:'🛍️' });
   saveDB();
+
+  // A foto fica pronta em fotoBlob/fotoTipo. Quando a API estiver plugada,
+  // este é o ponto onde se chama enviarFoto() do comprimir-foto.js:
+  //   const { enviarFoto } = await import('./comprimir-foto.js');
+  //   const r = await enviarFoto(arquivo, API_URL, token); // retorna { url, chave }
+  if (fotoBlob) {
+    console.log('Foto pronta para upload:', { bytes: fotoBlob.size, tipo: fotoTipo });
+  }
+
   ['p-name', 'p-price', 'p-unit'].forEach(i => $(i).value = '');
-  photoDone = false;
-  $('photo').innerHTML = '<i class="fa-solid fa-camera"></i>Foto 400x400';
+  fotoBlob = null; fotoTipo = null;
+  $('photo').classList.remove('has-photo');
+  $('photo').innerHTML = '<i class="fa-solid fa-camera"></i><span>Toque para enviar</span>';
   $('photo-ok').classList.add('hidden');
+  $('photo-input').value = '';
   render(); toast('Item salvo no catálogo');
 }
 /* ---------- FIM: ações ---------- */
