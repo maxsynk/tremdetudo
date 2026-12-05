@@ -8,55 +8,57 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<script src="api.js"></script>
 <script src="trem-core.js"></script>
 </head>
 <body>
 
-<!-- ============ INÍCIO: gestor.html (PAINEL DO GESTOR) ============ -->
 <div class="app" style="padding-bottom:32px">
-
-  <!-- INÍCIO: Cabeçalho -->
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
     <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
   </header>
-  <!-- FIM: Cabeçalho -->
 
   <div class="pad stack">
-    <!-- INÍCIO: Números -->
-    <div class="kpis" id="kpis"></div>
-    <!-- FIM: Números -->
 
-    <!-- INÍCIO: Planos -->
-    <div class="choices">
-      <div class="card"><div class="row between"><b>Básico</b><b style="color:var(--brand-text)">R$ 39,90</b></div><p class="small muted" style="margin-top:4px">Catálogo ou agenda + pedidos. 1º mês grátis.</p></div>
-      <div class="card"><div class="row between"><b>Destaque</b><b style="color:var(--brand-text)">R$ 79,90</b></div><p class="small muted" style="margin-top:4px">Topo da lista do bairro + selo + banner.</p></div>
+    <!-- Login -->
+    <div class="card stack hidden" id="login-card">
+      <h2 class="h2">Entrar como gestor</h2>
+      <input id="l-wa" class="field" placeholder="WhatsApp (só números)">
+      <input id="l-senha" class="field" type="password" placeholder="Senha">
+      <button class="btn btn-primary btn-block" onclick="fazerLogin()">Entrar</button>
+      <p class="small muted">Primeiro gestor? Rode o <code>curl</code> do LEIAME.</p>
     </div>
-    <!-- FIM: Planos -->
 
-    <!-- INÍCIO: Aguardando aprovação -->
-    <section>
-      <div class="row between" style="margin-bottom:12px">
-        <h2 class="h2">Aguardando aprovação</h2>
-        <span class="tag brand" id="pending-count" style="height:auto;padding:4px 10px"></span>
+    <!-- Painel -->
+    <div id="painel" class="stack hidden">
+      <div class="row between">
+        <div class="grow"><div class="xs muted">Logado como</div><div class="bold" id="user-nome"></div></div>
+        <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
       </div>
-      <div class="stack" id="pending"></div>
-    </section>
-    <!-- FIM: Aguardando aprovação -->
 
-    <!-- INÍCIO: Lojas e mensalidades -->
-    <section>
-      <h2 class="h2" style="margin-bottom:4px">Lojas e mensalidades</h2>
-      <div id="stores"></div>
-    </section>
-    <!-- FIM: Lojas e mensalidades -->
+      <div class="kpis" id="kpis"></div>
 
-    <!-- INÍCIO: Por bairro -->
-    <section>
-      <h2 class="h2" style="margin-bottom:12px">Por bairro</h2>
-      <div class="card" id="bairros"></div>
-    </section>
-    <!-- FIM: Por bairro -->
+      <div class="choices">
+        <div class="card"><div class="row between"><b>Básico</b><b style="color:var(--brand-text)">R$ 39,90</b></div><p class="small muted" style="margin-top:4px">Catálogo ou agenda + pedidos. 1º mês grátis.</p></div>
+        <div class="card"><div class="row between"><b>Destaque</b><b style="color:var(--brand-text)">R$ 79,90</b></div><p class="small muted" style="margin-top:4px">Topo da lista do bairro + selo + banner.</p></div>
+      </div>
+
+      <div class="card stack">
+        <h2 class="h2">Criar loja nova</h2>
+        <input id="c-nome" class="field" placeholder="Nome da loja">
+        <div class="row"><input id="c-cat" class="field" placeholder="Categoria (Mercearia...)"><select id="c-tipo" class="field"><option value="pedido">Catálogo</option><option value="agenda">Agenda</option></select></div>
+        <select id="c-bairro" class="field"></select>
+        <input id="c-dono" class="field" placeholder="Nome do dono">
+        <div class="row"><input id="c-dono-wa" class="field" placeholder="WhatsApp do dono"><input id="c-dono-senha" class="field" type="password" placeholder="Senha (mín. 6)"></div>
+        <button class="btn btn-primary btn-block" onclick="criarLoja()">Criar loja</button>
+      </div>
+
+      <section>
+        <h2 class="h2" style="margin-bottom:12px">Lojas</h2>
+        <div id="stores"></div>
+      </section>
+    </div>
   </div>
 
   <div class="devlinks" id="devlinks"></div>
@@ -64,72 +66,106 @@
 
 <script>
 /* ============ INÍCIO: JAVASCRIPT DO GESTOR ============ */
+let LOJAS = [];
+let BAIRROS_API = [];
+let MODO_API = false;
 
-/* ---------- INÍCIO: início da página ---------- */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   $('brand').innerHTML = brandHTML({ sub:'Painel do Gestor' });
   $('devlinks').innerHTML = devLinks('gestor.html', ' · <button onclick="resetTest()">Restaurar dados de teste</button>');
-  render();
+  window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
+
+  MODO_API = !!window.api && api.on();
+
+  if (!MODO_API) {
+    LOJAS = DB.stores;
+    $('painel').classList.remove('hidden');
+    $('c-bairro').innerHTML = BAIRROS.map((b, i) => `<option value="${i+1}">${b}</option>`).join('');
+    render();
+    return;
+  }
+  if (!api.temToken()) { $('login-card').classList.remove('hidden'); return; }
+  await carregarTudo();
 });
-window.onDbChange = render;
-/* ---------- FIM: início da página ---------- */
 
-/* ---------- INÍCIO: tela ---------- */
+async function fazerLogin() {
+  const wa = $('l-wa').value.trim(), senha = $('l-senha').value;
+  if (!wa || !senha) return toast('Informe WhatsApp e senha.');
+  try {
+    await api.login('gestor', wa, senha);
+    $('login-card').classList.add('hidden');
+    await carregarTudo();
+  } catch (e) { toast(e.message); }
+}
+function sair() { api.sair(); location.reload(); }
+
+async function carregarTudo() {
+  try {
+    const { lojas } = await api.gestor.listarLojas();
+    LOJAS = lojas.map(normalizarLoja);
+    const b = await api.bairros();
+    BAIRROS_API = b.bairros || [];
+    $('c-bairro').innerHTML = BAIRROS_API.map(x => `<option value="${x.id}">${x.nome}</option>`).join('');
+    const eu = await api.eu();
+    $('user-nome').textContent = eu.usuario.nome;
+    $('painel').classList.remove('hidden');
+    render();
+  } catch (e) { toast(e.message); }
+}
+
+async function criarLoja() {
+  const dados = {
+    dono: { nome:$('c-dono').value.trim(), whatsapp:$('c-dono-wa').value.trim(), senha:$('c-dono-senha').value },
+    loja: {
+      nome:$('c-nome').value.trim(),
+      categoria:$('c-cat').value.trim(),
+      tipo:$('c-tipo').value,
+      bairro_id: Number($('c-bairro').value),
+    },
+  };
+  if (!dados.dono.nome || !dados.dono.whatsapp || !dados.dono.senha) return toast('Preencha os dados do dono.');
+  if (!dados.loja.nome || !dados.loja.categoria) return toast('Preencha nome e categoria da loja.');
+
+  if (MODO_API) {
+    try {
+      const r = await api.gestor.criarLoja(dados);
+      toast(`Loja criada (id ${r.loja_id})`);
+      await carregarTudo();
+      ['c-nome','c-cat','c-dono','c-dono-wa','c-dono-senha'].forEach(i => $(i).value = '');
+    } catch (e) { toast(e.message); }
+  } else {
+    // Protótipo
+    const nova = { id:nextStoreId(), name:dados.loja.nome, category:dados.loja.categoria, bairro:BAIRROS[dados.loja.bairro_id-1] || BAIRROS[0], type: dados.loja.tipo === 'pedido' ? 'produtos' : 'agenda', open:true, plan:'basico', paid:true, fee:0, time:'30 min', min:0, rating:4.8, dist:'0,5 km', sections:[], services:[], slots:[] };
+    DB.stores.push(nova); saveDB();
+    LOJAS = DB.stores; render(); toast('Loja criada (protótipo)');
+  }
+}
+
 function render() {
-  const receita = DB.stores.filter(s => s.paid).reduce((a, s) => a + PLANS[s.plan].price, 0);
   $('kpis').innerHTML = `
-    <div class="kpi"><span>Lojas ativas</span><b>${DB.stores.length}</b></div>
-    <div class="kpi"><span>Receita/mês</span><b style="font-size:18px;margin-top:4px">${brl(receita)}</b></div>
-    <div class="kpi"><span>Bairros</span><b>${BAIRROS.length}</b></div>`;
+    <div class="kpi"><span>Lojas ativas</span><b>${LOJAS.length}</b></div>
+    <div class="kpi"><span>Receita/mês</span><b style="font-size:18px;margin-top:4px">${brl(LOJAS.filter(s => s.paid).reduce((a, s) => a + (PLANS[s.plan]?.price || 0), 0))}</b></div>
+    <div class="kpi"><span>Bairros</span><b>${MODO_API ? BAIRROS_API.length : BAIRROS.length}</b></div>`;
 
-  const pc = $('pending-count');
-  pc.textContent = DB.pending.length ? `${DB.pending.length} nova${DB.pending.length > 1 ? 's' : ''}` : '';
-  pc.style.display = DB.pending.length ? '' : 'none';
-
-  $('pending').innerHTML = DB.pending.length ? DB.pending.map(p => `
-    <div class="card new">
-      <div class="row between"><div class="grow"><div class="xs muted">${p.store.bairro}</div><b>${esc(p.store.name)}</b>
-        <div class="small muted">${p.store.category} · Plano ${PLANS[p.store.plan].name}</div></div></div>
-      <div class="row sep"><button class="btn btn-primary btn-sm grow" onclick="approve('${p.pid}')">Aprovar</button><button class="btn btn-ghost btn-sm" onclick="reject('${p.pid}')">Recusar</button></div>
-    </div>`).join('') : '<p class="small muted">Nenhuma loja aguardando.</p>';
-
-  $('stores').innerHTML = DB.stores.map(s => `
+  $('stores').innerHTML = LOJAS.map(s => `
     <div class="row between" style="padding:14px 0;border-bottom:1px solid var(--line)">
-      <div class="row" style="min-width:0"><div class="tile" style="width:44px;height:44px;font-size:18px"><i class="fa-solid ${CAT_ICON[s.category]}"></i></div>
-        <div style="min-width:0"><div class="bold small ellipsis">${esc(s.name)}</div><div class="xs muted">${s.bairro} · ${PLANS[s.plan].name} ${brl(PLANS[s.plan].price)}</div></div></div>
+      <div class="row" style="min-width:0"><div class="tile" style="width:44px;height:44px;font-size:18px"><i class="fa-solid ${CAT_ICON[s.category] || 'fa-store'}"></i></div>
+        <div style="min-width:0"><div class="bold small ellipsis">${esc(s.name)}</div><div class="xs muted">${esc(s.bairro || '')} · ${s.plan} ${s.paid ? '' : '(pendente)'}</div></div></div>
       ${s.paid ? '<span class="tag ok">Em dia</span>' : `<button class="btn btn-soft btn-sm" onclick="confirmPay(${s.id})">Confirmar Pix</button>`}
     </div>`).join('');
+}
 
-  $('bairros').innerHTML = BAIRROS.map(b => {
-    const n = DB.stores.filter(s => s.bairro === b).length;
-    return `<div class="row between" style="padding:6px 0"><span>${b}</span><b>${n} ${n === 1 ? 'loja' : 'lojas'}</b></div>`;
-  }).join('');
-}
-/* ---------- FIM: tela ---------- */
-
-/* ---------- INÍCIO: ações ---------- */
-function approve(pid) {
-  const p = DB.pending.find(x => x.pid === pid); if (!p) return;
-  DB.stores.push({ ...p.store, id:nextStoreId(), paid:false });
-  DB.pending = DB.pending.filter(x => x.pid !== pid);
-  saveDB(); render(); toast(`${p.store.name} aprovada em ${p.store.bairro}`);
-}
-function reject(pid) {
-  DB.pending = DB.pending.filter(x => x.pid !== pid);
-  saveDB(); render(); toast('Cadastro recusado');
-}
 function confirmPay(id) {
-  const s = getStore(id); s.paid = true;
-  saveDB(); render(); toast(`Pagamento de ${s.name} confirmado`);
+  const s = LOJAS.find(x => x.id === id); if (!s) return;
+  s.paid = true;
+  if (!MODO_API) saveDB();
+  render(); toast(`Pagamento de ${s.name} confirmado`);
 }
 function resetTest() {
   if (!confirm('Voltar todos os dados de teste ao início?')) return;
-  resetDB(); render(); toast('Dados de teste restaurados');
+  resetDB(); LOJAS = DB.stores; render(); toast('Dados de teste restaurados');
 }
-/* ---------- FIM: ações ---------- */
-
 /* ============ FIM: JAVASCRIPT DO GESTOR ============ */
 </script>
-<!-- ============ FIM: gestor.html (PAINEL DO GESTOR) ============ -->
 </body>
 </html>

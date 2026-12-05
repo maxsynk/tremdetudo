@@ -1,7 +1,7 @@
 /* ======================================================================
    INÍCIO: trem-core.js  (compartilhado pelas 3 páginas)
    Tema, "banco de dados" de teste (localStorage), logo e utilitários.
-   Quando ligar na API (Cloudflare Worker + D1), só este arquivo muda.
+   A ponte com o Worker está em api.js (window.api).
    ====================================================================== */
 
 /* ---------- INÍCIO: TEMA (Automático / Claro / Escuro) ---------- */
@@ -16,7 +16,7 @@ function applyTheme() {
   const dark = themeMode === 'dark' || (themeMode === 'auto' && prefersDark);
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#121212' : '#FFFFFF');
+  if (meta) meta.setAttribute('content', dark ? '#0F0F0F' : '#FFFFFF');
   const icon = document.querySelector('#theme-btn i');
   if (icon) icon.className = 'fa-solid ' + THEME_ICON[themeMode];
 }
@@ -41,7 +41,7 @@ const CAT_ICON = { 'Todos':'fa-border-all', 'Mercearia':'fa-basket-shopping', 'L
 /* ---------- FIM: CONSTANTES ---------- */
 
 
-/* ---------- INÍCIO: DADOS DE TESTE (simulam o banco D1) ---------- */
+/* ---------- INÍCIO: DADOS DE TESTE ---------- */
 function seed() {
   return {
     stores: [
@@ -102,7 +102,7 @@ function seed() {
       { id:'#1040', storeId:2, storeName:'Lanchonete Trem Bão', customer:'Você', mine:true, address:'Rua das Flores, 142 - Bairro São José', itemsText:'1x X-Tropeiro Artesanal, 1x Suco Natural de Laranja', total:38.40, payment:'Pix na entrega', status:'Em Preparo' }
     ],
     bookings: [
-      { id:'#AG-08', storeId:4, storeName:'Barbearia & Salão Mineiro', customer:'João Pedro', mine:false, service:'Corte Degradê + Acabamento', day:'Hoje', slot:'15:30', price:35.00 },
+      { id:'#AG-08', storeId:4, storeName:'Barbearia & Salão Mineiro', customer:'João Pedro', mine:false, service:'Cortê Degradê + Acabamento', day:'Hoje', slot:'15:30', price:35.00 },
       { id:'#AG-07', storeId:4, storeName:'Barbearia & Salão Mineiro', customer:'Lucas Ferreira', mine:false, service:'Barba Terapia com Toalha Quente', day:'Hoje', slot:'17:00', price:25.00 }
     ]
   };
@@ -110,7 +110,7 @@ function seed() {
 /* ---------- FIM: DADOS DE TESTE ---------- */
 
 
-/* ---------- INÍCIO: "BANCO" NO NAVEGADOR (compartilhado entre as páginas) ---------- */
+/* ---------- INÍCIO: BANCO LOCAL (protótipo) ---------- */
 const DB_KEY = 'trem-db-v2';
 let DB;
 function loadDB() {
@@ -120,11 +120,10 @@ function loadDB() {
 function saveDB() { try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (_) {} }
 function resetDB() { DB = seed(); saveDB(); }
 DB = loadDB();
-// Quando outra página (ex.: loja) altera os dados, esta página é avisada
 window.addEventListener('storage', ev => {
   if (ev.key === DB_KEY) { DB = loadDB(); if (typeof window.onDbChange === 'function') window.onDbChange(); }
 });
-/* ---------- FIM: "BANCO" NO NAVEGADOR ---------- */
+/* ---------- FIM: BANCO LOCAL ---------- */
 
 
 /* ---------- INÍCIO: UTILITÁRIOS ---------- */
@@ -145,10 +144,41 @@ function toast(msg) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.add('hidden'), 2600);
 }
+
+// Converte uma loja vinda da API (snake_case) para o formato das telas (camelCase)
+function normalizarLoja(l) {
+  return {
+    id: l.id,
+    name: l.nome,
+    category: l.categoria,
+    type: l.tipo === 'pedido' ? 'produtos' : 'agenda',
+    open: !!l.aberta,
+    plan: l.plano,
+    fee: (l.taxa_entrega_centavos || 0) / 100,
+    bairro: l.bairro,
+    // Campos que a API ainda não tem — placeholders para a Fase 1
+    rating: 4.8, reviews: 0, dist: '—', time: '30 min', min: 0, paid: true,
+    sections: [], services: [], slots: [],
+  };
+}
+function normalizarProdutos(idLoja, produtos) {
+  return [{
+    title: 'Cardápio',
+    items: produtos.map(p => ({
+      id: p.id,
+      name: p.nome,
+      desc: '',
+      price: p.preco_centavos / 100,
+      unit: p.unidade || 'un',
+      emoji: p.foto ? '📷' : '🛍️',
+      foto: p.foto || null,
+    })),
+  }];
+}
 /* ---------- FIM: UTILITÁRIOS ---------- */
 
 
-/* ---------- INÍCIO: MARCA (logo + nome) ---------- */
+/* ---------- INÍCIO: MARCA ---------- */
 function logoSVG(px) {
   return `<svg viewBox="0 0 64 64" width="${px}" height="${px}" role="img" aria-label="Trem de Tudo" style="flex:none;border-radius:${Math.round(px * 0.25)}px">
     <rect width="64" height="64" rx="16" fill="#E8590C"/>
@@ -167,7 +197,7 @@ function brandHTML(opt) {
 /* ---------- FIM: MARCA ---------- */
 
 
-/* ---------- INÍCIO: ATALHOS DE TESTE (apagar quando publicar) ---------- */
+/* ---------- INÍCIO: ATALHOS DE TESTE ---------- */
 function devLinks(current, extra) {
   const L = [['index.html', 'Morador'], ['loja.html', 'Loja'], ['gestor.html', 'Gestor']];
   return `Atalhos de teste: ${L.map(([h, n]) => h === current ? `<b>${n}</b>` : `<a href="${h}">${n}</a>`).join(' · ')}${extra || ''}`;

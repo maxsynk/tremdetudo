@@ -8,77 +8,77 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<script src="api.js"></script>
 <script src="trem-core.js"></script>
 </head>
 <body>
 
-<!-- ============ INÍCIO: loja.html (PAINEL DO LOJISTA) ============ -->
 <div class="app" style="padding-bottom:32px">
-
-  <!-- INÍCIO: Cabeçalho -->
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
     <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
   </header>
-  <!-- FIM: Cabeçalho -->
 
   <div class="pad stack">
-    <!-- INÍCIO: Escolha da loja (no sistema final virá do login) -->
-    <div><label class="label" for="store">Loja</label><select id="store" class="field bold" onchange="render()"></select></div>
-    <!-- FIM: Escolha da loja -->
-
-    <!-- INÍCIO: Aberta / fechada -->
-    <div class="card" id="status"></div>
-    <!-- FIM: Aberta / fechada -->
-
-    <!-- INÍCIO: Resumo -->
-    <div class="kpis" id="stats"></div>
-    <!-- FIM: Resumo -->
-
-    <div class="seg" id="tabs">
-      <button data-tab="pedidos" onclick="setTab('pedidos')">Pedidos</button>
-      <button data-tab="agenda" onclick="setTab('agenda')">Agenda</button>
-      <button data-tab="catalogo" onclick="setTab('catalogo')">Catálogo</button>
+    <!-- Login rápido (só aparece se não tem token) -->
+    <div class="card stack hidden" id="login-card">
+      <h2 class="h2">Entrar como comerciante</h2>
+      <input id="l-wa" class="field" placeholder="WhatsApp (só números)">
+      <input id="l-senha" class="field" type="password" placeholder="Senha">
+      <button class="btn btn-primary btn-block" onclick="fazerLogin()">Entrar</button>
+      <p class="small muted">Sem login? Peça ao gestor para criar sua loja.</p>
     </div>
 
-    <!-- INÍCIO: Aba Pedidos -->
-    <section id="tab-pedidos">
-      <div class="row between" style="margin-bottom:12px"><h2 class="h2">Pedidos</h2><button class="btn btn-soft btn-sm" onclick="simulateOrder()">+ Simular pedido</button></div>
-      <div class="stack" id="orders"></div>
-    </section>
-    <!-- FIM: Aba Pedidos -->
+    <!-- Painel (só aparece logado) -->
+    <div id="painel" class="stack hidden">
+      <div class="row between">
+        <div class="grow"><div class="xs muted">Logado como</div><div class="bold" id="user-nome"></div></div>
+        <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
+      </div>
 
-    <!-- INÍCIO: Aba Agenda -->
-    <section id="tab-agenda" class="hidden">
-      <h2 class="h2" style="margin-bottom:12px">Horários marcados</h2>
-      <div class="stack" id="agenda"></div>
-    </section>
-    <!-- FIM: Aba Agenda -->
+      <div class="card" id="status"></div>
+      <div class="kpis" id="stats"></div>
 
-    <!-- INÍCIO: Aba Catálogo -->
-    <section id="tab-catalogo" class="hidden">
-      <div class="card stack">
-        <h2 class="h2">Novo item</h2>
-        <div class="row" style="align-items:flex-start">
-          <div style="width:96px;flex:none">
-            <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="onPhoto(event)">
-            <div class="photo-box" id="photo" onclick="$('photo-input').click()">
-              <i class="fa-solid fa-camera"></i>
-              <span>Toque para enviar</span>
+      <div class="seg" id="tabs">
+        <button data-tab="pedidos" onclick="setTab('pedidos')">Pedidos</button>
+        <button data-tab="agenda" onclick="setTab('agenda')">Agenda</button>
+        <button data-tab="catalogo" onclick="setTab('catalogo')">Catálogo</button>
+      </div>
+
+      <section id="tab-pedidos">
+        <div class="row between" style="margin-bottom:12px"><h2 class="h2">Pedidos</h2><button class="btn btn-soft btn-sm" onclick="simulateOrder()">+ Simular pedido</button></div>
+        <div class="stack" id="orders"></div>
+      </section>
+
+      <section id="tab-agenda" class="hidden">
+        <h2 class="h2" style="margin-bottom:12px">Horários marcados</h2>
+        <div class="stack" id="agenda"></div>
+      </section>
+
+      <section id="tab-catalogo" class="hidden">
+        <div class="card stack">
+          <h2 class="h2">Novo item</h2>
+          <div class="row" style="align-items:flex-start">
+            <div style="width:96px;flex:none">
+              <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="onPhoto(event)">
+              <div class="photo-box" id="photo" onclick="$('photo-input').click()">
+                <i class="fa-solid fa-camera"></i>
+                <span>Toque para enviar</span>
+              </div>
+            </div>
+            <div class="grow stack" style="margin-top:0">
+              <input id="p-name" class="field" placeholder="Nome (ex: Café Mineiro 500g)">
+              <div class="row"><input id="p-price" class="field" type="number" step="0.01" placeholder="Preço (R$)"><input id="p-unit" class="field" placeholder="Unidade"></div>
             </div>
           </div>
-          <div class="grow stack" style="margin-top:0">
-            <input id="p-name" class="field" placeholder="Nome (ex: Café Mineiro 500g)">
-            <div class="row"><input id="p-price" class="field" type="number" step="0.01" placeholder="Preço (R$)"><input id="p-unit" class="field" placeholder="Unidade"></div>
-          </div>
+          <div class="tag ok hidden" id="photo-ok" style="height:auto;padding:8px 10px;font-size:13px"></div>
+          <button class="btn btn-primary btn-block" onclick="addItem()">Salvar no catálogo</button>
+          <p class="small muted" id="catalogo-aviso"></p>
         </div>
-        <div class="tag ok hidden" id="photo-ok" style="height:auto;padding:8px 10px;font-size:13px"></div>
-        <button class="btn btn-primary btn-block" onclick="addItem()">Salvar no catálogo</button>
-      </div>
-      <h2 class="h2" style="margin:20px 0 4px">Itens cadastrados</h2>
-      <div id="catalog"></div>
-    </section>
-    <!-- FIM: Aba Catálogo -->
+        <h2 class="h2" style="margin:20px 0 4px">Itens cadastrados</h2>
+        <div id="catalog"></div>
+      </section>
+    </div>
   </div>
 
   <div class="devlinks" id="devlinks"></div>
@@ -86,24 +86,78 @@
 
 <script>
 /* ============ INÍCIO: JAVASCRIPT DA LOJA ============ */
-
 let tab = 'pedidos', fotoBlob = null, fotoTipo = null;
+let LOJA_API = null;       // loja da API (quando logado)
+let USUARIO = null;
 
-/* ---------- INÍCIO: início da página ---------- */
-document.addEventListener('DOMContentLoaded', () => {
+/* ---------- INÍCIO: boot ---------- */
+document.addEventListener('DOMContentLoaded', async () => {
   $('brand').innerHTML = brandHTML({ sub:'Painel da Loja' });
   $('devlinks').innerHTML = devLinks('loja.html');
-  fillStores(); setTab('pedidos'); render();
-});
-window.onDbChange = () => { fillStores(); render(); };
-/* ---------- FIM: início da página ---------- */
+  setTab('pedidos');
+  window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
 
-function fillStores() {
-  const sel = $('store'), cur = sel.value;
-  sel.innerHTML = DB.stores.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
-  if (cur && getStore(+cur)) sel.value = cur;
+  if (!window.api || !api.on()) {
+    // Modo protótipo: mostra select de loja
+    mostrarSelectLojaProtótipo();
+    return;
+  }
+  if (!api.temToken()) {
+    $('login-card').classList.remove('hidden');
+    return;
+  }
+  await carregarPainel();
+});
+
+function mostrarSelectLojaProtótipo() {
+  // Sem API, exibe o select de loja para testes
+  const painel = $('painel'); painel.classList.remove('hidden');
+  const sel = document.createElement('div');
+  sel.className = 'card';
+  sel.innerHTML = '<label class="label" for="store">Loja</label><select id="store" class="field bold" onchange="render()"></select>';
+  painel.insertBefore(sel, painel.children[1]);
+  $('store').innerHTML = DB.stores.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  $('catalogo-aviso').textContent = 'Modo protótipo: catálogo em memória. A Fase 1 vai gravar no D1.';
+  render();
 }
-const cur = () => getStore(+$('store').value);
+
+async function fazerLogin() {
+  const wa = $('l-wa').value.trim();
+  const senha = $('l-senha').value;
+  if (!wa || !senha) { toast('Informe WhatsApp e senha.'); return; }
+  try {
+    USUARIO = await api.login('comerciante', wa, senha);
+    $('login-card').classList.add('hidden');
+    await carregarPainel();
+  } catch (e) { toast(e.message); }
+}
+
+function sair() { api.sair(); location.reload(); }
+
+async function carregarPainel() {
+  try {
+    const { loja } = await api.comerciante.minhaLoja();
+    const eu = await api.eu();
+    USUARIO = eu.usuario;
+    LOJA_API = normalizarLoja({ ...loja, bairro: loja.bairro });
+    $('user-nome').textContent = eu.usuario.nome;
+    $('painel').classList.remove('hidden');
+    $('catalogo-aviso').textContent = 'Salvar produto no D1 é Fase 1. Por enquanto a foto vai ao R2 e some ao recarregar.';
+    render();
+  } catch (e) {
+    toast(e.message);
+    if (String(e.message).includes('Entre')) {
+      $('login-card').classList.remove('hidden');
+    }
+  }
+}
+/* ---------- FIM: boot ---------- */
+
+/* ---------- store atual ---------- */
+function cur() {
+  if (LOJA_API) return LOJA_API;
+  return getStore(+$('store').value);
+}
 
 function setTab(t) {
   tab = t;
@@ -111,16 +165,16 @@ function setTab(t) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 
-/* ---------- INÍCIO: aberta / fechada ---------- */
 function toggleOpen() {
-  const s = cur(); s.open = !s.open; saveDB(); render();
+  const s = cur(); s.open = !s.open;
+  if (!LOJA_API) saveDB();
+  render();
   toast(s.open ? `${s.name} está aberta` : `${s.name} está fechada`);
 }
-/* ---------- FIM: aberta / fechada ---------- */
 
-/* ---------- INÍCIO: tela ---------- */
 function render() {
-  const s = cur();
+  const s = cur(); if (!s) return;
+
   $('status').innerHTML = `
     <div class="row">
       <div class="tile ${s.open ? 'ok' : 'bad'}"><i class="fa-solid ${s.open ? 'fa-door-open' : 'fa-door-closed'}"></i></div>
@@ -148,15 +202,15 @@ function render() {
     <div class="card row between"><div><div class="bold" style="color:var(--brand-text)">${b.day} · ${b.slot}</div><b>${esc(b.customer)}</b><div class="small muted">${esc(b.service)}</div></div><b>${brl(b.price)}</b></div>`).join('')
     : `<div class="empty"><i class="fa-regular fa-calendar"></i>${s.type === 'agenda' ? 'Nenhum horário marcado.' : 'Esta loja usa catálogo, sem agenda.'}</div>`;
 
-  $('catalog').innerHTML = s.type === 'produtos' ? allItems(s).map(it => `
-    <div class="row between" style="padding:12px 0;border-bottom:1px solid var(--line)">
-      <div class="row" style="min-width:0"><div class="thumb">${it.emoji}</div><div style="min-width:0"><div class="bold small ellipsis">${esc(it.name)}</div><div class="xs muted">Unidade: ${esc(it.unit)}</div></div></div>
-      <b>${brl(it.price)}</b></div>`).join('')
+  $('catalog').innerHTML = s.type === 'produtos' ? (allItems(s).length
+    ? allItems(s).map(it => `
+      <div class="row between" style="padding:12px 0;border-bottom:1px solid var(--line)">
+        <div class="row" style="min-width:0"><div class="thumb">${it.emoji}</div><div style="min-width:0"><div class="bold small ellipsis">${esc(it.name)}</div><div class="xs muted">Unidade: ${esc(it.unit)}</div></div></div>
+        <b>${brl(it.price)}</b></div>`).join('')
+    : '<p class="small muted">Nenhum item cadastrado ainda.</p>')
     : '<div class="empty"><i class="fa-solid fa-scissors"></i>Esta loja usa agenda de serviços.</div>';
 }
-/* ---------- FIM: tela ---------- */
 
-/* ---------- INÍCIO: ações ---------- */
 function advance(id) {
   const o = DB.orders.find(x => x.id === id); if (!o) return;
   const i = ORDER_FLOW.indexOf(o.status);
@@ -168,12 +222,12 @@ function simulateOrder() {
   if (s.type !== 'produtos') { toast('Esta loja trabalha com agenda, não com pedidos.'); return; }
   const its = allItems(s).slice(0, 2);
   DB.orders.unshift({ id:`#${Math.floor(1100 + Math.random() * 8900)}`, storeId:s.id, storeName:s.name, customer:'Fernanda Oliveira', mine:false,
-    address:'Rua Belo Horizonte, 55 - São José', itemsText:its.map(i => `1x ${i.name}`).join(', '),
-    total:its.reduce((a, i) => a + i.price, 0) + s.fee, payment:'Pix na entrega', status:'Novo Pedido' });
+    address:'Rua Belo Horizonte, 55 - São José', itemsText:its.map(i => `1x ${i.name}`).join(', ') || 'Item',
+    total:its.reduce((a, i) => a + i.price, 0) + (s.fee || 0), payment:'Pix na entrega', status:'Novo Pedido' });
   saveDB(); render(); toast('Novo pedido chegou!');
 }
 
-/* ---------- INÍCIO: foto real ---------- */
+/* ---------- FOTO REAL ---------- */
 async function onPhoto(ev) {
   const f = ev.target.files && ev.target.files[0];
   if (!f) return;
@@ -187,8 +241,7 @@ async function onPhoto(ev) {
     fotoBlob = blob;
     fotoTipo = blob.type;
     const kb = Math.round(blob.size / 1024);
-    const url = URL.createObjectURL(blob);
-    box.innerHTML = `<img src="${url}" alt="Prévia da foto">`;
+    box.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="Prévia da foto">`;
     $('photo-ok').textContent = `Foto pronta: ${kb} KB · quadrada 600px, fundo branco`;
     $('photo-ok').classList.remove('hidden');
   } catch (e) {
@@ -198,25 +251,31 @@ async function onPhoto(ev) {
     toast(e.message || 'Falha ao processar foto');
   }
 }
-/* ---------- FIM: foto real ---------- */
 
-function addItem() {
+async function addItem() {
   const s = cur();
   if (s.type !== 'produtos') { toast('Escolha uma loja de produtos no topo.'); return; }
   const name = $('p-name').value.trim(), price = parseFloat($('p-price').value), unit = $('p-unit').value.trim() || 'unidade';
   if (!name || isNaN(price)) { toast('Preencha nome e preço.'); return; }
 
-  // Emoji do item: usa o nome como dica, sem depender de foto nesta fase
-  s.sections[0].items.unshift({ id:Date.now(), name, desc:'Item novo no catálogo.', price, unit, emoji:'🛍️' });
-  saveDB();
+  let fotoUrl = null;
 
-  // A foto fica pronta em fotoBlob/fotoTipo. Quando a API estiver plugada,
-  // este é o ponto onde se chama enviarFoto() do comprimir-foto.js:
-  //   const { enviarFoto } = await import('./comprimir-foto.js');
-  //   const r = await enviarFoto(arquivo, API_URL, token); // retorna { url, chave }
-  if (fotoBlob) {
-    console.log('Foto pronta para upload:', { bytes: fotoBlob.size, tipo: fotoTipo });
+  // Envia a foto ao Worker (R2) se estiver logado
+  if (fotoBlob && LOJA_API) {
+    try {
+      const d = await api.comerciante.enviarFoto(fotoBlob);
+      fotoUrl = d.url;
+      toast('Foto enviada!');
+    } catch (e) {
+      toast('Foto: ' + e.message);
+      return;
+    }
   }
+
+  // Grava o item no formato local (Fase 1 vai trocar por POST /api/comerciante/produtos)
+  if (!s.sections || !s.sections.length) s.sections = [{ title:'Cardápio', items:[] }];
+  s.sections[0].items.unshift({ id:Date.now(), name, desc:'Item novo no catálogo.', price, unit, emoji: fotoUrl ? '📷' : '🛍️', foto: fotoUrl });
+  if (!LOJA_API) saveDB();
 
   ['p-name', 'p-price', 'p-unit'].forEach(i => $(i).value = '');
   fotoBlob = null; fotoTipo = null;
@@ -226,10 +285,7 @@ function addItem() {
   $('photo-input').value = '';
   render(); toast('Item salvo no catálogo');
 }
-/* ---------- FIM: ações ---------- */
-
 /* ============ FIM: JAVASCRIPT DA LOJA ============ */
 </script>
-<!-- ============ FIM: loja.html (PAINEL DO LOJISTA) ============ -->
 </body>
 </html>
