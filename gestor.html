@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#FFFFFF">
+<title>Painel do Gestor | Trem de Tudo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="trem.css">
+<script src="trem-core.js"></script>
+</head>
+<body>
+
+<!-- ============ INÍCIO: gestor.html (PAINEL DO GESTOR) ============ -->
+<div class="app" style="padding-bottom:32px">
+
+  <!-- INÍCIO: Cabeçalho -->
+  <header class="topbar">
+    <div class="brand" id="brand"></div>
+    <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+  </header>
+  <!-- FIM: Cabeçalho -->
+
+  <div class="pad stack">
+    <!-- INÍCIO: Números -->
+    <div class="kpis" id="kpis"></div>
+    <!-- FIM: Números -->
+
+    <!-- INÍCIO: Planos -->
+    <div class="choices">
+      <div class="card"><div class="row between"><b>Básico</b><b style="color:var(--brand-text)">R$ 39,90</b></div><p class="small muted" style="margin-top:4px">Catálogo ou agenda + pedidos. 1º mês grátis.</p></div>
+      <div class="card"><div class="row between"><b>Destaque</b><b style="color:var(--brand-text)">R$ 79,90</b></div><p class="small muted" style="margin-top:4px">Topo da lista do bairro + selo + banner.</p></div>
+    </div>
+    <!-- FIM: Planos -->
+
+    <!-- INÍCIO: Aguardando aprovação -->
+    <section>
+      <h2 class="h2" style="margin-bottom:12px">Aguardando aprovação</h2>
+      <div class="stack" id="pending"></div>
+    </section>
+    <!-- FIM: Aguardando aprovação -->
+
+    <!-- INÍCIO: Lojas e mensalidades -->
+    <section>
+      <h2 class="h2" style="margin-bottom:4px">Lojas e mensalidades</h2>
+      <div id="stores"></div>
+    </section>
+    <!-- FIM: Lojas e mensalidades -->
+
+    <!-- INÍCIO: Por bairro -->
+    <section>
+      <h2 class="h2" style="margin-bottom:12px">Por bairro</h2>
+      <div class="card" id="bairros"></div>
+    </section>
+    <!-- FIM: Por bairro -->
+  </div>
+
+  <div class="devlinks" id="devlinks"></div>
+</div>
+
+<script>
+/* ============ INÍCIO: JAVASCRIPT DO GESTOR ============ */
+
+/* ---------- INÍCIO: início da página ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  $('brand').innerHTML = brandHTML({ sub:'Painel do Gestor' });
+  $('devlinks').innerHTML = devLinks('gestor.html', ' · <button onclick="resetTest()">Restaurar dados de teste</button>');
+  render();
+});
+window.onDbChange = render;
+/* ---------- FIM: início da página ---------- */
+
+/* ---------- INÍCIO: tela ---------- */
+function render() {
+  const receita = DB.stores.filter(s => s.paid).reduce((a, s) => a + PLANS[s.plan].price, 0);
+  $('kpis').innerHTML = `
+    <div class="kpi"><span>Lojas ativas</span><b>${DB.stores.length}</b></div>
+    <div class="kpi"><span>Receita/mês</span><b style="font-size:18px;margin-top:4px">${brl(receita)}</b></div>
+    <div class="kpi"><span>Bairros</span><b>${BAIRROS.length}</b></div>`;
+
+  $('pending').innerHTML = DB.pending.length ? DB.pending.map(p => `
+    <div class="card">
+      <div class="row between"><div class="grow"><div class="xs muted">${p.store.bairro}</div><b>${esc(p.store.name)}</b>
+        <div class="small muted">${p.store.category} · Plano ${PLANS[p.store.plan].name}</div></div></div>
+      <div class="row sep"><button class="btn btn-primary btn-sm grow" onclick="approve('${p.pid}')">Aprovar</button><button class="btn btn-ghost btn-sm" onclick="reject('${p.pid}')">Recusar</button></div>
+    </div>`).join('') : '<p class="small muted">Nenhuma loja aguardando.</p>';
+
+  $('stores').innerHTML = DB.stores.map(s => `
+    <div class="row between" style="padding:14px 0;border-bottom:1px solid var(--line)">
+      <div class="row" style="min-width:0"><div class="tile" style="width:44px;height:44px;font-size:18px"><i class="fa-solid ${CAT_ICON[s.category]}"></i></div>
+        <div style="min-width:0"><div class="bold small ellipsis">${esc(s.name)}</div><div class="xs muted">${s.bairro} · ${PLANS[s.plan].name} ${brl(PLANS[s.plan].price)}</div></div></div>
+      ${s.paid ? '<span class="tag ok">Em dia</span>' : `<button class="btn btn-soft btn-sm" onclick="confirmPay(${s.id})">Confirmar Pix</button>`}
+    </div>`).join('');
+
+  $('bairros').innerHTML = BAIRROS.map(b => {
+    const n = DB.stores.filter(s => s.bairro === b).length;
+    return `<div class="row between" style="padding:6px 0"><span>${b}</span><b>${n} ${n === 1 ? 'loja' : 'lojas'}</b></div>`;
+  }).join('');
+}
+/* ---------- FIM: tela ---------- */
+
+/* ---------- INÍCIO: ações ---------- */
+function approve(pid) {
+  const p = DB.pending.find(x => x.pid === pid); if (!p) return;
+  DB.stores.push({ ...p.store, id:nextStoreId(), paid:false });
+  DB.pending = DB.pending.filter(x => x.pid !== pid);
+  saveDB(); render(); toast(`${p.store.name} aprovada em ${p.store.bairro}`);
+}
+function reject(pid) {
+  DB.pending = DB.pending.filter(x => x.pid !== pid);
+  saveDB(); render(); toast('Cadastro recusado');
+}
+function confirmPay(id) {
+  const s = getStore(id); s.paid = true;
+  saveDB(); render(); toast(`Pagamento de ${s.name} confirmado`);
+}
+function resetTest() {
+  if (!confirm('Voltar todos os dados de teste ao início?')) return;
+  resetDB(); render(); toast('Dados de teste restaurados');
+}
+/* ---------- FIM: ações ---------- */
+
+/* ============ FIM: JAVASCRIPT DO GESTOR ============ */
+</script>
+<!-- ============ FIM: gestor.html (PAINEL DO GESTOR) ============ -->
+</body>
+</html>

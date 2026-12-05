@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#FFFFFF">
+<title>Trem de Tudo | Tem de tudo no seu bairro, uai!</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="trem.css">
+<script src="trem-core.js"></script>
+</head>
+<body>
+
+<!-- ============ INÍCIO: index.html (MORADOR) ============ -->
+<div class="app">
+
+  <!-- INÍCIO: Cabeçalho -->
+  <header class="topbar">
+    <div class="brand" id="brand"></div>
+    <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+  </header>
+  <div class="addr">
+    <i class="fa-solid fa-location-dot pin"></i>
+    <div class="grow"><div class="xs muted">Entregar em</div><div class="bold" id="bairro-label">Bairro São José</div></div>
+    <i class="fa-solid fa-chevron-down muted xs"></i>
+    <select id="bairro" onchange="render()" aria-label="Escolher bairro"></select>
+  </div>
+  <!-- FIM: Cabeçalho -->
+
+  <!-- INÍCIO: Busca -->
+  <div class="searchbar">
+    <div class="search">
+      <i class="fa-solid fa-magnifying-glass ico"></i>
+      <input id="q" type="text" placeholder="Buscar loja, lanche, cimento, corte..." oninput="render()">
+      <button class="clear hidden" id="clear" onclick="clearSearch()" aria-label="Limpar busca"><i class="fa-solid fa-circle-xmark"></i></button>
+    </div>
+  </div>
+  <!-- FIM: Busca -->
+
+  <div class="cats" id="cats"></div>
+
+  <section id="hl-sec">
+    <div class="sec"><h2 class="h2">Em destaque</h2></div>
+    <div class="hl" id="hl"></div>
+  </section>
+
+  <div class="sec">
+    <div class="row between"><h2 class="h2">Lojas e serviços</h2><span class="small muted" id="count"></span></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+
+  <div class="devlinks" id="devlinks"></div>
+
+  <!-- INÍCIO: Barra inferior -->
+  <nav class="tabbar">
+    <button class="tab on" onclick="goHome()"><i class="fa-solid fa-house"></i>Início</button>
+    <button class="tab" onclick="openOrders()"><i class="fa-solid fa-receipt"></i>Pedidos<span class="dot-new hidden" id="orders-dot"></span></button>
+  </nav>
+  <div class="cartbar hidden" id="cartbar" onclick="openCart()">
+    <div class="row"><span class="n" id="cart-n">0</span><div><div class="bold">Ver sacola</div><div class="xs" id="cart-store" style="opacity:.85"></div></div></div>
+    <b id="cart-sum">R$ 0,00</b>
+  </div>
+  <!-- FIM: Barra inferior -->
+</div>
+
+<!-- INÍCIO: Janela da loja (tela cheia) -->
+<div class="overlay hidden" id="store-ov">
+  <div class="sheet full">
+    <div class="sheet-head">
+      <button class="iconbtn" onclick="closeStore()" aria-label="Voltar"><i class="fa-solid fa-arrow-left"></i></button>
+      <b class="ellipsis grow center" id="s-title"></b>
+      <span style="width:44px"></span>
+    </div>
+    <div class="sheet-body" id="s-body" style="padding:0 0 100px"></div>
+  </div>
+</div>
+<!-- FIM: Janela da loja -->
+
+<!-- INÍCIO: Janela da sacola -->
+<div class="overlay top hidden" id="cart-ov">
+  <div class="sheet">
+    <div class="sheet-head"><b class="h2">Sua sacola</b><button class="iconbtn" onclick="closeCart()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack" id="cart-body"></div>
+  </div>
+</div>
+<!-- FIM: Janela da sacola -->
+
+<!-- INÍCIO: Janela dos pedidos -->
+<div class="overlay top hidden" id="orders-ov">
+  <div class="sheet">
+    <div class="sheet-head"><b class="h2">Meus pedidos</b><button class="iconbtn" onclick="closeOrders()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack" id="orders-body"></div>
+  </div>
+</div>
+<!-- FIM: Janela dos pedidos -->
+
+<script>
+/* ============ INÍCIO: JAVASCRIPT DO MORADOR ============ */
+
+/* ---------- INÍCIO: estado ---------- */
+const CATS = ['Todos', 'Mercearia', 'Lanchonete', 'Construção', 'Salão', 'Academia'];
+let cat = 'Todos';
+const flt = { open:false, agenda:false, top:false };
+let cart = [], delivery = 'entrega', pay = 'Pix na entrega';
+let active = null, svc = null, slot = null, day = 'Hoje';
+/* ---------- FIM: estado ---------- */
+
+/* ---------- INÍCIO: início da página ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  $('brand').innerHTML = brandHTML({ tagline:true });
+  $('bairro').innerHTML = BAIRROS.map(b => `<option>${b}</option>`).join('');
+  $('devlinks').innerHTML = devLinks('index.html');
+  renderCats(); renderChips(); render(); updateCart();
+});
+window.onDbChange = () => { render(); if (!$('orders-ov').classList.contains('hidden')) renderOrders(); };
+/* ---------- FIM: início da página ---------- */
+
+/* ---------- INÍCIO: categorias e filtros ---------- */
+function renderCats() {
+  $('cats').innerHTML = CATS.map(c => `
+    <button class="cat ${c === cat ? 'on' : ''}" onclick="setCat('${c}')">
+      <span class="dot"><i class="fa-solid ${CAT_ICON[c]}"></i></span>${c}
+    </button>`).join('');
+}
+function setCat(c) { cat = c; renderCats(); render(); }
+
+function renderChips() {
+  const defs = [['open', 'Aberto agora'], ['agenda', 'Agendamento'], ['top', 'Melhor avaliadas']];
+  $('chips').innerHTML = defs.map(([k, t]) => `<button class="chip ${flt[k] ? 'on' : ''}" onclick="toggleFlt('${k}')">${t}</button>`).join('');
+}
+function toggleFlt(k) { flt[k] = !flt[k]; renderChips(); render(); }
+function clearSearch() { $('q').value = ''; render(); }
+/* ---------- FIM: categorias e filtros ---------- */
+
+/* ---------- INÍCIO: lista de lojas ---------- */
+function filtered() {
+  const b = $('bairro').value, q = $('q').value.trim().toLowerCase();
+  let l = DB.stores.filter(s => s.bairro === b);
+  if (cat !== 'Todos') l = l.filter(s => s.category === cat);
+  if (flt.open) l = l.filter(s => s.open);
+  if (flt.agenda) l = l.filter(s => s.type === 'agenda');
+  if (flt.top) l = l.filter(s => s.rating >= 4.8);
+  if (q) l = l.filter(s => s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+    || allItems(s).some(i => i.name.toLowerCase().includes(q)) || (s.services || []).some(v => v.name.toLowerCase().includes(q)));
+  return l.sort((a, b) => (b.open - a.open) || (isHighlight(b) - isHighlight(a)) || (b.rating - a.rating));
+}
+
+function storeRow(s) {
+  const sub = s.type === 'agenda' ? s.time : `${s.time} · ${s.fee === 0 ? 'Entrega grátis' : 'Entrega ' + brl(s.fee)}`;
+  return `
+    <div class="store ${s.open ? '' : 'closed'}" onclick="openStore(${s.id})">
+      <div class="tile lg"><i class="fa-solid ${CAT_ICON[s.category]}"></i></div>
+      <div class="grow">
+        <h3 class="ellipsis">${esc(s.name)}</h3>
+        <div class="meta"><span class="star"><i class="fa-solid fa-star"></i></span> <b style="color:var(--ink)">${rate(s.rating)}</b> · ${s.category} · ${s.dist}</div>
+        <div class="meta ellipsis">${sub}</div>
+        <div class="tags">
+          <span class="tag ${s.open ? 'ok' : 'bad'}">${s.open ? 'Aberto' : 'Fechado'}</span>
+          ${isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : ''}
+          ${s.type === 'agenda' ? '<span class="tag">Agenda</span>' : ''}
+        </div>
+      </div>
+      <i class="fa-solid fa-chevron-right muted xs"></i>
+    </div>`;
+}
+
+function render() {
+  const b = $('bairro').value;
+  $('bairro-label').textContent = b;
+  $('clear').classList.toggle('hidden', !$('q').value);
+  const list = filtered();
+  $('count').textContent = `${list.length} ${list.length === 1 ? 'local' : 'locais'}`;
+
+  const hl = DB.stores.filter(s => s.bairro === b && isHighlight(s) && s.open);
+  $('hl-sec').classList.toggle('hidden', !hl.length || !!$('q').value);
+  $('hl').innerHTML = hl.map(s => `
+    <div class="hl-card" onclick="openStore(${s.id})">
+      <div class="tile"><i class="fa-solid ${CAT_ICON[s.category]}"></i></div>
+      <div class="grow"><div class="bold ellipsis">${esc(s.name)}</div>
+        <div class="small muted"><span class="star"><i class="fa-solid fa-star"></i></span> ${rate(s.rating)} · ${s.time.split(' · ')[0]}</div></div>
+    </div>`).join('');
+
+  $('list').innerHTML = list.length
+    ? list.map(storeRow).join('')
+    : `<div class="empty"><i class="fa-solid fa-train"></i><div class="bold" style="color:var(--ink)">Nenhum comércio encontrado aqui, uai!</div><div class="small">Tire os filtros ou escolha outro bairro.</div></div>`;
+}
+function goHome() { closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
+/* ---------- FIM: lista de lojas ---------- */
+
+/* ---------- INÍCIO: página da loja ---------- */
+function openStore(id) {
+  active = getStore(id);
+  const s = active;
+  $('s-title').textContent = s.name;
+
+  const info = s.type === 'produtos'
+    ? [['Nota', '★ ' + rate(s.rating)], ['Tempo', s.time], ['Entrega', s.fee === 0 ? 'Grátis' : brl(s.fee)]]
+    : [['Nota', '★ ' + rate(s.rating)], ['Distância', s.dist], ['Tipo', 'Agenda']];
+
+  let h = `
+    <div style="padding:20px 16px 16px">
+      <div class="row" style="align-items:flex-start">
+        <div class="tile lg"><i class="fa-solid ${CAT_ICON[s.category]}"></i></div>
+        <div class="grow">
+          <h1 class="h1">${esc(s.name)}</h1>
+          <div class="meta">${s.category} · ${s.bairro}</div>
+          <div class="tags"><span class="tag ${s.open ? 'ok' : 'bad'}">${s.open ? 'Aberto' : 'Fechado'}</span>${isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : ''}</div>
+        </div>
+      </div>
+      <div class="info">${info.map(i => `<div><span>${i[0]}</span><b>${i[1]}</b></div>`).join('')}</div>
+      ${s.type === 'produtos' ? `<div class="small muted" style="margin-top:10px">Pedido mínimo ${brl(s.min)}</div>` : ''}
+    </div>`;
+
+  if (s.type === 'produtos') {
+    h += `${s.open ? '' : '<div class="tag bad" style="margin:0 16px 12px;height:auto;padding:10px 12px;font-size:13px">Loja fechada agora. Você pode ver o catálogo, mas não consegue pedir.</div>'}
+      <div class="menu-nav"><div class="chips">${s.sections.map((x, i) => `<button class="chip" onclick="goSection(${i})">${esc(x.title)}</button>`).join('')}</div></div>
+      <div style="padding:0 16px">
+        ${s.sections.map((x, i) => `
+          <div id="sec-${i}" style="padding-top:20px"><h2 class="h2">${esc(x.title)}</h2>
+            ${x.items.map(it => `
+              <div class="prod">
+                <div class="grow"><h4>${esc(it.name)}</h4><p class="small muted clamp">${esc(it.desc || '')}</p>
+                  <div class="price">${brl(it.price)} <span class="xs muted" style="font-weight:500">/ ${esc(it.unit)}</span></div></div>
+                <div class="prod-img">${it.emoji}<button class="add" ${s.open ? '' : 'disabled'} aria-label="Adicionar" onclick="addToCart(${s.id}, ${it.id})"><i class="fa-solid fa-plus"></i></button></div>
+              </div>`).join('')}
+          </div>`).join('')}
+      </div>`;
+  } else {
+    svc = s.services[0]; slot = s.slots[0]; day = 'Hoje';
+    h += `<div style="padding:0 16px" class="stack">
+      <div><div class="label">1. Serviço</div><div class="stack" id="svc-list">
+        ${s.services.map((v, i) => `<div class="choice ${i === 0 ? 'on' : ''}" data-id="${v.id}" onclick="pickService(${v.id})"><div class="row between"><div><div>${esc(v.name)}</div><div class="xs muted" style="font-weight:500">${v.duration}</div></div><b>${v.price === 0 ? 'Grátis' : brl(v.price)}</b></div></div>`).join('')}
+      </div></div>
+      <div><div class="label">2. Dia</div><div class="slots" id="day-list" style="grid-template-columns:repeat(3,1fr)">
+        ${['Hoje', 'Amanhã', 'Sábado'].map((d, i) => `<button class="choice ${i === 0 ? 'on' : ''}" onclick="pickDay(this,'${d}')">${d}</button>`).join('')}</div></div>
+      <div><div class="label">3. Horário</div><div class="slots" id="slot-list">
+        ${s.slots.map((t, i) => `<button class="choice ${i === 0 ? 'on' : ''}" onclick="pickSlot(this,'${t}')">${t}</button>`).join('')}</div></div>
+      <button class="btn btn-primary btn-block" ${s.open ? '' : 'disabled'} onclick="confirmBooking()">${s.open ? 'Confirmar agendamento' : 'Loja fechada'}</button>
+    </div>`;
+  }
+
+  $('s-body').innerHTML = h;
+  $('s-body').scrollTop = 0;
+  $('store-ov').classList.remove('hidden');
+  updateCart();
+}
+function closeStore() { $('store-ov').classList.add('hidden'); updateCart(); }
+function goSection(i) { const el = $('sec-' + i); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
+
+function pickService(id) {
+  svc = active.services.find(v => v.id === id);
+  document.querySelectorAll('#svc-list .choice').forEach(el => el.classList.toggle('on', +el.dataset.id === id));
+}
+function pickDay(btn, d) { day = d; document.querySelectorAll('#day-list .choice').forEach(b => b.classList.remove('on')); btn.classList.add('on'); }
+function pickSlot(btn, t) { slot = t; document.querySelectorAll('#slot-list .choice').forEach(b => b.classList.remove('on')); btn.classList.add('on'); }
+
+function confirmBooking() {
+  DB.bookings.unshift({ id:`#AG-${Math.floor(10 + Math.random() * 89)}`, storeId:active.id, storeName:active.name, customer:'Você', mine:true, service:svc.name, day, slot, price:svc.price });
+  saveDB();
+  closeStore();
+  $('orders-dot').classList.remove('hidden');
+  toast(`Horário marcado: ${day} às ${slot}`);
+}
+/* ---------- FIM: página da loja ---------- */
+
+/* ---------- INÍCIO: sacola e pedido ---------- */
+function addToCart(storeId, itemId) {
+  const s = getStore(storeId), it = allItems(s).find(i => i.id === itemId);
+  if (cart.length && cart[0].storeId !== storeId) {
+    if (!confirm(`Sua sacola tem itens de ${cart[0].storeName}. Esvaziar e começar um pedido em ${s.name}?`)) return;
+    cart = [];
+  }
+  const ex = cart.find(c => c.item.id === itemId);
+  if (ex) ex.qty++; else cart.push({ storeId, storeName:s.name, fee:s.fee, min:s.min, item:it, qty:1 });
+  updateCart();
+  toast(`${it.name} na sacola`);
+}
+const cartSubtotal = () => cart.reduce((a, c) => a + c.item.price * c.qty, 0);
+
+function updateCart() {
+  const bar = $('cartbar');
+  if (!cart.length) { bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  bar.classList.toggle('low', !$('store-ov').classList.contains('hidden'));
+  $('cart-n').textContent = cart.reduce((a, c) => a + c.qty, 0);
+  $('cart-store').textContent = cart[0].storeName;
+  $('cart-sum').textContent = brl(cartSubtotal());
+}
+function openCart() { renderCart(); $('cart-ov').classList.remove('hidden'); }
+function closeCart() { $('cart-ov').classList.add('hidden'); }
+
+function renderCart() {
+  if (!cart.length) { closeCart(); return; }
+  const fee = delivery === 'entrega' ? cart[0].fee : 0, sub = cartSubtotal();
+  $('cart-body').innerHTML = `
+    <div class="bold"><i class="fa-solid fa-store muted"></i> ${esc(cart[0].storeName)}</div>
+    <div>${cart.map((c, i) => `
+      <div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">
+        <div class="row" style="min-width:0"><div class="thumb">${c.item.emoji}</div>
+          <div style="min-width:0"><div class="bold small ellipsis">${esc(c.item.name)}</div><div class="small muted">${brl(c.item.price * c.qty)}</div></div></div>
+        <div class="qty"><button onclick="changeQty(${i},-1)" aria-label="Diminuir">${c.qty === 1 ? '<i class="fa-solid fa-trash xs" style="color:var(--bad)"></i>' : '−'}</button><b>${c.qty}</b><button class="plus" onclick="changeQty(${i},1)" aria-label="Aumentar">+</button></div>
+      </div>`).join('')}</div>
+    <div><div class="label">Como deseja receber?</div>
+      <div class="choices"><button class="choice ${delivery === 'entrega' ? 'on' : ''}" onclick="setDelivery('entrega')">Entrega</button><button class="choice ${delivery === 'retirada' ? 'on' : ''}" onclick="setDelivery('retirada')">Retirar na loja</button></div>
+      ${delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="Rua das Flores, 142 - Bairro São José" placeholder="Seu endereço">' : ''}</div>
+    <div><div class="label">Pagamento direto com a loja</div>
+      <div class="choices"><button class="choice ${pay === 'Pix na entrega' ? 'on' : ''}" onclick="setPay('Pix na entrega')">Pix</button><button class="choice ${pay !== 'Pix na entrega' ? 'on' : ''}" onclick="setPay('Cartão / Dinheiro')">Cartão / Dinheiro</button></div></div>
+    <div class="summary">
+      <div class="row between muted"><span>Subtotal</span><span>${brl(sub)}</span></div>
+      <div class="row between muted"><span>Entrega</span><span>${fee === 0 ? 'Grátis' : brl(fee)}</span></div>
+      <div class="row between total"><span>Total</span><span>${brl(sub + fee)}</span></div></div>
+    <button class="btn btn-primary btn-block" onclick="sendOrder()">Enviar pedido para a loja</button>`;
+}
+function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); updateCart(); renderCart(); }
+function setDelivery(m) { delivery = m; renderCart(); }
+function setPay(m) { pay = m; renderCart(); }
+
+function sendOrder() {
+  if (!cart.length) return;
+  const sub = cartSubtotal();
+  if (sub < cart[0].min) { toast(`Pedido mínimo: ${brl(cart[0].min)}`); return; }
+  const fee = delivery === 'entrega' ? cart[0].fee : 0;
+  const addrEl = $('addr');
+  DB.orders.unshift({
+    id:`#${Math.floor(1100 + Math.random() * 8900)}`, storeId:cart[0].storeId, storeName:cart[0].storeName, customer:'Você', mine:true,
+    address: delivery === 'entrega' && addrEl ? addrEl.value : 'Retirada na loja',
+    itemsText: cart.map(c => `${c.qty}x ${c.item.name}`).join(', '), total:sub + fee, payment:pay, status:'Novo Pedido'
+  });
+  saveDB();
+  cart = []; updateCart(); closeCart(); closeStore();
+  toast('Pedido enviado para a loja!');
+  setTimeout(openOrders, 600);
+}
+/* ---------- FIM: sacola e pedido ---------- */
+
+/* ---------- INÍCIO: meus pedidos ---------- */
+function openOrders() { $('orders-dot').classList.add('hidden'); renderOrders(); $('orders-ov').classList.remove('hidden'); }
+function closeOrders() { $('orders-ov').classList.add('hidden'); }
+
+function renderOrders() {
+  const mineO = DB.orders.filter(o => o.mine), mineB = DB.bookings.filter(b => b.mine);
+  $('orders-body').innerHTML = `
+    <div class="h2">Compras</div>
+    ${mineO.length ? mineO.map(o => {
+      const idx = ORDER_FLOW.indexOf(o.status);
+      return `<div class="card">
+        <div class="row between"><b>${esc(o.storeName)} <span class="muted small" style="font-weight:500">${o.id}</span></b><span class="tag ${o.status === 'Concluído' ? 'ok' : 'brand'}">${o.status}</span></div>
+        <p class="small muted" style="margin-top:6px">${esc(o.itemsText)}</p>
+        <div class="track">${ORDER_FLOW.map((_, i) => `<i class="${i <= idx ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>
+        <div class="row between small sep"><span class="muted">${esc(o.payment)}</span><b>${brl(o.total)}</b></div>
+      </div>`; }).join('') : '<p class="small muted">Você ainda não fez pedidos.</p>'}
+    <div class="h2" style="margin-top:8px">Horários marcados</div>
+    ${mineB.length ? mineB.map(b => `<div class="card row between"><div><b>${esc(b.storeName)}</b><div class="small muted">${esc(b.service)}</div><div class="small bold">${b.day} às ${b.slot}</div></div><span class="tag ok">Confirmado</span></div>`).join('') : '<p class="small muted">Nenhum horário marcado.</p>'}`;
+}
+/* ---------- FIM: meus pedidos ---------- */
+
+/* ============ FIM: JAVASCRIPT DO MORADOR ============ */
+</script>
+<!-- ============ FIM: index.html (MORADOR) ============ -->
+</body>
+</html>

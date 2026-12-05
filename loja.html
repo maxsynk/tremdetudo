@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#FFFFFF">
+<title>Painel da Loja | Trem de Tudo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="trem.css">
+<script src="trem-core.js"></script>
+</head>
+<body>
+
+<!-- ============ INÍCIO: loja.html (PAINEL DO LOJISTA) ============ -->
+<div class="app" style="padding-bottom:32px">
+
+  <!-- INÍCIO: Cabeçalho -->
+  <header class="topbar">
+    <div class="brand" id="brand"></div>
+    <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+  </header>
+  <!-- FIM: Cabeçalho -->
+
+  <div class="pad stack">
+    <!-- INÍCIO: Escolha da loja (no sistema final virá do login) -->
+    <div><label class="label" for="store">Loja</label><select id="store" class="field bold" onchange="render()"></select></div>
+    <!-- FIM: Escolha da loja -->
+
+    <!-- INÍCIO: Aberta / fechada -->
+    <div class="card" id="status"></div>
+    <!-- FIM: Aberta / fechada -->
+
+    <!-- INÍCIO: Resumo -->
+    <div class="kpis" id="stats"></div>
+    <!-- FIM: Resumo -->
+
+    <div class="seg" id="tabs">
+      <button data-tab="pedidos" onclick="setTab('pedidos')">Pedidos</button>
+      <button data-tab="agenda" onclick="setTab('agenda')">Agenda</button>
+      <button data-tab="catalogo" onclick="setTab('catalogo')">Catálogo</button>
+    </div>
+
+    <!-- INÍCIO: Aba Pedidos -->
+    <section id="tab-pedidos">
+      <div class="row between" style="margin-bottom:12px"><h2 class="h2">Pedidos</h2><button class="btn btn-soft btn-sm" onclick="simulateOrder()">+ Simular pedido</button></div>
+      <div class="stack" id="orders"></div>
+    </section>
+    <!-- FIM: Aba Pedidos -->
+
+    <!-- INÍCIO: Aba Agenda -->
+    <section id="tab-agenda" class="hidden">
+      <h2 class="h2" style="margin-bottom:12px">Horários marcados</h2>
+      <div class="stack" id="agenda"></div>
+    </section>
+    <!-- FIM: Aba Agenda -->
+
+    <!-- INÍCIO: Aba Catálogo -->
+    <section id="tab-catalogo" class="hidden">
+      <div class="card stack">
+        <h2 class="h2">Novo item</h2>
+        <div class="row" style="align-items:flex-start">
+          <div style="width:96px;flex:none"><div class="photo-box" id="photo" onclick="fakePhoto()"><i class="fa-solid fa-camera"></i>Foto 400x400</div></div>
+          <div class="grow stack" style="margin-top:0">
+            <input id="p-name" class="field" placeholder="Nome (ex: Café Mineiro 500g)">
+            <div class="row"><input id="p-price" class="field" type="number" step="0.01" placeholder="Preço (R$)"><input id="p-unit" class="field" placeholder="Unidade"></div>
+          </div>
+        </div>
+        <div class="tag ok hidden" id="photo-ok" style="height:auto;padding:8px 10px;font-size:13px">Foto ajustada em fundo branco 400x400 (38 KB)</div>
+        <button class="btn btn-primary btn-block" onclick="addItem()">Salvar no catálogo</button>
+      </div>
+      <h2 class="h2" style="margin:20px 0 4px">Itens cadastrados</h2>
+      <div id="catalog"></div>
+    </section>
+    <!-- FIM: Aba Catálogo -->
+  </div>
+
+  <div class="devlinks" id="devlinks"></div>
+</div>
+
+<script>
+/* ============ INÍCIO: JAVASCRIPT DA LOJA ============ */
+
+let tab = 'pedidos', photoDone = false;
+
+/* ---------- INÍCIO: início da página ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  $('brand').innerHTML = brandHTML({ sub:'Painel da Loja' });
+  $('devlinks').innerHTML = devLinks('loja.html');
+  fillStores(); setTab('pedidos'); render();
+});
+window.onDbChange = () => { fillStores(); render(); };
+/* ---------- FIM: início da página ---------- */
+
+function fillStores() {
+  const sel = $('store'), cur = sel.value;
+  sel.innerHTML = DB.stores.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  if (cur && getStore(+cur)) sel.value = cur;
+}
+const cur = () => getStore(+$('store').value);
+
+function setTab(t) {
+  tab = t;
+  ['pedidos', 'agenda', 'catalogo'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+}
+
+/* ---------- INÍCIO: aberta / fechada ---------- */
+function toggleOpen() {
+  const s = cur(); s.open = !s.open; saveDB(); render();
+  toast(s.open ? `${s.name} está aberta` : `${s.name} está fechada`);
+}
+/* ---------- FIM: aberta / fechada ---------- */
+
+/* ---------- INÍCIO: tela ---------- */
+function render() {
+  const s = cur();
+  $('status').innerHTML = `
+    <div class="row">
+      <div class="tile ${s.open ? 'ok' : 'bad'}"><i class="fa-solid ${s.open ? 'fa-door-open' : 'fa-door-closed'}"></i></div>
+      <div class="grow"><b>${s.open ? 'Loja aberta' : 'Loja fechada'}</b><div class="small muted">${s.open ? 'Visível e recebendo pedidos' : 'Abra para receber pedidos'}</div></div>
+      <button class="btn btn-sm ${s.open ? 'btn-ghost' : 'btn-primary'}" onclick="toggleOpen()">${s.open ? 'Fechar' : 'Abrir'}</button>
+    </div>`;
+
+  const os = DB.orders.filter(o => o.storeId === s.id), bs = DB.bookings.filter(b => b.storeId === s.id);
+  const novos = os.filter(o => o.status === 'Novo Pedido').length;
+  const andamento = os.filter(o => o.status === 'Em Preparo' || o.status === 'Saiu para Entrega').length;
+  const faturado = os.filter(o => o.status === 'Concluído').reduce((a, o) => a + o.total, 0);
+  $('stats').innerHTML = `<div class="kpi"><span>Novos</span><b>${novos}</b></div><div class="kpi"><span>Em andamento</span><b>${andamento}</b></div><div class="kpi"><span>Faturado</span><b style="font-size:17px;margin-top:5px">${brl(faturado)}</b></div>`;
+
+  $('orders').innerHTML = os.length ? os.map(o => {
+    const done = o.status === 'Concluído', isNew = o.status === 'Novo Pedido';
+    return `<div class="card ${isNew ? 'new' : ''}">
+      <div class="row between"><b>${o.id} · ${esc(o.customer)}</b><span class="tag ${done ? 'ok' : (isNew ? 'brand' : '')}">${o.status}</span></div>
+      <p style="margin-top:6px">${esc(o.itemsText)}</p>
+      <p class="small muted" style="margin-top:4px"><i class="fa-solid fa-location-dot"></i> ${esc(o.address)}</p>
+      <div class="row between sep"><b>${brl(o.total)} <span class="muted small" style="font-weight:500">${esc(o.payment)}</span></b>
+        <button class="btn btn-primary btn-sm" ${done ? 'disabled' : ''} onclick="advance('${o.id}')">${done ? 'Finalizado' : 'Avançar'}</button></div>
+    </div>`; }).join('') : '<div class="empty"><i class="fa-solid fa-inbox"></i>Nenhum pedido ainda.</div>';
+
+  $('agenda').innerHTML = bs.length ? bs.map(b => `
+    <div class="card row between"><div><div class="bold" style="color:var(--brand-text)">${b.day} · ${b.slot}</div><b>${esc(b.customer)}</b><div class="small muted">${esc(b.service)}</div></div><b>${brl(b.price)}</b></div>`).join('')
+    : `<div class="empty"><i class="fa-regular fa-calendar"></i>${s.type === 'agenda' ? 'Nenhum horário marcado.' : 'Esta loja usa catálogo, sem agenda.'}</div>`;
+
+  $('catalog').innerHTML = s.type === 'produtos' ? allItems(s).map(it => `
+    <div class="row between" style="padding:12px 0;border-bottom:1px solid var(--line)">
+      <div class="row" style="min-width:0"><div class="thumb">${it.emoji}</div><div style="min-width:0"><div class="bold small ellipsis">${esc(it.name)}</div><div class="xs muted">Unidade: ${esc(it.unit)}</div></div></div>
+      <b>${brl(it.price)}</b></div>`).join('')
+    : '<div class="empty"><i class="fa-solid fa-scissors"></i>Esta loja usa agenda de serviços.</div>';
+}
+/* ---------- FIM: tela ---------- */
+
+/* ---------- INÍCIO: ações ---------- */
+function advance(id) {
+  const o = DB.orders.find(x => x.id === id); if (!o) return;
+  const i = ORDER_FLOW.indexOf(o.status);
+  if (i < ORDER_FLOW.length - 1) o.status = ORDER_FLOW[i + 1];
+  saveDB(); render(); toast(`Pedido ${o.id}: ${o.status}`);
+}
+function simulateOrder() {
+  const s = cur();
+  if (s.type !== 'produtos') { toast('Esta loja trabalha com agenda, não com pedidos.'); return; }
+  const its = allItems(s).slice(0, 2);
+  DB.orders.unshift({ id:`#${Math.floor(1100 + Math.random() * 8900)}`, storeId:s.id, storeName:s.name, customer:'Fernanda Oliveira', mine:false,
+    address:'Rua Belo Horizonte, 55 - São José', itemsText:its.map(i => `1x ${i.name}`).join(', '),
+    total:its.reduce((a, i) => a + i.price, 0) + s.fee, payment:'Pix na entrega', status:'Novo Pedido' });
+  saveDB(); render(); toast('Novo pedido chegou!');
+}
+function fakePhoto() {
+  photoDone = true;
+  $('photo').innerHTML = '<span style="font-size:36px">📦</span>400x400 OK';
+  $('photo-ok').classList.remove('hidden');
+}
+function addItem() {
+  const s = cur();
+  if (s.type !== 'produtos') { toast('Escolha uma loja de produtos no topo.'); return; }
+  const name = $('p-name').value.trim(), price = parseFloat($('p-price').value), unit = $('p-unit').value.trim() || 'unidade';
+  if (!name || isNaN(price)) { toast('Preencha nome e preço.'); return; }
+  s.sections[0].items.unshift({ id:Date.now(), name, desc:'Item novo no catálogo.', price, unit, emoji:photoDone ? '📦' : '🛍️' });
+  saveDB();
+  ['p-name', 'p-price', 'p-unit'].forEach(i => $(i).value = '');
+  photoDone = false;
+  $('photo').innerHTML = '<i class="fa-solid fa-camera"></i>Foto 400x400';
+  $('photo-ok').classList.add('hidden');
+  render(); toast('Item salvo no catálogo');
+}
+/* ---------- FIM: ações ---------- */
+
+/* ============ FIM: JAVASCRIPT DA LOJA ============ */
+</script>
+<!-- ============ FIM: loja.html (PAINEL DO LOJISTA) ============ -->
+</body>
+</html>
