@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#4A148C">
+<title>App do Entregador | Trem de Tudo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="trem.css">
+<style>
+/* Complemento local: garante os componentes mesmo se o trem.css for anterior ao v3. */
+.tile{width:48px;height:48px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:20px;flex:none}
+.tile.ok{background:var(--ok-soft);color:var(--ok)}
+.tile.bad{background:var(--bad-soft);color:var(--bad)}
+.tile.brand{background:var(--brand);color:var(--on-brand)}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--ink-2)}
+.notice i{color:var(--brand-text);margin-top:2px}
+.switch{position:relative;width:52px;height:30px;border-radius:99px;background:var(--line-strong);flex:none;transition:background .2s;border:0}
+.switch.on{background:var(--ok)}
+.switch b{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:var(--shadow-sm)}
+.switch.on b{left:25px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.kpis.two{grid-template-columns:repeat(2,1fr)}
+</style>
+<script src="api.js"></script>
+<script src="trem-core.js"></script>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar" id="topbar">
+    <div class="brand" id="brand"></div>
+    <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+  </header>
+
+  <div class="pad stack">
+
+    <!-- ============ ENTRAR / CADASTRAR ============ -->
+    <div id="bloco-entrar" class="stack">
+      <div class="card stack">
+        <h2 class="h2">Entrar</h2>
+        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (só números)">
+        <input id="l-senha" class="field" type="password" placeholder="Senha">
+        <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
+        <button class="btn btn-ghost btn-block" onclick="mostrarCadastro()">Quero ser entregador</button>
+      </div>
+
+      <div class="card stack hidden" id="card-cadastro">
+        <h2 class="h2">Cadastro de entregador</h2>
+        <p class="small muted">Depois de se cadastrar, o gestor do bairro precisa aprovar. Você recebe o aviso quando liberar.</p>
+        <input id="c-nome" class="field" placeholder="Seu nome">
+        <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp (só números)">
+        <input id="c-senha" class="field" type="password" placeholder="Senha (mín. 6)">
+        <select id="c-bairro" class="field"></select>
+        <div class="label">Como você entrega?</div>
+        <div class="choices">
+          <button class="choice on" id="ch-moto" onclick="setVeiculo('moto', this)">Moto</button>
+          <button class="choice" id="ch-bike" onclick="setVeiculo('bicicleta', this)">Bicicleta</button>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="cadastrar()">Criar meu cadastro</button>
+        <button class="btn btn-ghost btn-block" onclick="$('card-cadastro').classList.add('hidden')">Voltar</button>
+      </div>
+
+      <div class="notice hidden" id="aviso-vitrine">
+        <i class="fa-solid fa-circle-info"></i>
+        <div><b>Modo vitrine.</b> Sem o endereço do Worker no <code>api.js</code>, o app mostra corridas de exemplo.</div>
+      </div>
+    </div>
+
+    <!-- ============ PAINEL ============ -->
+    <div id="painel" class="stack hidden">
+
+      <div class="row between">
+        <div class="row" style="min-width:0">
+          <div class="avatar" id="av-user">E</div>
+          <div style="min-width:0">
+            <div class="xs muted">Entregador</div>
+            <div class="bold ellipsis" id="nome-user">Carregando…</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <div class="grow">
+            <b id="rotulo-disponivel">Disponível para corridas</b>
+            <div class="small muted" id="texto-disponivel">Fique online para receber chamadas do bairro.</div>
+          </div>
+          <button class="switch" id="sw-disponivel" onclick="alternarDisponivel()" aria-label="Ficar disponível"><b></b></button>
+        </div>
+      </div>
+
+      <div class="notice hidden" id="aviso-aprovacao">
+        <i class="fa-solid fa-hourglass-half"></i>
+        <div><b>Cadastro em análise.</b> O gestor do bairro precisa aprovar o seu cadastro antes de você aceitar corridas.</div>
+      </div>
+
+      <div class="kpis two" id="kpis"></div>
+
+      <div class="seg" id="tabs">
+        <button data-tab="disponiveis" onclick="trocarTab('disponiveis')">Disponíveis</button>
+        <button data-tab="minhas" onclick="trocarTab('minhas')">Minhas</button>
+        <button data-tab="ganhos" onclick="trocarTab('ganhos')">Ganhos</button>
+      </div>
+
+      <!-- DISPONÍVEIS -->
+      <section id="tab-disponiveis" class="stack">
+        <div class="row between">
+          <h2 class="h2">Corridas no bairro</h2>
+          <button class="btn btn-soft btn-sm" onclick="carregarCorridas()"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <div class="stack" id="lista-corridas"></div>
+      </section>
+
+      <!-- MINHAS -->
+      <section id="tab-minhas" class="stack hidden">
+        <div class="row between">
+          <h2 class="h2">Corridas comigo</h2>
+          <button class="btn btn-soft btn-sm" onclick="carregarMinhas()"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <div class="stack" id="lista-minhas"></div>
+      </section>
+
+      <!-- GANHOS -->
+      <section id="tab-ganhos" class="stack hidden">
+        <h2 class="h2">Meus ganhos</h2>
+        <div class="card stack" id="card-ganhos"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="devlinks" id="devlinks"></div>
+</div>
+
+<script>
+/* =====================================================================
+   Trem de Tudo · App do Entregador
+   Fica disponível, vê as corridas do bairro, aceita e atualiza o status.
+   ===================================================================== */
+
+const tremVazio = (icone, titulo, texto) =>
+  '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
+
+function tremTk() { try { return localStorage.getItem('trem-token') || ''; } catch (_) { return ''; } }
+async function tremIr(caminho, opcoes) {
+  opcoes = opcoes || {};
+  const cab = Object.assign({}, opcoes.headers || {});
+  const t = tremTk();
+  if (t) cab.Authorization = 'Bearer ' + t;
+  let corpo = opcoes.body;
+  if (corpo && !(corpo instanceof Blob) && !(corpo instanceof ArrayBuffer)) {
+    cab['Content-Type'] = 'application/json';
+    corpo = JSON.stringify(corpo);
+  }
+  const r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo });
+  let d = null; try { d = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error((d && d.erro) || ('Erro ' + r.status)); e.status = r.status; throw e; }
+  return d;
+}
+
+/* ---------- estado ---------- */
+let USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null;
+let disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false;
+
+/* ---------- dados de exemplo ---------- */
+const VITRINE = {
+  usuario: { id:7, nome:'Pedro Alves', veiculo:'moto', aprovado:1, origem:'proprio' },
+  corridas: [
+    { id:1051, loja_nome:'Mercearia do Zé', endereco:'Rua das Flores, 142', total_centavos:4068,
+      cliente_nome:'Mariana Silva', status:'Em Preparo' },
+    { id:1052, loja_nome:'Lanchonete Trem Bão', endereco:'Av. Boa Vista, 310', total_centavos:5480,
+      cliente_nome:'Carlos Eduardo', status:'Em Preparo' }
+  ],
+  minhas: [
+    { id:1049, loja_nome:'Padaria Boa Vista', endereco:'Rua Goiás, 90', total_centavos:2350,
+      cliente_nome:'Rita Souza', status:'Saiu para Entrega' }
+  ],
+  ganhos: { hoje_centavos:1850, semana_centavos:9640, total_centavos:74210, corridas:126 }
+};
+
+/* ---------- boot ---------- */
+document.addEventListener('DOMContentLoaded', async () => {
+  if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Entregador' });
+  $('devlinks').innerHTML = (typeof devLinks === 'function') ? devLinks('entregador.html', ' · <a href="index.html">Morador</a> · <a href="loja.html">Loja</a> · <a href="gestor.html">Gestor</a>') : '';
+  trocarTab('disponiveis');
+  window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
+  await carregarBairros();
+
+  if (!window.api || !api.on()) { ligarVitrine(); return; }
+  if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
+  await carregarTudo();
+});
+
+async function carregarBairros() {
+  if (!window.api || !api.on()) return;
+  try {
+    const d = await tremIr('/api/bairros');
+    $('c-bairro').innerHTML = (d.bairros || []).map(b => '<option value="' + b.id + '">' + esc(b.nome) + '</option>').join('');
+  } catch (_) {}
+}
+
+function ligarVitrine() {
+  modoVitrine = true;
+  USUARIO = VITRINE.usuario; CORRIDAS = VITRINE.corridas.slice(); MINHAS = VITRINE.minhas.slice(); GANHOS = VITRINE.ganhos;
+  disponivel = true;
+  $('aviso-vitrine').classList.remove('hidden');
+  $('bloco-entrar').classList.add('hidden');
+  $('nome-user').textContent = USUARIO.nome;
+  $('av-user').textContent = String(USUARIO.nome).charAt(0).toUpperCase();
+  $('painel').classList.remove('hidden');
+  pintarDisponivel(); pintarKpis(); pintarCorridas(); pintarMinhas(); pintarGanhos();
+}
+
+function mostrarCadastro() { $('card-cadastro').classList.remove('hidden'); }
+function setVeiculo(v, el) {
+  veiculo = v;
+  ['ch-moto','ch-bike'].forEach(i => $(i).classList.remove('on'));
+  el.classList.add('on');
+}
+
+async function entrar() {
+  const wa = $('l-wa').value.trim(), senha = $('l-senha').value;
+  if (!wa || !senha) return toast('Informe WhatsApp e senha.');
+  try {
+    USUARIO = await api.login('entregador', wa, senha);
+    $('bloco-entrar').classList.add('hidden');
+    await carregarTudo();
+    toast('Bem-vindo, ' + USUARIO.nome + '!');
+  } catch (e) { toast(e.message || 'Não consegui entrar.'); }
+}
+
+async function cadastrar() {
+  const dados = {
+    papel: 'entregador',
+    nome: $('c-nome').value.trim(),
+    whatsapp: $('c-wa').value.trim(),
+    senha: $('c-senha').value,
+    bairro_id: Number($('c-bairro').value),
+    veiculo: veiculo
+  };
+  if (!dados.nome || !dados.whatsapp || !dados.senha) return toast('Preencha nome, WhatsApp e senha.');
+  if (dados.senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (!dados.bairro_id) return toast('Escolha o bairro.');
+  try {
+    await tremIr('/api/cadastro', { method:'POST', body: dados });
+    toast('Cadastro enviado. Agora entre com o WhatsApp e a senha.');
+    $('card-cadastro').classList.add('hidden');
+    $('l-wa').value = dados.whatsapp;
+  } catch (e) { toast(e.message); }
+}
+
+function sair() { api.sair(); location.reload(); }
+
+async function carregarTudo() {
+  try {
+    const d = await tremIr('/api/eu');
+    USUARIO = d.usuario;
+    $('nome-user').textContent = USUARIO.nome || 'Entregador';
+    $('av-user').textContent = String(USUARIO.nome || 'E').charAt(0).toUpperCase();
+  } catch (e) {
+    toast(e.message);
+    $('bloco-entrar').classList.remove('hidden');
+    return;
+  }
+  $('painel').classList.remove('hidden');
+  $('aviso-aprovacao').classList.toggle('hidden', !!USUARIO.aprovado);
+  pintarDisponivel();
+  await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
+  pintarKpis();
+}
+
+function trocarTab(t) {
+  tab = t;
+  ['disponiveis','minhas','ganhos'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+}
+
+/* ---------- disponibilidade ---------- */
+function pintarDisponivel() {
+  $('sw-disponivel').classList.toggle('on', disponivel);
+  $('rotulo-disponivel').textContent = disponivel ? 'Disponível para corridas' : 'Fora do ar';
+  $('texto-disponivel').textContent = disponivel ? 'Você está recebendo chamadas do bairro.' : 'Fique online para receber chamadas do bairro.';
+}
+
+async function alternarDisponivel() {
+  disponivel = !disponivel;
+  pintarDisponivel();
+  if (modoVitrine) return toast(disponivel ? 'Você está online' : 'Você saiu do ar');
+  try {
+    await tremIr('/api/entregador/disponivel', { method:'POST', body:{ disponivel: disponivel } });
+    toast(disponivel ? 'Você está online' : 'Você saiu do ar');
+    if (disponivel) carregarCorridas();
+  } catch (e) { toast(e.message); }
+}
+
+function pintarKpis() {
+  const hoje = GANHOS ? (GANHOS.hoje_centavos || 0) / 100 : 0;
+  $('kpis').innerHTML =
+    '<div class="kpi"><span>Corridas hoje</span><b>' + MINHAS.filter(p => p.status !== 'Concluído').length + '</b></div>' +
+    '<div class="kpi"><span>Ganho hoje</span><b style="font-size:18px;margin-top:5px">' + brl(hoje) + '</b></div>';
+}
+
+/* ---------- corridas ---------- */
+async function carregarCorridas() {
+  if (modoVitrine) { pintarCorridas(); return; }
+  try {
+    const d = await tremIr('/api/entregador/corridas');
+    CORRIDAS = d.pedidos || d.corridas || [];
+    pintarCorridas();
+  } catch (e) { $('lista-corridas').innerHTML = tremVazio('fa-triangle-exclamation','Não carregou as corridas', esc(e.message)); }
+}
+
+function pintarCorridas() {
+  const caixa = $('lista-corridas');
+  if (!CORRIDAS.length) { caixa.innerHTML = tremVazio('fa-motorcycle','Nenhuma corrida agora','Assim que uma loja despachar um pedido, ele aparece aqui.'); return; }
+  caixa.innerHTML = CORRIDAS.map(c =>
+    '<div class="card">' +
+      '<div class="row between"><b>#' + c.id + ' · ' + esc(c.loja_nome || 'Loja') + '</b>' +
+      '<span class="tag brand">' + brl((c.total_centavos || 0) / 100) + '</span></div>' +
+      '<p class="small" style="margin-top:8px"><i class="fa-solid fa-store muted"></i> Retirar em ' + esc(c.loja_nome || '') + '</p>' +
+      '<p class="small muted"><i class="fa-solid fa-location-dot"></i> ' + esc(c.endereco || '') + '</p>' +
+      '<p class="small muted"><i class="fa-solid fa-user"></i> ' + esc(c.cliente_nome || 'Cliente') + '</p>' +
+      '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">Aceitar corrida</button>' +
+    '</div>').join('');
+}
+
+async function aceitar(id) {
+  if (modoVitrine) { toast('No modo vitrine não aceita.'); return; }
+  try {
+    await tremIr('/api/entregador/aceitar', { method:'POST', body:{ pedido_id: id } });
+    toast('Corrida aceita. Boa entrega!');
+    trocarTab('minhas');
+    await Promise.all([carregarCorridas(), carregarMinhas()]);
+    pintarKpis();
+  } catch (e) { toast(e.message); }
+}
+
+async function carregarMinhas() {
+  if (modoVitrine) { pintarMinhas(); return; }
+  try {
+    const d = await tremIr('/api/entregador/minhas');
+    MINHAS = d.pedidos || d.corridas || [];
+  } catch (e) {
+    MINHAS = [];
+    $('lista-minhas').innerHTML = tremVazio('fa-triangle-exclamation','Não carregou as suas corridas', esc(e.message));
+    return;
+  }
+  pintarMinhas();
+}
+
+function pintarMinhas() {
+  const caixa = $('lista-minhas');
+  if (!MINHAS.length) { caixa.innerHTML = tremVazio('fa-box','Nenhuma corrida sua','Aceite uma corrida na aba Disponível.'); return; }
+  caixa.innerHTML = MINHAS.map(c => {
+    const entregue = c.status === 'Concluído';
+    return '<div class="card">' +
+      '<div class="row between"><b>#' + c.id + ' · ' + esc(c.loja_nome || 'Loja') + '</b>' +
+      '<span class="tag ' + (entregue ? 'ok' : 'brand') + '">' + esc(c.status) + '</span></div>' +
+      '<p class="small" style="margin-top:8px"><i class="fa-solid fa-store muted"></i> ' + esc(c.loja_nome || '') + '</p>' +
+      '<p class="small muted"><i class="fa-solid fa-location-dot"></i> ' + esc(c.endereco || '') + '</p>' +
+      '<p class="small muted"><i class="fa-solid fa-user"></i> ' + esc(c.cliente_nome || 'Cliente') + '</p>' +
+      '<div class="row between sep"><b>' + brl((c.total_centavos || 0) / 100) + '</b>' +
+      (entregue ? '<span class="small muted">Entrega concluída</span>' :
+        '<button class="btn btn-primary btn-sm" onclick="mudarStatus(' + c.id + ', \'' + (c.status === 'Saiu para Entrega' ? 'Concluído' : 'Saiu para Entrega') + '\')">' +
+        (c.status === 'Saiu para Entrega' ? 'Confirmar entrega' : 'Saí para entrega') + '</button>') +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+async function mudarStatus(id, status) {
+  if (modoVitrine) {
+    const c = MINHAS.find(x => x.id === id);
+    if (c) { c.status = status; pintarMinhas(); pintarKpis(); }
+    return toast('Corrida #' + id + ': ' + status);
+  }
+  try {
+    await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: id, status: status } });
+    toast('Corrida #' + id + ': ' + status);
+    await Promise.all([carregarMinhas(), carregarGanhos()]);
+    pintarKpis();
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- ganhos ---------- */
+async function carregarGanhos() {
+  if (modoVitrine) { pintarGanhos(); return; }
+  try {
+    const d = await tremIr('/api/entregador/ganhos');
+    GANHOS = d.ganhos || d;
+  } catch (e) {
+    GANHOS = null;
+    $('card-ganhos').innerHTML = '<p class="small muted">' + esc(e.message) + '</p>';
+    return;
+  }
+  pintarGanhos();
+}
+
+function pintarGanhos() {
+  if (!GANHOS) return;
+  const hoje = (GANHOS.hoje_centavos || 0) / 100;
+  const semana = (GANHOS.semana_centavos || 0) / 100;
+  const total = (GANHOS.total_centavos || 0) / 100;
+  $('card-ganhos').innerHTML =
+    '<div class="row between"><span class="muted">Hoje</span><b>' + brl(hoje) + '</b></div>' +
+    '<div class="row between"><span class="muted">Nesta semana</span><b>' + brl(semana) + '</b></div>' +
+    '<div class="row between"><span class="muted">Total acumulado</span><b>' + brl(total) + '</b></div>' +
+    '<div class="row between" style="padding-top:10px;margin-top:4px;border-top:1px solid var(--line)"><span class="muted">Corridas feitas</span><b>' + (GANHOS.corridas || 0) + '</b></div>' +
+    '<p class="small muted">Os valores vêm do que foi concluído. Se o seu Worker calcular o repasse de outro jeito, me diga o formato que eu ajusto esta tela.</p>';
+}
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#FFFFFF">
 <title>Trem de Tudo | Tem de tudo no seu bairro, uai!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
@@ -16,20 +17,24 @@
 <!-- ============ INÍCIO: index.html (MORADOR) ============ -->
 <div class="app">
 
-  <!-- INÍCIO: Cabeçalho -->
+  <!-- Cabeçalho -->
   <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
-    <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    <div class="row" style="gap:4px">
+      <button class="iconbtn" onclick="abrirConta()" aria-label="Conta"><i class="fa-solid fa-user"></i></button>
+      <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    </div>
   </header>
+
+  <!-- Endereço / bairro -->
   <div class="addr">
     <i class="fa-solid fa-location-dot pin"></i>
-    <div class="grow"><div class="xs muted">Entregar em</div><div class="bold" id="bairro-label">Bairro São José</div></div>
+    <div class="grow"><div class="xs muted">Entregar em</div><div class="bold" id="bairro-label">Boa Vista</div></div>
     <i class="fa-solid fa-chevron-down muted xs"></i>
     <select id="bairro" onchange="trocarBairro()" aria-label="Escolher bairro"></select>
   </div>
-  <!-- FIM: Cabeçalho -->
 
-  <!-- INÍCIO: Busca -->
+  <!-- Busca -->
   <div class="searchbar">
     <div class="search">
       <i class="fa-solid fa-magnifying-glass ico"></i>
@@ -37,17 +42,19 @@
       <button class="clear hidden" id="clear" onclick="clearSearch()" aria-label="Limpar busca"><i class="fa-solid fa-circle-xmark"></i></button>
     </div>
   </div>
-  <!-- FIM: Busca -->
 
+  <!-- Categorias -->
   <div class="cats" id="cats"></div>
 
+  <!-- Destaques -->
   <section id="hl-sec">
-    <div class="sec"><h2 class="h2">Em destaque</h2></div>
+    <div class="sec"><h2 class="h2">Em destaque em Boa Vista</h2></div>
     <div class="hl" id="hl"></div>
   </section>
 
+  <!-- Lista -->
   <div class="sec">
-    <div class="row between"><h2 class="h2">Lojas e serviços</h2><span class="small muted" id="count"></span></div>
+    <div class="row between"><h2 class="h2">Comércio e serviços</h2><span class="small muted" id="count"></span></div>
   </div>
   <div class="chips" id="chips"></div>
   <div class="list" id="list"></div>
@@ -58,12 +65,14 @@
     <button class="tab on" onclick="goHome()"><i class="fa-solid fa-house"></i>Início</button>
     <button class="tab" onclick="openOrders()"><i class="fa-solid fa-receipt"></i>Pedidos<span class="dot-new hidden" id="orders-dot"></span></button>
   </nav>
+
   <div class="cartbar hidden" id="cartbar" onclick="openCart()">
     <div class="row"><span class="n" id="cart-n">0</span><div><div class="bold">Ver sacola</div><div class="xs" id="cart-store" style="opacity:.85"></div></div></div>
     <b id="cart-sum">R$ 0,00</b>
   </div>
 </div>
 
+<!-- Página da loja -->
 <div class="overlay hidden" id="store-ov">
   <div class="sheet full">
     <div class="sheet-head">
@@ -75,6 +84,7 @@
   </div>
 </div>
 
+<!-- Sacola -->
 <div class="overlay top hidden" id="cart-ov">
   <div class="sheet">
     <div class="sheet-head"><b class="h2">Sua sacola</b><button class="iconbtn" onclick="closeCart()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
@@ -82,6 +92,7 @@
   </div>
 </div>
 
+<!-- Meus pedidos -->
 <div class="overlay top hidden" id="orders-ov">
   <div class="sheet">
     <div class="sheet-head"><b class="h2">Meus pedidos</b><button class="iconbtn" onclick="closeOrders()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
@@ -89,21 +100,58 @@
   </div>
 </div>
 
+<!-- Entrar / Criar conta -->
+<div class="overlay top hidden" id="auth-ov">
+  <div class="sheet">
+    <div class="sheet-head"><b class="h2" id="auth-title">Entrar</b><button class="iconbtn" onclick="closeAuth()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack" id="auth-body"></div>
+  </div>
+</div>
+
+<!-- Conta -->
+<div class="overlay top hidden" id="conta-ov">
+  <div class="sheet">
+    <div class="sheet-head"><b class="h2">Sua conta</b><button class="iconbtn" onclick="closeConta()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack" id="conta-body"></div>
+  </div>
+</div>
+
 <script>
 /* ============ INÍCIO: JAVASCRIPT DO MORADOR ============ */
 
-const CATS = ['Todos', 'Mercearia', 'Lanchonete', 'Construção', 'Salão', 'Academia'];
+/* ---------- categorias e ícones ---------- */
+const CATS = ['Todos','Mercado','Padaria','Lanchonete','Restaurante','Doces','Bebidas','Hortifruti','Açougue','Farmácia','Pet Shop','Construção','Beleza','Academia','Serviços','Papelaria'];
+
+const ICONES = {
+  'Todos':'fa-border-all',
+  'Mercado':'fa-basket-shopping',
+  'Padaria':'fa-bread-slice',
+  'Lanchonete':'fa-burger',
+  'Restaurante':'fa-utensils',
+  'Doces':'fa-cake-candles',
+  'Bebidas':'fa-bottle-water',
+  'Hortifruti':'fa-carrot',
+  'Açougue':'fa-drumstick-bite',
+  'Farmácia':'fa-prescription-bottle-medical',
+  'Pet Shop':'fa-paw',
+  'Construção':'fa-trowel-bricks',
+  'Beleza':'fa-spa',
+  'Academia':'fa-dumbbell',
+  'Serviços':'fa-screwdriver-wrench',
+  'Papelaria':'fa-pen-ruler'
+};
+const icone = (c) => ((typeof CAT_ICON !== 'undefined' && CAT_ICON[c]) || ICONES[c] || 'fa-store');
+const fotoSrc = (f) => (!f ? '' : (/^https?:/i.test(f) ? f : (typeof API_URL !== 'undefined' ? API_URL : '') + f));
+const vazio = (id, texto, sub) => '<div class="empty"><i class="fa-solid fa-train"></i><div class="bold" style="color:var(--ink)">' + esc(texto) + '</div>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div>';
+
+/* ---------- estado ---------- */
 let cat = 'Todos';
 const flt = { open:false, agenda:false, top:false };
 let cart = [], delivery = 'entrega', pay = 'Pix na entrega';
 let active = null, svc = null, slot = null, day = 'Hoje';
+let LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
 
-// Lista de lojas exibida — pode vir do D1 (api.lojas) ou do protótipo (DB.stores)
-let LOJAS = [];
-let BAIRROS_API = [];      // [{id, nome}] quando API ativa
-let MODO_API = false;
-
-/* ---------- INÍCIO: boot ---------- */
+/* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   $('brand').innerHTML = brandHTML({ tagline:true });
   $('devlinks').innerHTML = devLinks('index.html');
@@ -113,32 +161,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('topbar').classList.toggle('scrolled', window.scrollY > 8);
   }, { passive:true });
 
-  MODO_API = !!window.api && api.on();
+  MODO_API = !!(window.api && api.on());
 
   if (MODO_API) {
     try {
       const d = await api.bairros();
       BAIRROS_API = d.bairros || [];
-      $('bairro').innerHTML = BAIRROS_API.map(b => `<option value="${b.id}">${b.nome}</option>`).join('');
+      if (!BAIRROS_API.length) throw new Error('Nenhum bairro cadastrado.');
+      $('bairro').innerHTML = BAIRROS_API.map(b => '<option value="' + b.id + '">' + esc(b.nome) + '</option>').join('');
+      $('bairro-label').textContent = BAIRROS_API[0].nome;
+      await atualizarConta();
       await carregarLojas();
     } catch (e) {
-      toast('API indisponível. Usando modo de teste.');
+      toast('Não consegui falar com o servidor. Modo de teste.');
       MODO_API = false;
       cairParaPrototipo();
     }
   } else {
     cairParaPrototipo();
   }
+  updateCart();
 });
 
 function cairParaPrototipo() {
-  $('bairro').innerHTML = BAIRROS.map(b => `<option>${b}</option>`).join('');
+  $('bairro').innerHTML = BAIRROS.map(b => '<option>' + esc(b) + '</option>').join('');
+  $('bairro-label').textContent = BAIRROS[0] || 'Boa Vista';
   LOJAS = DB.stores;
   render(); updateCart();
 }
 
 async function trocarBairro() {
-  if (MODO_API) { await carregarLojas(); return; }
+  if (MODO_API) {
+    const sel = $('bairro').selectedOptions && $('bairro').selectedOptions[0];
+    if (sel) $('bairro-label').textContent = sel.textContent;
+    await carregarLojas();
+    return;
+  }
   render();
 }
 
@@ -154,18 +212,89 @@ async function carregarLojas() {
 }
 
 window.onDbChange = () => { if (!MODO_API) { LOJAS = DB.stores; render(); } };
-/* ---------- FIM: boot ---------- */
 
+/* ---------- conta ---------- */
+async function atualizarConta() {
+  USUARIO = null;
+  if (MODO_API && api.temToken()) {
+    try { USUARIO = (await api.eu()).usuario; } catch (_) { USUARIO = null; }
+  }
+}
+
+function abrirConta() {
+  if (!MODO_API) { toast('Conta disponível quando o servidor estiver ligado.'); return; }
+  if (!USUARIO) { openAuth('login'); return; }
+  const somaPedidos = 0;
+  $('conta-body').innerHTML = `
+    <div class="card row">
+      <div class="tile brand"><i class="fa-solid fa-user"></i></div>
+      <div class="grow"><div class="bold">${esc(USUARIO.nome || 'Morador')}</div><div class="small muted">${esc(USUARIO.whatsapp || '')}</div></div>
+    </div>
+    <div class="summary">
+      <div class="row between muted"><span>Bairro</span><span>${esc(($('bairro').selectedOptions[0] || {}).textContent || 'Boa Vista')}</span></div>
+      <div class="row between muted"><span>Pedidos recentes</span><span>${somaPedidos}</span></div>
+    </div>
+    <button class="btn btn-ghost btn-block" onclick="sairConta()"><i class="fa-solid fa-right-from-bracket"></i> Sair da conta</button>
+    <p class="small muted center">A Fase 2 vai trazer endereços salvos e histórico completo.</p>`;
+  $('conta-ov').classList.remove('hidden');
+}
+function closeConta() { $('conta-ov').classList.add('hidden'); }
+function sairConta() {
+  api.sair(); USUARIO = null; closeConta(); toast('Você saiu da conta.');
+}
+
+function openAuth(modo) { authModo = modo || 'login'; renderAuth(); $('auth-ov').classList.remove('hidden'); }
+function closeAuth() { $('auth-ov').classList.add('hidden'); }
+function trocarAuth() { authModo = authModo === 'login' ? 'cadastro' : 'login'; renderAuth(); }
+
+function renderAuth() {
+  const entrar = authModo === 'login';
+  $('auth-title').textContent = entrar ? 'Entrar' : 'Criar conta';
+  $('auth-body').innerHTML = `
+    ${entrar ? '' : '<div><label class="label" for="a-nome">Seu nome</label><input id="a-nome" class="field" placeholder="Como quer ser chamado"></div>'}
+    <div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + número"></div>
+    <div><label class="label" for="a-senha">Senha</label><input id="a-senha" class="field" type="password" placeholder="Mínimo 6 caracteres"></div>
+    <button class="btn btn-primary btn-block" onclick="enviarAuth()">${entrar ? 'Entrar' : 'Criar conta e entrar'}</button>
+    <button class="btn btn-ghost btn-block" onclick="trocarAuth()">${entrar ? 'Não tenho conta, quero criar' : 'Já tenho conta, quero entrar'}</button>
+    <p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p>`;
+  const wa = $('a-wa'); if (wa) wa.focus();
+}
+
+async function enviarAuth() {
+  const wa = $('a-wa').value.trim();
+  const senha = $('a-senha').value;
+  if (!wa || !senha) { toast('Informe WhatsApp e senha.'); return; }
+  if (senha.length < 6) { toast('A senha precisa de 6 caracteres ou mais.'); return; }
+  try {
+    if (authModo === 'login') {
+      await api.login('cliente', wa, senha);
+    } else {
+      const nome = (($('a-nome') || {}).value || '').trim();
+      if (!nome) { toast('Informe seu nome.'); return; }
+      const bairro_id = Number($('bairro').value) || (BAIRROS_API[0] && BAIRROS_API[0].id);
+      await api.cadastro({ papel:'cliente', nome, whatsapp:wa, senha, bairro_id });
+      await api.login('cliente', wa, senha);
+    }
+    await atualizarConta();
+    closeAuth();
+    toast('Bem-vindo ao Trem de Tudo!');
+    if (cart.length) openCart();
+  } catch (e) {
+    toast(e.message || 'Não consegui entrar.');
+  }
+}
+
+/* ---------- categorias e filtros ---------- */
 function renderCats() {
   $('cats').innerHTML = CATS.map(c => `
-    <button class="cat ${c === cat ? 'on' : ''}" onclick="setCat('${c}')">
-      <span class="dot"><i class="fa-solid ${CAT_ICON[c]}"></i></span>${c}
+    <button class="cat ${c === cat ? 'on' : ''}" onclick="setCat('${esc(c)}')">
+      <span class="dot"><i class="fa-solid ${icone(c)}"></i></span>${esc(c)}
     </button>`).join('');
 }
 function setCat(c) { cat = c; renderCats(); render(); }
 function renderChips() {
   const defs = [['open', 'Aberto agora'], ['agenda', 'Agendamento'], ['top', 'Melhor avaliadas']];
-  $('chips').innerHTML = defs.map(([k, t]) => `<button class="chip ${flt[k] ? 'on' : ''}" onclick="toggleFlt('${k}')">${t}</button>`).join('');
+  $('chips').innerHTML = defs.map(([k, t]) => '<button class="chip ' + (flt[k] ? 'on' : '') + '" onclick="toggleFlt(\'' + k + '\')">' + t + '</button>').join('');
 }
 function toggleFlt(k) { flt[k] = !flt[k]; renderChips(); render(); }
 function clearSearch() { $('q').value = ''; render(); }
@@ -183,16 +312,16 @@ function filtered() {
   return l.sort((a, b) => (b.open - a.open) || (isHighlight(b) - isHighlight(a)) || ((b.rating || 0) - (a.rating || 0)));
 }
 
+/* ---------- lista ---------- */
 function storeRow(s) {
   const sub = s.type === 'agenda' ? (s.time || 'Agenda')
-    : `${s.time || ''}${s.fee ? ' · Entrega ' + brl(s.fee) : ' · Entrega grátis'}`;
-  const emoji = CAT_ICON[s.category] || 'fa-store';
+    : ((s.time || '') + (s.fee ? ' · Entrega ' + brl(s.fee) : ' · Entrega grátis'));
   return `
     <div class="store ${s.open ? '' : 'closed'}" onclick="openStore(${s.id})">
-      <div class="tile lg"><i class="fa-solid ${emoji}"></i></div>
+      <div class="tile lg"><i class="fa-solid ${icone(s.category)}"></i></div>
       <div class="grow">
         <h3 class="ellipsis">${esc(s.name)}</h3>
-        <div class="meta"><span class="star"><i class="fa-solid fa-star"></i></span> <b style="color:var(--ink)">${rate(s.rating || 0)}</b> · ${esc(s.category || '')}${s.dist ? ' · ' + s.dist : ''}</div>
+        <div class="meta"><span class="star"><i class="fa-solid fa-star"></i></span> <b style="color:var(--ink)">${rate(s.rating || 0)}</b> · ${esc(s.category || '')}${s.dist ? ' · ' + esc(s.dist) : ''}</div>
         <div class="meta ellipsis">${esc(sub)}</div>
         <div class="tags">
           <span class="tag ${s.open ? 'ok' : 'bad'}">${s.open ? 'Aberto' : 'Fechado'}</span>
@@ -207,21 +336,22 @@ function storeRow(s) {
 function render() {
   $('clear').classList.toggle('hidden', !$('q').value);
   const list = filtered();
-  $('count').textContent = `${list.length} ${list.length === 1 ? 'local' : 'locais'}`;
+  $('count').textContent = list.length + (list.length === 1 ? ' local' : ' locais');
 
   const hl = LOJAS.filter(s => isHighlight(s) && s.open);
   $('hl-sec').classList.toggle('hidden', !hl.length || !!$('q').value);
   $('hl').innerHTML = hl.map(s => `
     <div class="hl-card" onclick="openStore(${s.id})">
-      <div class="tile"><i class="fa-solid ${CAT_ICON[s.category] || 'fa-store'}"></i></div>
+      <div class="tile"><i class="fa-solid ${icone(s.category)}"></i></div>
       <div class="grow"><div class="bold ellipsis">${esc(s.name)}</div>
         <div class="small"><span class="star"><i class="fa-solid fa-star"></i></span> ${rate(s.rating || 0)} · ${esc((s.time || '30 min').split(' · ')[0])}</div></div>
     </div>`).join('');
 
   $('list').innerHTML = list.length
     ? list.map(storeRow).join('')
-    : `<div class="empty"><i class="fa-solid fa-train"></i><div class="bold" style="color:var(--ink)">Nenhum comércio encontrado aqui, uai!</div><div class="small">Tire os filtros ou escolha outro bairro.</div></div>`;
+    : vazio('lista-vazia', 'Nenhum comércio encontrado aqui, uai!', 'Tire os filtros ou escolha outro bairro.');
 }
+
 function goHome() { closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
 
 /* ---------- página da loja ---------- */
@@ -229,20 +359,20 @@ async function openStore(id) {
   let s = LOJAS.find(x => x.id === id);
   if (!s) return;
 
-  // Se API ativa e é a primeira vez, busca detalhes (produtos/serviços)
   if (MODO_API) {
     try {
       const d = await api.loja(id);
-      const detalhe = normalizarLoja({ ...d.loja, bairro: d.loja.bairro });
-      if (s.type === 'produtos') detalhe.sections = normalizarProdutos(id, d.produtos || []);
-      if (s.type === 'agenda') detalhe.services = (d.servicos || []).map(v => ({
-        id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min',
+      const det = normalizarLoja(Object.assign({}, d.loja, { bairro: d.loja.bairro }));
+      if (det.type === 'produtos') det.sections = normalizarProdutos(id, d.produtos || []);
+      if (det.type === 'agenda') det.services = (d.servicos || []).map(v => ({
+        id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min'
       }));
-      if (s.type === 'agenda' && !detalhe.services.length) detalhe.services = s.services;
-      if (s.type === 'agenda' && !detalhe.slots) detalhe.slots = s.slots || ['09:00', '10:00', '11:00'];
-      s = Object.assign(s, detalhe);
+      if (det.type === 'agenda' && !det.services.length) det.services = s.services || [];
+      if (det.type === 'agenda' && !det.slots) det.slots = s.slots || ['09:00','10:00','11:00','14:00','16:00'];
+      s = Object.assign(s, det);
     } catch (e) {
-      toast('Não consegui carregar detalhes: ' + e.message);
+      toast('Não consegui abrir a loja: ' + e.message);
+      return;
     }
   }
 
@@ -256,41 +386,53 @@ async function openStore(id) {
   let h = `
     <div style="padding:20px 16px 16px">
       <div class="row" style="align-items:flex-start">
-        <div class="tile lg"><i class="fa-solid ${CAT_ICON[s.category] || 'fa-store'}"></i></div>
+        <div class="tile lg"><i class="fa-solid ${icone(s.category)}"></i></div>
         <div class="grow">
           <h1 class="h1">${esc(s.name)}</h1>
           <div class="meta">${esc(s.category || '')} · ${esc(s.bairro || '')}</div>
           <div class="tags"><span class="tag ${s.open ? 'ok' : 'bad'}">${s.open ? 'Aberto' : 'Fechado'}</span>${isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : ''}</div>
         </div>
       </div>
-      <div class="info">${info.map(i => `<div><span>${i[0]}</span><b>${i[1]}</b></div>`).join('')}</div>
+      <div class="info">${info.map(i => '<div><span>' + esc(i[0]) + '</span><b>' + esc(i[1]) + '</b></div>').join('')}</div>
     </div>`;
 
   if (s.type === 'produtos') {
-    h += `${s.open ? '' : '<div class="tag bad" style="margin:0 16px 12px;height:auto;padding:10px 12px;font-size:13px">Loja fechada agora. Você pode ver o catálogo, mas não consegue pedir.</div>'}
-      <div class="menu-nav"><div class="chips">${(s.sections || []).map((x, i) => `<button class="chip" onclick="goSection(${i})">${esc(x.title)}</button>`).join('')}</div></div>
+    const secoes = (s.sections || []).filter(x => (x.items || []).length);
+    h += `${s.open ? '' : '<div class="tag bad" style="margin:0 16px 12px;height:auto;padding:10px 12px;font-size:13px">Loja fechada agora. Você pode ver o catálogo, mas ainda não consegue pedir.</div>'}
+      ${secoes.length ? '<div class="menu-nav"><div class="chips">' + secoes.map((x, i) => '<button class="chip" onclick="goSection(' + i + ')">' + esc(x.title) + '</button>').join('') + '</div></div>' : ''}
       <div style="padding:0 16px">
-        ${(s.sections || []).map((x, i) => `
+        ${secoes.length ? secoes.map((x, i) => `
           <div id="sec-${i}" style="padding-top:20px"><h2 class="h2">${esc(x.title)}</h2>
             ${x.items.map(it => `
               <div class="prod">
                 <div class="grow"><h4>${esc(it.name)}</h4><p class="small muted clamp">${esc(it.desc || '')}</p>
                   <div class="price">${brl(it.price)} <span class="xs muted" style="font-weight:500">/ ${esc(it.unit)}</span></div></div>
-                <div class="prod-img">${it.emoji}<button class="add" ${s.open ? '' : 'disabled'} aria-label="Adicionar" onclick="addToCart(${s.id}, ${it.id})"><i class="fa-solid fa-plus"></i></button></div>
+                <div class="prod-img">
+                  ${it.foto ? '<img src="' + fotoSrc(it.foto) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px">'
+                    : (it.emoji ? '<span>' + it.emoji + '</span>' : '<i class="fa-solid fa-box-open muted"></i>')}
+                  <button class="add" ${s.open ? '' : 'disabled'} aria-label="Adicionar" onclick="addToCart(${s.id}, ${it.id})"><i class="fa-solid fa-plus"></i></button>
+                </div>
               </div>`).join('')}
-          </div>`).join('')}
+          </div>`).join('')
+        : '<div style="padding-top:16px">' + vazio('sem-itens', 'A loja ainda não cadastrou itens.', 'Volte mais tarde.') + '</div>'}
       </div>`;
   } else {
-    svc = (s.services || [])[0]; slot = (s.slots || [])[0]; day = 'Hoje';
+    svc = (s.services || [])[0] || null;
+    slot = (s.slots || [])[0] || null;
+    day = 'Hoje';
     h += `<div style="padding:0 16px" class="stack">
       <div><div class="label">1. Serviço</div><div class="stack" id="svc-list">
-        ${(s.services || []).map((v, i) => `<div class="choice ${i === 0 ? 'on' : ''}" data-id="${v.id}" onclick="pickService(${v.id})"><div class="row between"><div><div>${esc(v.name)}</div><div class="xs muted" style="font-weight:500">${esc(v.duration || '')}</div></div><b>${v.price === 0 ? 'Grátis' : brl(v.price)}</b></div></div>`).join('')}
+        ${(s.services || []).length ? (s.services || []).map((v, i) => `
+          <div class="choice ${i === 0 ? 'on' : ''}" data-id="${v.id}" onclick="pickService(${v.id})">
+            <div class="row between"><div><div>${esc(v.name)}</div><div class="xs muted" style="font-weight:500">${esc(v.duration || '')}</div></div><b>${v.price === 0 ? 'Grátis' : brl(v.price)}</b></div>
+          </div>`).join('') : '<p class="small muted">Nenhum serviço cadastrado.</p>'}
       </div></div>
       <div><div class="label">2. Dia</div><div class="slots" id="day-list" style="grid-template-columns:repeat(3,1fr)">
-        ${['Hoje', 'Amanhã', 'Sábado'].map((d, i) => `<button class="choice ${i === 0 ? 'on' : ''}" onclick="pickDay(this,'${d}')">${d}</button>`).join('')}</div></div>
+        ${['Hoje','Amanhã','Sábado'].map((d, i) => '<button class="choice ' + (i === 0 ? 'on' : '') + '" onclick="pickDay(this,\'' + d + '\')">' + d + '</button>').join('')}</div></div>
       <div><div class="label">3. Horário</div><div class="slots" id="slot-list">
-        ${(s.slots || []).map((t, i) => `<button class="choice ${i === 0 ? 'on' : ''}" onclick="pickSlot(this,'${t}')">${t}</button>`).join('')}</div></div>
-      <button class="btn btn-primary btn-block" ${s.open ? '' : 'disabled'} onclick="confirmBooking()">${s.open ? 'Confirmar agendamento' : 'Loja fechada'}</button>
+        ${(s.slots || []).map((t, i) => '<button class="choice ' + (i === 0 ? 'on' : '') + '" onclick="pickSlot(this,\'' + t + '\')">' + t + '</button>').join('')}</div></div>
+      <button class="btn btn-primary btn-block" ${s.open && svc ? '' : 'disabled'} onclick="confirmBooking()">${s.open ? 'Confirmar agendamento' : 'Loja fechada'}</button>
+      <p class="small muted">O agendamento ainda não vai para o banco nesta fase. Ele entra na etapa do Worker.</p>
     </div>`;
   }
 
@@ -302,33 +444,36 @@ async function openStore(id) {
 function closeStore() { $('store-ov').classList.add('hidden'); updateCart(); }
 function goSection(i) { const el = $('sec-' + i); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
 function pickService(id) {
-  svc = active.services.find(v => v.id === id);
-  document.querySelectorAll('#svc-list .choice').forEach(el => el.classList.toggle('on', +el.dataset.id === id));
+  svc = (active.services || []).find(v => v.id === id) || null;
+  document.querySelectorAll('#svc-list .choice').forEach(el => el.classList.toggle('on', Number(el.dataset.id) === id));
 }
 function pickDay(btn, d) { day = d; document.querySelectorAll('#day-list .choice').forEach(b => b.classList.remove('on')); btn.classList.add('on'); }
 function pickSlot(btn, t) { slot = t; document.querySelectorAll('#slot-list .choice').forEach(b => b.classList.remove('on')); btn.classList.add('on'); }
 
 function confirmBooking() {
-  DB.bookings.unshift({ id:`#AG-${Math.floor(10 + Math.random() * 89)}`, storeId:active.id, storeName:active.name, customer:'Você', mine:true, service:svc.name, day, slot, price:svc.price });
-  saveDB();
+  if (!active || !svc || !slot) { toast('Escolha serviço e horário.'); return; }
+  if (MODO_API && !USUARIO) { closeStore(); openAuth('login'); toast('Entre para marcar o horário.'); return; }
+  DB.bookings.unshift({ id:'#AG-' + Math.floor(10 + Math.random() * 89), storeId:active.id, storeName:active.name, customer:'Você', mine:true, service:svc.name, day, slot, price:svc.price });
+  if (!MODO_API) saveDB();
   closeStore();
   $('orders-dot').classList.remove('hidden');
-  toast(`Horário marcado: ${day} às ${slot}`);
+  toast('Horário marcado: ' + day + ' às ' + slot);
 }
 
 /* ---------- sacola ---------- */
 function addToCart(storeId, itemId) {
   const s = LOJAS.find(x => x.id === storeId);
+  if (!s) return;
   const it = allItems(s).find(i => i.id === itemId);
   if (!it) return;
   if (cart.length && cart[0].storeId !== storeId) {
-    if (!confirm(`Sua sacola tem itens de ${cart[0].storeName}. Esvaziar e começar um pedido em ${s.name}?`)) return;
+    if (!confirm('Sua sacola tem itens de ' + cart[0].storeName + '. Esvaziar e começar um pedido em ' + s.name + '?')) return;
     cart = [];
   }
   const ex = cart.find(c => c.item.id === itemId);
   if (ex) ex.qty++; else cart.push({ storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, item:it, qty:1 });
   updateCart();
-  toast(`${it.name} na sacola`);
+  toast(it.name + ' na sacola');
 }
 const cartSubtotal = () => cart.reduce((a, c) => a + c.item.price * c.qty, 0);
 
@@ -351,15 +496,23 @@ function renderCart() {
     <div class="bold"><i class="fa-solid fa-store muted"></i> ${esc(cart[0].storeName)}</div>
     <div>${cart.map((c, i) => `
       <div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">
-        <div class="row" style="min-width:0"><div class="thumb">${c.item.emoji}</div>
-          <div style="min-width:0"><div class="bold small ellipsis">${esc(c.item.name)}</div><div class="small muted">${brl(c.item.price * c.qty)}</div></div></div>
+        <div class="row" style="min-width:0">
+          <div class="thumb">${c.item.foto ? '<img src="' + fotoSrc(c.item.foto) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">' : (c.item.emoji || '<i class="fa-solid fa-box-open muted"></i>')}</div>
+          <div style="min-width:0"><div class="bold small ellipsis">${esc(c.item.name)}</div><div class="small muted">${brl(c.item.price * c.qty)}</div></div>
+        </div>
         <div class="qty"><button onclick="changeQty(${i},-1)" aria-label="Diminuir">${c.qty === 1 ? '<i class="fa-solid fa-trash xs" style="color:var(--bad)"></i>' : '−'}</button><b>${c.qty}</b><button class="plus" onclick="changeQty(${i},1)" aria-label="Aumentar">+</button></div>
       </div>`).join('')}</div>
     <div><div class="label">Como deseja receber?</div>
-      <div class="choices"><button class="choice ${delivery === 'entrega' ? 'on' : ''}" onclick="setDelivery('entrega')">Entrega</button><button class="choice ${delivery === 'retirada' ? 'on' : ''}" onclick="setDelivery('retirada')">Retirar na loja</button></div>
-      ${delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="Rua das Flores, 142 - Bairro São José" placeholder="Seu endereço">' : ''}</div>
+      <div class="choices">
+        <button class="choice ${delivery === 'entrega' ? 'on' : ''}" onclick="setDelivery('entrega')">Entrega</button>
+        <button class="choice ${delivery === 'retirada' ? 'on' : ''}" onclick="setDelivery('retirada')">Retirar na loja</button>
+      </div>
+      ${delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="" placeholder="Rua, número e complemento em Boa Vista">' : ''}</div>
     <div><div class="label">Pagamento direto com a loja</div>
-      <div class="choices"><button class="choice ${pay === 'Pix na entrega' ? 'on' : ''}" onclick="setPay('Pix na entrega')">Pix</button><button class="choice ${pay !== 'Pix na entrega' ? 'on' : ''}" onclick="setPay('Cartão / Dinheiro')">Cartão / Dinheiro</button></div></div>
+      <div class="choices">
+        <button class="choice ${pay === 'Pix na entrega' ? 'on' : ''}" onclick="setPay('Pix na entrega')">Pix</button>
+        <button class="choice ${pay !== 'Pix na entrega' ? 'on' : ''}" onclick="setPay('Cartão / Dinheiro')">Cartão / Dinheiro</button>
+      </div></div>
     <div class="summary">
       <div class="row between muted"><span>Subtotal</span><span>${brl(sub)}</span></div>
       <div class="row between muted"><span>Entrega</span><span>${fee === 0 ? 'Grátis' : brl(fee)}</span></div>
@@ -370,17 +523,39 @@ function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i
 function setDelivery(m) { delivery = m; renderCart(); }
 function setPay(m) { pay = m; renderCart(); }
 
-function sendOrder() {
+async function sendOrder() {
   if (!cart.length) return;
   const sub = cartSubtotal();
-  if (sub < (cart[0].min || 0)) { toast(`Pedido mínimo: ${brl(cart[0].min)}`); return; }
+  if (sub < (cart[0].min || 0)) { toast('Pedido mínimo: ' + brl(cart[0].min)); return; }
   const fee = delivery === 'entrega' ? cart[0].fee : 0;
   const addrEl = $('addr');
-  // Fase 1: POST /api/pedidos (ainda não existe no Worker). Por ora, grava local.
+  const endereco = delivery === 'entrega' ? (addrEl ? addrEl.value.trim() : '') : 'Retirada na loja';
+  if (delivery === 'entrega' && !endereco) { toast('Informe o endereço de entrega.'); return; }
+
+  if (MODO_API) {
+    if (!USUARIO) { closeCart(); openAuth('login'); toast('Entre para enviar o pedido.'); return; }
+    try {
+      await api.pedidos.criar({
+        loja_id: cart[0].storeId,
+        entrega: delivery,
+        endereco,
+        pagamento: pay,
+        itens: cart.map(c => ({ produto_id: c.item.id, qty: c.qty })),
+      });
+      toast('Pedido enviado para a loja!');
+      cart = []; updateCart(); closeCart(); closeStore();
+      setTimeout(openOrders, 500);
+    } catch (e) {
+      toast(e.message || 'Não consegui enviar o pedido.');
+    }
+    return;
+  }
+
   DB.orders.unshift({
-    id:`#${Math.floor(1100 + Math.random() * 8900)}`, storeId:cart[0].storeId, storeName:cart[0].storeName, customer:'Você', mine:true,
-    address: delivery === 'entrega' && addrEl ? addrEl.value : 'Retirada na loja',
-    itemsText: cart.map(c => `${c.qty}x ${c.item.name}`).join(', '), total:sub + fee, payment:pay, status:'Novo Pedido'
+    id:'#' + Math.floor(1100 + Math.random() * 8900),
+    storeId: cart[0].storeId, storeName: cart[0].storeName, customer:'Você', mine:true,
+    address: endereco, itemsText: cart.map(c => c.qty + 'x ' + c.item.name).join(', '),
+    total: sub + fee, payment: pay, status:'Novo Pedido'
   });
   saveDB();
   cart = []; updateCart(); closeCart(); closeStore();
@@ -391,21 +566,54 @@ function sendOrder() {
 /* ---------- meus pedidos ---------- */
 function openOrders() { $('orders-dot').classList.add('hidden'); renderOrders(); $('orders-ov').classList.remove('hidden'); }
 function closeOrders() { $('orders-ov').classList.add('hidden'); }
-function renderOrders() {
+
+async function renderOrders() {
+  const box = $('orders-body');
+  box.innerHTML = '<p class="small muted">Carregando...</p>';
+
+  if (MODO_API) {
+    if (!USUARIO) {
+      box.innerHTML = '<div class="card stack"><b>Entre para ver seus pedidos</b><p class="small muted">Assim conseguimos mostrar o andamento de cada compra.</p><button class="btn btn-primary btn-block" onclick="closeOrders(); openAuth(\'login\')">Entrar</button></div>';
+      return;
+    }
+    try {
+      const d = await api.pedidos.listar();
+      const lista = d.pedidos || [];
+      box.innerHTML = `
+        <div class="h2">Compras</div>
+        ${lista.length ? lista.map(o => {
+          const idx = ORDER_FLOW.indexOf(o.status);
+          return `<div class="card">
+            <div class="row between"><b>${esc(o.loja_nome)} <span class="muted small" style="font-weight:500">#${o.id}</span></b><span class="tag ${o.status === 'Concluído' ? 'ok' : 'brand'}">${esc(o.status)}</span></div>
+            <p class="small muted" style="margin-top:6px">${esc(o.entrega === 'retirada' ? 'Retirada na loja' : 'Entrega')} · ${esc(o.criado_em || '')}</p>
+            <div class="track">${ORDER_FLOW.map((_, i) => '<i class="' + (i <= idx ? 'on' : '') + '"></i>').join('')}</div>
+            <div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>
+            <div class="row between small sep"><span class="muted">${esc(o.pagamento)}</span><b>${brl(o.total_centavos / 100)}</b></div>
+          </div>`;
+        }).join('') : '<p class="small muted">Você ainda não fez pedidos.</p>'}
+        <div class="h2" style="margin-top:8px">Horários marcados</div>
+        <p class="small muted">Os agendamentos gravam no banco na próxima etapa. Por aqui você acompanha os pedidos.</p>`;
+    } catch (e) {
+      box.innerHTML = '<div class="card"><b>Não consegui carregar.</b><p class="small muted">' + esc(e.message || '') + '</p></div>';
+    }
+    return;
+  }
+
   const mineO = DB.orders.filter(o => o.mine), mineB = DB.bookings.filter(b => b.mine);
-  $('orders-body').innerHTML = `
+  box.innerHTML = `
     <div class="h2">Compras</div>
     ${mineO.length ? mineO.map(o => {
       const idx = ORDER_FLOW.indexOf(o.status);
       return `<div class="card">
-        <div class="row between"><b>${esc(o.storeName)} <span class="muted small" style="font-weight:500">${o.id}</span></b><span class="tag ${o.status === 'Concluído' ? 'ok' : 'brand'}">${o.status}</span></div>
+        <div class="row between"><b>${esc(o.storeName)} <span class="muted small" style="font-weight:500">${o.id}</span></b><span class="tag ${o.status === 'Concluído' ? 'ok' : 'brand'}">${esc(o.status)}</span></div>
         <p class="small muted" style="margin-top:6px">${esc(o.itemsText)}</p>
-        <div class="track">${ORDER_FLOW.map((_, i) => `<i class="${i <= idx ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="track">${ORDER_FLOW.map((_, i) => '<i class="' + (i <= idx ? 'on' : '') + '"></i>').join('')}</div>
         <div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>
         <div class="row between small sep"><span class="muted">${esc(o.payment)}</span><b>${brl(o.total)}</b></div>
-      </div>`; }).join('') : '<p class="small muted">Você ainda não fez pedidos.</p>'}
+      </div>`;
+    }).join('') : '<p class="small muted">Você ainda não fez pedidos.</p>'}
     <div class="h2" style="margin-top:8px">Horários marcados</div>
-    ${mineB.length ? mineB.map(b => `<div class="card row between"><div><b>${esc(b.storeName)}</b><div class="small muted">${esc(b.service)}</div><div class="small bold">${b.day} às ${b.slot}</div></div><span class="tag ok">Confirmado</span></div>`).join('') : '<p class="small muted">Nenhum horário marcado.</p>'}`;
+    ${mineB.length ? mineB.map(b => '<div class="card row between"><div><b>' + esc(b.storeName) + '</b><div class="small muted">' + esc(b.service) + '</div><div class="small bold">' + esc(b.day) + ' às ' + esc(b.slot) + '</div></div><span class="tag ok">Confirmado</span></div>').join('') : '<p class="small muted">Nenhum horário marcado.</p>'}`;
 }
 /* ============ FIM: JAVASCRIPT DO MORADOR ============ */
 </script>

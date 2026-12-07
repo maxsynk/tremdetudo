@@ -3,60 +3,151 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#4A148C">
 <title>Painel do Gestor | Trem de Tudo</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<style>
+/* Complemento local: garante os componentes mesmo se o trem.css for anterior ao v3. */
+.app.largo{max-width:980px}
+.tile{width:48px;height:48px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:20px;flex:none}
+.tile.ok{background:var(--ok-soft);color:var(--ok)}
+.tile.bad{background:var(--bad-soft);color:var(--bad)}
+.tile.brand{background:var(--brand);color:var(--on-brand)}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--ink-2)}
+.notice i{color:var(--brand-text);margin-top:2px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.grid2{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:820px){ .grid2{grid-template-columns:1fr 1fr} }
+.kpis.quatro{grid-template-columns:repeat(2,1fr)}
+@media (min-width:640px){ .kpis.quatro{grid-template-columns:repeat(4,1fr)} }
+.filtros{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.filtros::-webkit-scrollbar{display:none}
+.tabela{width:100%;border-collapse:collapse;font-size:14px}
+.tabela th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabela td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tabela tr:last-child td{border-bottom:0}
+.só-desktop{display:none}
+@media (min-width:820px){ .só-desktop{display:table-cell} .so-mobile{display:none} }
+</style>
 <script src="api.js"></script>
 <script src="trem-core.js"></script>
 </head>
 <body>
 
-<div class="app" style="padding-bottom:32px">
+<div class="app largo" style="padding-bottom:32px">
+
   <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
-    <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
   </header>
 
   <div class="pad stack">
 
-    <!-- Login -->
-    <div class="card stack hidden" id="login-card">
-      <h2 class="h2">Entrar como gestor</h2>
-      <input id="l-wa" class="field" placeholder="WhatsApp (só números)">
-      <input id="l-senha" class="field" type="password" placeholder="Senha">
-      <button class="btn btn-primary btn-block" onclick="fazerLogin()">Entrar</button>
-      <p class="small muted">Primeiro gestor? Rode o <code>curl</code> do LEIAME.</p>
+    <!-- ============ ENTRAR ============ -->
+    <div id="bloco-entrar" class="stack">
+      <div class="card stack">
+        <h2 class="h2">Entrar como gestor</h2>
+        <p class="small muted">Este painel é o seu. Só o gestor cadastra lojas e aprova entregadores.</p>
+        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (só números)">
+        <input id="l-senha" class="field" type="password" placeholder="Senha">
+        <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
+        <button class="btn btn-ghost btn-block" onclick="abrirPrimeiro()">Sou o primeiro gestor</button>
+      </div>
+
+      <div class="card stack hidden" id="card-primeiro">
+        <h2 class="h2">Criar o primeiro gestor</h2>
+        <p class="small muted">Precisa da chave de instalação (o segredo <code>SETUP_KEY</code> do Worker). Depois de criado, este cartão some para sempre.</p>
+        <input id="p-chave" class="field" type="password" placeholder="Chave de instalação (SETUP_KEY)">
+        <input id="p-nome" class="field" placeholder="Seu nome">
+        <input id="p-wa" class="field" inputmode="numeric" placeholder="Seu WhatsApp">
+        <input id="p-senha" class="field" type="password" placeholder="Sua senha (mín. 6)">
+        <button class="btn btn-primary btn-block" onclick="criarPrimeiro()">Criar meu acesso</button>
+        <button class="btn btn-ghost btn-block" onclick="$('card-primeiro').classList.add('hidden')">Cancelar</button>
+      </div>
+
+      <div class="notice hidden" id="aviso-vitrine">
+        <i class="fa-solid fa-circle-info"></i>
+        <div><b>Modo vitrine.</b> Sem o endereço do Worker no <code>api.js</code>, o painel mostra dados de exemplo e não grava nada.</div>
+      </div>
     </div>
 
-    <!-- Painel -->
+    <!-- ============ PAINEL ============ -->
     <div id="painel" class="stack hidden">
+
       <div class="row between">
-        <div class="grow"><div class="xs muted">Logado como</div><div class="bold" id="user-nome"></div></div>
+        <div class="row" style="min-width:0">
+          <div class="avatar" id="av-gestor">G</div>
+          <div style="min-width:0">
+            <div class="xs muted">Gestor do bairro</div>
+            <div class="bold ellipsis" id="nome-gestor">Carregando…</div>
+          </div>
+        </div>
         <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
       </div>
 
-      <div class="kpis" id="kpis"></div>
+      <div class="kpis quatro" id="kpis"></div>
 
-      <div class="choices">
-        <div class="card"><div class="row between"><b>Básico</b><b style="color:var(--brand-text)">R$ 39,90</b></div><p class="small muted" style="margin-top:4px">Catálogo ou agenda + pedidos. 1º mês grátis.</p></div>
-        <div class="card"><div class="row between"><b>Destaque</b><b style="color:var(--brand-text)">R$ 79,90</b></div><p class="small muted" style="margin-top:4px">Topo da lista do bairro + selo + banner.</p></div>
+      <div class="grid2">
+        <!-- CRIAR LOJA -->
+        <div class="card stack">
+          <h2 class="h2">Nova loja</h2>
+          <input id="c-loja" class="field" placeholder="Nome da loja">
+          <select id="c-cat" class="field"></select>
+          <div class="row">
+            <select id="c-tipo" class="field">
+              <option value="pedido">Catálogo de itens</option>
+              <option value="agenda">Agenda de serviços</option>
+            </select>
+            <select id="c-bairro" class="field"></select>
+          </div>
+          <div class="notice"><i class="fa-solid fa-user"></i><div>Dados de quem vai administrar a loja</div></div>
+          <input id="c-dono" class="field" placeholder="Nome do responsável">
+          <div class="row">
+            <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp do responsável">
+            <input id="c-senha" class="field" type="password" placeholder="Senha (mín. 6)">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="criarLoja()">Criar loja e acesso</button>
+        </div>
+
+        <!-- BAIRRO -->
+        <div class="card stack">
+          <h2 class="h2">Bairro</h2>
+          <p class="small muted">O projeto começa por um bairro. Aqui dá para cadastrar outros depois.</p>
+          <div id="lista-bairros"></div>
+          <input id="b-nome" class="field" placeholder="Nome do novo bairro">
+          <button class="btn btn-ghost btn-block" onclick="criarBairro()">Adicionar bairro</button>
+        </div>
       </div>
 
-      <div class="card stack">
-        <h2 class="h2">Criar loja nova</h2>
-        <input id="c-nome" class="field" placeholder="Nome da loja">
-        <div class="row"><input id="c-cat" class="field" placeholder="Categoria (Mercearia...)"><select id="c-tipo" class="field"><option value="pedido">Catálogo</option><option value="agenda">Agenda</option></select></div>
-        <select id="c-bairro" class="field"></select>
-        <input id="c-dono" class="field" placeholder="Nome do dono">
-        <div class="row"><input id="c-dono-wa" class="field" placeholder="WhatsApp do dono"><input id="c-dono-senha" class="field" type="password" placeholder="Senha (mín. 6)"></div>
-        <button class="btn btn-primary btn-block" onclick="criarLoja()">Criar loja</button>
-      </div>
+      <!-- LOJAS -->
+      <section class="stack">
+        <div class="row between">
+          <h2 class="h2">Lojas cadastradas</h2>
+          <div class="row">
+            <button class="btn btn-soft btn-sm" onclick="exportarLojas()"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button class="btn btn-soft btn-sm" onclick="carregarLojas()"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+        </div>
+        <input id="f-busca" class="field" placeholder="Buscar por loja, categoria ou bairro" oninput="pintarLojas()">
+        <div class="filtros" id="filtros"></div>
+        <div class="card" style="padding:0">
+          <div style="overflow-x:auto"><table class="tabela" id="tab-lojas"></table></div>
+        </div>
+      </section>
 
-      <section>
-        <h2 class="h2" style="margin-bottom:12px">Lojas</h2>
-        <div id="stores"></div>
+      <!-- ENTREGADORES -->
+      <section class="stack">
+        <div class="row between">
+          <h2 class="h2">Entregadores</h2>
+          <div class="row">
+            <button class="btn btn-soft btn-sm" onclick="exportarEntregadores()"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button class="btn btn-soft btn-sm" onclick="carregarEntregadores()"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+        </div>
+        <p class="small muted">Entregador que se cadastrou sozinho entra como pendente e só trabalha depois da sua aprovação.</p>
+        <div class="stack" id="lista-entregadores"></div>
       </section>
     </div>
   </div>
@@ -65,107 +156,290 @@
 </div>
 
 <script>
-/* ============ INÍCIO: JAVASCRIPT DO GESTOR ============ */
-let LOJAS = [];
-let BAIRROS_API = [];
-let MODO_API = false;
+/* =====================================================================
+   Trem de Tudo · Painel do Gestor
+   Cadastra loja, bairro, aprova entregador e lê os números do bairro.
+   ===================================================================== */
 
+const CATS = ['Mercado','Mercearia','Padaria','Lanchonete','Restaurante','Pizzaria','Doces e bolos',
+  'Sorvete e açaí','Hortifruti','Açougue','Farmácia','Pet shop','Material de construção',
+  'Papelaria','Salão','Barbearia','Academia','Serviços'];
+
+const tremVazio = (icone, titulo, texto) =>
+  '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
+
+function tremTk() { try { return localStorage.getItem('trem-token') || ''; } catch (_) { return ''; } }
+async function tremIr(caminho, opcoes) {
+  opcoes = opcoes || {};
+  const cab = Object.assign({}, opcoes.headers || {});
+  const t = tremTk();
+  if (t && !cab.Authorization) cab.Authorization = 'Bearer ' + t;
+  let corpo = opcoes.body;
+  if (corpo && !(corpo instanceof Blob) && !(corpo instanceof ArrayBuffer)) {
+    cab['Content-Type'] = 'application/json';
+    corpo = JSON.stringify(corpo);
+  }
+  const r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo });
+  let d = null; try { d = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error((d && d.erro) || ('Erro ' + r.status)); e.status = r.status; throw e; }
+  return d;
+}
+
+/* ---------- estado ---------- */
+let LOJAS = [], BAIRROS = [], ENTREGADORES = [], filtro = 'todas', modoVitrine = false;
+
+const VITRINE = {
+  lojas: [
+    { id:1, nome:'Mercearia do Zé', categoria:'Mercearia', tipo:'pedido', aberta:1, ativa:1, plano:'destaque',
+      bairro:'Boa Vista', dono_nome:'José Carlos', dono_whatsapp:'34999990001' },
+    { id:2, nome:'Lanchonete Trem Bão', categoria:'Lanchonete', tipo:'pedido', aberta:1, ativa:1, plano:'destaque',
+      bairro:'Boa Vista', dono_nome:'Rita Souza', dono_whatsapp:'34999990002' },
+    { id:3, nome:'Barbearia Boa Vista', categoria:'Barbearia', tipo:'agenda', aberta:0, ativa:1, plano:'basico',
+      bairro:'Boa Vista', dono_nome:'Marcos Lima', dono_whatsapp:'34999990003' }
+  ],
+  bairros: [{ id:1, nome:'Boa Vista' }],
+  entregadores: [
+    { id:7, nome:'Pedro Alves', whatsapp:'34999990011', veiculo:'moto', origem:'proprio', aprovado:0 },
+    { id:8, nome:'Ana Paula', whatsapp:'34999990012', veiculo:'bicicleta', origem:'proprio', aprovado:1 }
+  ]
+};
+
+/* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
-  $('brand').innerHTML = brandHTML({ sub:'Painel do Gestor' });
-  $('devlinks').innerHTML = devLinks('gestor.html', ' · <button onclick="resetTest()">Restaurar dados de teste</button>');
+  if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Painel do Gestor' });
+  $('devlinks').innerHTML = (typeof devLinks === 'function') ? devLinks('gestor.html', ' · <a href="entregador.html">Entregador</a>') : '';
+  $('c-cat').innerHTML = CATS.map(c => '<option>' + c + '</option>').join('');
+  pintarFiltros();
   window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
 
-  MODO_API = !!window.api && api.on();
-
-  if (!MODO_API) {
-    LOJAS = DB.stores;
-    $('painel').classList.remove('hidden');
-    $('c-bairro').innerHTML = BAIRROS.map((b, i) => `<option value="${i+1}">${b}</option>`).join('');
-    render();
-    return;
-  }
-  if (!api.temToken()) { $('login-card').classList.remove('hidden'); return; }
+  if (!window.api || !api.on()) { ligarVitrine(); return; }
+  if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
   await carregarTudo();
 });
 
-async function fazerLogin() {
+function ligarVitrine() {
+  modoVitrine = true;
+  LOJAS = VITRINE.lojas.slice(); BAIRROS = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
+  $('aviso-vitrine').classList.remove('hidden');
+  $('bloco-entrar').classList.add('hidden');
+  $('nome-gestor').textContent = 'Você';
+  $('painel').classList.remove('hidden');
+  $('c-bairro').innerHTML = BAIRROS.map(b => '<option value="' + b.id + '">' + b.nome + '</option>').join('');
+  pintarBairros(); pintarKpis(); pintarLojas(); pintarEntregadores();
+}
+
+async function entrar() {
   const wa = $('l-wa').value.trim(), senha = $('l-senha').value;
   if (!wa || !senha) return toast('Informe WhatsApp e senha.');
   try {
     await api.login('gestor', wa, senha);
-    $('login-card').classList.add('hidden');
+    $('bloco-entrar').classList.add('hidden');
     await carregarTudo();
+  } catch (e) { toast(e.message || 'Não consegui entrar.'); }
+}
+
+function abrirPrimeiro() { $('card-primeiro').classList.remove('hidden'); }
+
+async function criarPrimeiro() {
+  const chave = $('p-chave').value.trim();
+  const dados = { nome: $('p-nome').value.trim(), whatsapp: $('p-wa').value.trim(), senha: $('p-senha').value };
+  if (!chave) return toast('Informe a chave de instalação.');
+  if (!dados.nome || !dados.whatsapp || !dados.senha) return toast('Preencha nome, WhatsApp e senha.');
+  try {
+    await tremIr('/api/gestor/primeiro', { method:'POST', body: dados, headers:{ 'X-Setup-Key': chave } });
+    toast('Gestor criado. Agora entre com o seu WhatsApp e senha.');
+    $('card-primeiro').classList.add('hidden');
+    $('l-wa').value = dados.whatsapp;
   } catch (e) { toast(e.message); }
 }
+
 function sair() { api.sair(); location.reload(); }
 
 async function carregarTudo() {
+  try { const d = await tremIr('/api/eu'); $('nome-gestor').textContent = d.usuario.nome; $('av-gestor').textContent = String(d.usuario.nome || 'G').charAt(0).toUpperCase(); } catch (_) {}
+  await Promise.all([carregarLojas(), carregarBairros(), carregarEntregadores()]);
+  $('painel').classList.remove('hidden');
+  pintarKpis();
+}
+
+async function carregarBairros() {
   try {
-    const { lojas } = await api.gestor.listarLojas();
-    LOJAS = lojas.map(normalizarLoja);
-    const b = await api.bairros();
-    BAIRROS_API = b.bairros || [];
-    $('c-bairro').innerHTML = BAIRROS_API.map(x => `<option value="${x.id}">${x.nome}</option>`).join('');
-    const eu = await api.eu();
-    $('user-nome').textContent = eu.usuario.nome;
-    $('painel').classList.remove('hidden');
-    render();
+    const d = await tremIr('/api/bairros');
+    BAIRROS = d.bairros || [];
+    $('c-bairro').innerHTML = BAIRROS.map(b => '<option value="' + b.id + '">' + esc(b.nome) + '</option>').join('');
+    pintarBairros();
   } catch (e) { toast(e.message); }
 }
 
+function pintarBairros() {
+  $('lista-bairros').innerHTML = BAIRROS.length
+    ? BAIRROS.map(b => '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="small">' + esc(b.nome) + '</b><span class="xs muted">#' + b.id + '</span></div>').join('')
+    : '<p class="small muted">Nenhum bairro cadastrado.</p>';
+}
+
+async function criarBairro() {
+  const nome = $('b-nome').value.trim();
+  if (!nome) return toast('Informe o nome do bairro.');
+  if (modoVitrine) return toast('No modo vitrine não grava.');
+  try {
+    await tremIr('/api/gestor/bairros', { method:'POST', body:{ nome: nome } });
+    $('b-nome').value = '';
+    await carregarBairros();
+    toast('Bairro cadastrado.');
+  } catch (e) { toast(e.message); }
+}
+
+async function carregarLojas() {
+  if (modoVitrine) { pintarLojas(); return; }
+  try {
+    const d = await tremIr('/api/gestor/lojas');
+    LOJAS = d.lojas || [];
+    pintarLojas(); pintarKpis();
+  } catch (e) { toast(e.message); }
+}
+
+function pintarFiltros() {
+  const defs = [['todas','Todas'],['abertas','Abertas'],['fechadas','Fechadas'],['destaque','Em destaque'],['pedido','Catálogo'],['agenda','Agenda']];
+  $('filtros').innerHTML = defs.map(([k, t]) =>
+    '<button class="chip ' + (filtro === k ? 'on' : '') + '" onclick="setFiltro(\'' + k + '\')">' + t + '</button>').join('');
+}
+
+function setFiltro(k) { filtro = k; pintarFiltros(); pintarLojas(); }
+
+function lojasFiltradas() {
+  const q = ($('f-busca').value || '').trim().toLowerCase();
+  return LOJAS.filter(l => {
+    if (filtro === 'abertas' && !l.aberta) return false;
+    if (filtro === 'fechadas' && l.aberta) return false;
+    if (filtro === 'destaque' && l.plano !== 'destaque') return false;
+    if (filtro === 'pedido' && l.tipo !== 'pedido') return false;
+    if (filtro === 'agenda' && l.tipo !== 'agenda') return false;
+    if (q) {
+      const alvo = [l.nome, l.categoria, l.bairro, l.dono_nome].join(' ').toLowerCase();
+      if (alvo.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+function pintarLojas() {
+  const lista = lojasFiltradas();
+  const tab = $('tab-lojas');
+  if (!lista.length) { tab.innerHTML = '<tr><td>' + tremVazio('fa-store','Nenhuma loja nesse filtro','Tire o filtro ou cadastre uma loja nova.') + '</td></tr>'; return; }
+
+  tab.innerHTML =
+    '<tr><th>Loja</th><th class="só-desktop">Responsável</th><th>Situação</th><th></th></tr>' +
+    lista.map(l => {
+      const zap = String(l.dono_whatsapp || '').replace(/\D/g, '');
+      return '<tr>' +
+        '<td><div class="row" style="min-width:0"><div class="tile" style="width:40px;height:40px;font-size:16px"><i class="fa-solid fa-store"></i></div>' +
+          '<div style="min-width:0"><div class="bold small ellipsis">' + esc(l.nome) + '</div>' +
+          '<div class="xs muted">' + esc(l.categoria) + ' · ' + esc(l.bairro || '') + ' · #' + l.id + '</div></div></div></td>' +
+        '<td class="só-desktop"><div class="small">' + esc(l.dono_nome || '') + '</div><div class="xs muted">' + esc(l.dono_whatsapp || '') + '</div></td>' +
+        '<td><div class="tags">' +
+          '<span class="tag ' + (l.aberta ? 'ok' : 'bad') + '">' + (l.aberta ? 'Aberta' : 'Fechada') + '</span>' +
+          (l.plano === 'destaque' ? '<span class="tag brand">Destaque</span>' : '<span class="tag">Básico</span>') +
+          (l.ativa ? '' : '<span class="tag bad">Inativa</span>') +
+          '<span class="tag">' + (l.tipo === 'agenda' ? 'Agenda' : 'Catálogo') + '</span>' +
+        '</div></td>' +
+        '<td style="white-space:nowrap">' +
+          (zap ? '<a class="btn btn-ghost btn-sm" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>' : '') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+}
+
+function pintarKpis() {
+  const ativas = LOJAS.filter(l => l.ativa).length;
+  const abertas = LOJAS.filter(l => l.aberta).length;
+  const pendentes = ENTREGADORES.filter(e => !e.aprovado).length;
+  $('kpis').innerHTML =
+    '<div class="kpi"><span>Lojas</span><b>' + LOJAS.length + '</b></div>' +
+    '<div class="kpi"><span>Abertas agora</span><b>' + abertas + '</b></div>' +
+    '<div class="kpi"><span>Ativas</span><b>' + ativas + '</b></div>' +
+    '<div class="kpi"><span>Entregadores a aprovar</span><b>' + pendentes + '</b></div>';
+}
+
 async function criarLoja() {
-  const dados = {
-    dono: { nome:$('c-dono').value.trim(), whatsapp:$('c-dono-wa').value.trim(), senha:$('c-dono-senha').value },
-    loja: {
-      nome:$('c-nome').value.trim(),
-      categoria:$('c-cat').value.trim(),
-      tipo:$('c-tipo').value,
-      bairro_id: Number($('c-bairro').value),
-    },
+  const loja = {
+    nome: $('c-loja').value.trim(),
+    categoria: $('c-cat').value,
+    tipo: $('c-tipo').value,
+    bairro_id: Number($('c-bairro').value)
   };
-  if (!dados.dono.nome || !dados.dono.whatsapp || !dados.dono.senha) return toast('Preencha os dados do dono.');
-  if (!dados.loja.nome || !dados.loja.categoria) return toast('Preencha nome e categoria da loja.');
+  const dono = { nome: $('c-dono').value.trim(), whatsapp: $('c-wa').value.trim(), senha: $('c-senha').value };
+  if (!loja.nome) return toast('Informe o nome da loja.');
+  if (!loja.bairro_id) return toast('Cadastre um bairro antes de criar a loja.');
+  if (!dono.nome || !dono.whatsapp || !dono.senha) return toast('Preencha os dados do responsável.');
+  if (dono.senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (modoVitrine) return toast('No modo vitrine não grava.');
 
-  if (MODO_API) {
-    try {
-      const r = await api.gestor.criarLoja(dados);
-      toast(`Loja criada (id ${r.loja_id})`);
-      await carregarTudo();
-      ['c-nome','c-cat','c-dono','c-dono-wa','c-dono-senha'].forEach(i => $(i).value = '');
-    } catch (e) { toast(e.message); }
-  } else {
-    // Protótipo
-    const nova = { id:nextStoreId(), name:dados.loja.nome, category:dados.loja.categoria, bairro:BAIRROS[dados.loja.bairro_id-1] || BAIRROS[0], type: dados.loja.tipo === 'pedido' ? 'produtos' : 'agenda', open:true, plan:'basico', paid:true, fee:0, time:'30 min', min:0, rating:4.8, dist:'0,5 km', sections:[], services:[], slots:[] };
-    DB.stores.push(nova); saveDB();
-    LOJAS = DB.stores; render(); toast('Loja criada (protótipo)');
-  }
+  try {
+    const d = await tremIr('/api/gestor/lojas', { method:'POST', body:{ dono: dono, loja: loja } });
+    ['c-loja','c-dono','c-wa','c-senha'].forEach(i => $(i).value = '');
+    await carregarLojas();
+    toast('Loja criada (id ' + (d.loja_id || '') + '). Passe o WhatsApp e a senha para o responsável.');
+  } catch (e) { toast(e.message); }
 }
 
-function render() {
-  $('kpis').innerHTML = `
-    <div class="kpi"><span>Lojas ativas</span><b>${LOJAS.length}</b></div>
-    <div class="kpi"><span>Receita/mês</span><b style="font-size:18px;margin-top:4px">${brl(LOJAS.filter(s => s.paid).reduce((a, s) => a + (PLANS[s.plan]?.price || 0), 0))}</b></div>
-    <div class="kpi"><span>Bairros</span><b>${MODO_API ? BAIRROS_API.length : BAIRROS.length}</b></div>`;
-
-  $('stores').innerHTML = LOJAS.map(s => `
-    <div class="row between" style="padding:14px 0;border-bottom:1px solid var(--line)">
-      <div class="row" style="min-width:0"><div class="tile" style="width:44px;height:44px;font-size:18px"><i class="fa-solid ${CAT_ICON[s.category] || 'fa-store'}"></i></div>
-        <div style="min-width:0"><div class="bold small ellipsis">${esc(s.name)}</div><div class="xs muted">${esc(s.bairro || '')} · ${s.plan} ${s.paid ? '' : '(pendente)'}</div></div></div>
-      ${s.paid ? '<span class="tag ok">Em dia</span>' : `<button class="btn btn-soft btn-sm" onclick="confirmPay(${s.id})">Confirmar Pix</button>`}
-    </div>`).join('');
+/* ---------- entregadores ---------- */
+async function carregarEntregadores() {
+  if (modoVitrine) { pintarEntregadores(); return; }
+  try {
+    const d = await tremIr('/api/gestor/entregadores');
+    ENTREGADORES = d.entregadores || [];
+    pintarEntregadores(); pintarKpis();
+  } catch (e) { toast(e.message); }
 }
 
-function confirmPay(id) {
-  const s = LOJAS.find(x => x.id === id); if (!s) return;
-  s.paid = true;
-  if (!MODO_API) saveDB();
-  render(); toast(`Pagamento de ${s.name} confirmado`);
+function pintarEntregadores() {
+  const caixa = $('lista-entregadores');
+  if (!ENTREGADORES.length) { caixa.innerHTML = tremVazio('fa-motorcycle','Nenhum entregador','Quem se cadastrar pelo app do entregador aparece aqui.'); return; }
+  caixa.innerHTML = ENTREGADORES.map(e =>
+    '<div class="card row between">' +
+      '<div class="row" style="min-width:0">' +
+        '<div class="tile ' + (e.aprovado ? 'ok' : '') + '"><i class="fa-solid fa-' + (e.veiculo === 'bicicleta' ? 'bicycle' : 'motorcycle') + '"></i></div>' +
+        '<div style="min-width:0"><div class="bold small ellipsis">' + esc(e.nome) + '</div>' +
+        '<div class="xs muted">' + esc(e.veiculo) + ' · ' + esc(e.origem === 'loja' ? 'da loja' : 'autônomo') + ' · ' + esc(e.whatsapp) + '</div></div>' +
+      '</div>' +
+      '<button class="btn btn-sm ' + (e.aprovado ? 'btn-ghost' : 'btn-primary') + '" onclick="aprovar(' + e.id + ',' + (e.aprovado ? 'false' : 'true') + ')">' +
+        (e.aprovado ? 'Suspender' : 'Aprovar') + '</button>' +
+    '</div>').join('');
 }
-function resetTest() {
-  if (!confirm('Voltar todos os dados de teste ao início?')) return;
-  resetDB(); LOJAS = DB.stores; render(); toast('Dados de teste restaurados');
+
+async function aprovar(id, aprovado) {
+  if (modoVitrine) return toast('No modo vitrine não grava.');
+  try {
+    await tremIr('/api/gestor/entregadores/aprovar', { method:'POST', body:{ usuario_id:id, aprovado:aprovado } });
+    await carregarEntregadores();
+    toast(aprovado ? 'Entregador aprovado.' : 'Entregador suspenso.');
+  } catch (e) { toast(e.message); }
 }
-/* ============ FIM: JAVASCRIPT DO GESTOR ============ */
+
+/* ---------- exportar ---------- */
+function baixarCSV(nome, linhas) {
+  const texto = linhas.map(l => l.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(';')).join('\n');
+  const blob = new Blob(['\ufeff' + texto], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function exportarLojas() {
+  const linhas = [['id','loja','categoria','tipo','bairro','plano','aberta','ativa','responsavel','whatsapp']];
+  lojasFiltradas().forEach(l => linhas.push([l.id, l.nome, l.categoria, l.tipo, l.bairro, l.plano, l.aberta ? 'sim' : 'nao', l.ativa ? 'sim' : 'nao', l.dono_nome, l.dono_whatsapp]));
+  baixarCSV('lojas-boa-vista.csv', linhas);
+  toast('CSV das lojas baixado.');
+}
+
+function exportarEntregadores() {
+  const linhas = [['id','nome','whatsapp','veiculo','origem','aprovado']];
+  ENTREGADORES.forEach(e => linhas.push([e.id, e.nome, e.whatsapp, e.veiculo, e.origem, e.aprovado ? 'sim' : 'nao']));
+  baixarCSV('entregadores-boa-vista.csv', linhas);
+  toast('CSV dos entregadores baixado.');
+}
 </script>
 </body>
 </html>
