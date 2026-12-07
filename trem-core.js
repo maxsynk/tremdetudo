@@ -70,12 +70,20 @@ const GRUPO_CAT = {
   'Pet shop': 'Pet Shop', 'Material de construção': 'Construção', 'Salão': 'Beleza', 'Barbearia': 'Beleza'
 };
 
+const GRUPOS_MORADOR = ['Mercado', 'Padaria', 'Lanchonete', 'Restaurante', 'Doces', 'Bebidas', 'Hortifruti', 'Açougue',
+  'Farmácia', 'Pet Shop', 'Construção', 'Beleza', 'Academia', 'Serviços', 'Papelaria'];
+/* Categoria digitada em "Outros" (ou desconhecida) cai no grupo "Outros". */
+function grupoDe(cat) {
+  if (GRUPO_CAT[cat]) return GRUPO_CAT[cat];
+  return GRUPOS_MORADOR.indexOf(cat) >= 0 ? cat : 'Outros';
+}
+
 /* ---------- conversão API → formato da tela do morador ---------- */
 function normalizarLoja(l) {
   if (l.name) return l; // já está no formato da tela
   const agenda = l.tipo === 'agenda';
   return {
-    id: l.id, name: l.nome, category: l.categoria, grupo: GRUPO_CAT[l.categoria] || l.categoria,
+    id: l.id, name: l.nome, category: l.categoria, grupo: grupoDe(l.categoria),
     type: agenda ? 'agenda' : 'produtos', open: !!l.aberta, plano: l.plano, bairro: l.bairro,
     fee: (l.taxa_entrega_centavos || 0) / 100, min: (l.pedido_minimo_centavos || 0) / 100,
     rating: 0, time: agenda ? 'Agenda' : 'Entrega no bairro', dist: '',

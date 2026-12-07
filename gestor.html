@@ -46,14 +46,14 @@
   <div class="pad stack">
 
     <!-- ============ ENTRAR ============ -->
-    <div id="bloco-entrar" class="stack">
+    <div id="bloco-entrar" class="stack hidden">
       <div class="card stack">
         <h2 class="h2">Entrar como gestor</h2>
         <p class="small muted">Este painel é o seu. Só o gestor cadastra lojas e aprova entregadores.</p>
         <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (só números)">
         <input id="l-senha" class="field" type="password" placeholder="Senha">
         <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
-        <button class="btn btn-ghost btn-block" onclick="abrirPrimeiro()">Sou o primeiro gestor</button>
+        <button id="btn-primeiro" class="btn btn-ghost btn-block hidden" onclick="abrirPrimeiro()">Sou o primeiro gestor</button>
       </div>
 
       <div class="card stack hidden" id="card-primeiro">
@@ -94,7 +94,8 @@
         <div class="card stack">
           <h2 class="h2">Nova loja</h2>
           <input id="c-loja" class="field" placeholder="Nome da loja">
-          <select id="c-cat" class="field"></select>
+          <select id="c-cat" class="field" onchange="trocarCat()"></select>
+          <input id="c-cat-outro" class="field hidden" maxlength="40" placeholder="Qual o tipo de comércio? Ex: Floricultura">
           <div class="row">
             <select id="c-tipo" class="field">
               <option value="pedido">Catálogo de itens</option>
@@ -163,7 +164,7 @@
 
 const CATS = ['Mercado','Mercearia','Padaria','Lanchonete','Restaurante','Pizzaria','Doces e bolos',
   'Sorvete e açaí','Hortifruti','Açougue','Farmácia','Pet shop','Material de construção',
-  'Papelaria','Salão','Barbearia','Academia','Serviços'];
+  'Papelaria','Salão','Barbearia','Academia','Serviços','Outros'];
 
 const tremVazio = (icone, titulo, texto) =>
   '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
@@ -213,9 +214,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
 
   if (!window.api || !api.on()) { ligarVitrine(); return; }
-  if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
-  await carregarTudo();
+  if (api.temToken() && await carregarTudo()) return;
+  await mostrarEntrar();
 });
+
+/* ===== INÍCIO: tela de entrada (mostra "primeiro gestor" só se ainda não existe gestor) ===== */
+async function mostrarEntrar() {
+  $('painel').classList.add('hidden');
+  $('bloco-entrar').classList.remove('hidden');
+  try {
+    const d = await tremIr('/api/setup');
+    $('btn-primeiro').classList.toggle('hidden', !d.precisa_primeiro);
+  } catch (_) {
+    $('btn-primeiro').classList.remove('hidden'); // Worker antigo, sem /api/setup
+  }
+}
+/* ===== FIM: tela de entrada ===== */
 
 function ligarVitrine() {
   modoVitrine = true;
@@ -233,8 +247,7 @@ async function entrar() {
   if (!wa || !senha) return toast('Informe WhatsApp e senha.');
   try {
     await api.login('gestor', wa, senha);
-    $('bloco-entrar').classList.add('hidden');
-    await carregarTudo();
+    if (!(await carregarTudo())) toast('Esta conta não é de gestor.');
   } catch (e) { toast(e.message || 'Não consegui entrar.'); }
 }
 
@@ -249,18 +262,27 @@ async function criarPrimeiro() {
     await tremIr('/api/gestor/primeiro', { method:'POST', body: dados, headers:{ 'X-Setup-Key': chave } });
     toast('Gestor criado. Agora entre com o seu WhatsApp e senha.');
     $('card-primeiro').classList.add('hidden');
+    $('btn-primeiro').classList.add('hidden');
     $('l-wa').value = dados.whatsapp;
   } catch (e) { toast(e.message); }
 }
 
 function sair() { api.sair(); location.reload(); }
 
+/* ===== INÍCIO: carregarTudo (devolve true se abriu o painel do gestor) ===== */
 async function carregarTudo() {
-  try { const d = await tremIr('/api/eu'); $('nome-gestor').textContent = d.usuario.nome; $('av-gestor').textContent = String(d.usuario.nome || 'G').charAt(0).toUpperCase(); } catch (_) {}
+  let u = null;
+  try { u = (await tremIr('/api/eu')).usuario; } catch (_) { api.sair(); return false; }
+  if (!u || u.papel !== 'gestor') return false;
+  $('nome-gestor').textContent = u.nome;
+  $('av-gestor').textContent = String(u.nome || 'G').charAt(0).toUpperCase();
+  $('bloco-entrar').classList.add('hidden');
   await Promise.all([carregarLojas(), carregarBairros(), carregarEntregadores()]);
   $('painel').classList.remove('hidden');
   pintarKpis();
+  return true;
 }
+/* ===== FIM: carregarTudo ===== */
 
 async function carregarBairros() {
   try {
@@ -379,15 +401,28 @@ function pintarKpis() {
     '<div class="kpi"><span>Entregadores a aprovar</span><b>' + pendentes + '</b></div>';
 }
 
+/* ===== INÍCIO: categoria "Outros" ===== */
+function trocarCat() {
+  const outro = $('c-cat').value === 'Outros';
+  $('c-cat-outro').classList.toggle('hidden', !outro);
+  if (outro) $('c-cat-outro').focus();
+}
+function categoriaEscolhida() {
+  const c = $('c-cat').value;
+  return c === 'Outros' ? $('c-cat-outro').value.trim() : c;
+}
+/* ===== FIM: categoria "Outros" ===== */
+
 async function criarLoja() {
   const loja = {
     nome: $('c-loja').value.trim(),
-    categoria: $('c-cat').value,
+    categoria: categoriaEscolhida(),
     tipo: $('c-tipo').value,
     bairro_id: Number($('c-bairro').value)
   };
   const dono = { nome: $('c-dono').value.trim(), whatsapp: $('c-wa').value.trim(), senha: $('c-senha').value };
   if (!loja.nome) return toast('Informe o nome da loja.');
+  if (!loja.categoria) return toast('Informe qual é o tipo de comércio.');
   if (!loja.bairro_id) return toast('Cadastre um bairro antes de criar a loja.');
   if (!dono.nome || !dono.whatsapp || !dono.senha) return toast('Preencha os dados do responsável.');
   if (dono.senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
@@ -395,7 +430,7 @@ async function criarLoja() {
 
   try {
     const d = await tremIr('/api/gestor/lojas', { method:'POST', body:{ dono: dono, loja: loja } });
-    ['c-loja','c-dono','c-wa','c-senha'].forEach(i => $(i).value = '');
+    ['c-loja','c-dono','c-wa','c-senha','c-cat-outro'].forEach(i => $(i).value = '');
     await carregarLojas();
     toast('Loja criada (id ' + (d.loja_id || '') + '). Passe o WhatsApp e a senha para o responsável.');
   } catch (e) { toast(e.message); }

@@ -258,6 +258,7 @@ async function carregarTudo() {
   try {
     const d = await tremIr('/api/eu');
     USUARIO = d.usuario;
+    if (USUARIO.papel !== 'entregador') throw new Error('Entre com uma conta de entregador.');
     $('nome-user').textContent = USUARIO.nome || 'Entregador';
     $('av-user').textContent = String(USUARIO.nome || 'E').charAt(0).toUpperCase();
   } catch (e) {
@@ -265,6 +266,7 @@ async function carregarTudo() {
     $('bloco-entrar').classList.remove('hidden');
     return;
   }
+  $('bloco-entrar').classList.add('hidden');
   $('painel').classList.remove('hidden');
   disponivel = !!USUARIO.disponivel;
   $('aviso-aprovacao').classList.toggle('hidden', !!USUARIO.aprovado);

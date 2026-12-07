@@ -120,7 +120,7 @@
 /* ============ INÍCIO: JAVASCRIPT DO MORADOR ============ */
 
 /* ---------- categorias e ícones ---------- */
-const CATS = ['Todos','Mercado','Padaria','Lanchonete','Restaurante','Doces','Bebidas','Hortifruti','Açougue','Farmácia','Pet Shop','Construção','Beleza','Academia','Serviços','Papelaria'];
+const CATS = ['Todos','Mercado','Padaria','Lanchonete','Restaurante','Doces','Bebidas','Hortifruti','Açougue','Farmácia','Pet Shop','Construção','Beleza','Academia','Serviços','Papelaria','Outros'];
 
 const ICONES = {
   'Todos':'fa-border-all',
@@ -138,7 +138,8 @@ const ICONES = {
   'Beleza':'fa-spa',
   'Academia':'fa-dumbbell',
   'Serviços':'fa-screwdriver-wrench',
-  'Papelaria':'fa-pen-ruler'
+  'Papelaria':'fa-pen-ruler',
+  'Outros':'fa-ellipsis'
 };
 const icone = (c) => ((typeof CAT_ICON !== 'undefined' && CAT_ICON[c]) || ICONES[c] || 'fa-store');
 const fotoSrc = (f) => (!f ? '' : (/^https?:/i.test(f) ? f : (typeof API_URL !== 'undefined' ? API_URL : '') + f));
