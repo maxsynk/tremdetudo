@@ -186,7 +186,7 @@ async function tremIr(caminho, opcoes) {
 }
 
 /* ---------- estado ---------- */
-let LOJAS = [], BAIRROS = [], ENTREGADORES = [], filtro = 'todas', modoVitrine = false;
+let LOJAS = [], LISTA_BAIRROS = [], ENTREGADORES = [], filtro = 'todas', modoVitrine = false;
 
 const VITRINE = {
   lojas: [
@@ -219,12 +219,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function ligarVitrine() {
   modoVitrine = true;
-  LOJAS = VITRINE.lojas.slice(); BAIRROS = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
+  LOJAS = VITRINE.lojas.slice(); LISTA_BAIRROS = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
   $('aviso-vitrine').classList.remove('hidden');
   $('bloco-entrar').classList.add('hidden');
   $('nome-gestor').textContent = 'Você';
   $('painel').classList.remove('hidden');
-  $('c-bairro').innerHTML = BAIRROS.map(b => '<option value="' + b.id + '">' + b.nome + '</option>').join('');
+  $('c-bairro').innerHTML = LISTA_BAIRROS.map(b => '<option value="' + b.id + '">' + b.nome + '</option>').join('');
   pintarBairros(); pintarKpis(); pintarLojas(); pintarEntregadores();
 }
 
@@ -265,15 +265,15 @@ async function carregarTudo() {
 async function carregarBairros() {
   try {
     const d = await tremIr('/api/bairros');
-    BAIRROS = d.bairros || [];
-    $('c-bairro').innerHTML = BAIRROS.map(b => '<option value="' + b.id + '">' + esc(b.nome) + '</option>').join('');
+    LISTA_BAIRROS = d.bairros || [];
+    $('c-bairro').innerHTML = LISTA_BAIRROS.map(b => '<option value="' + b.id + '">' + esc(b.nome) + '</option>').join('');
     pintarBairros();
   } catch (e) { toast(e.message); }
 }
 
 function pintarBairros() {
-  $('lista-bairros').innerHTML = BAIRROS.length
-    ? BAIRROS.map(b => '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="small">' + esc(b.nome) + '</b><span class="xs muted">#' + b.id + '</span></div>').join('')
+  $('lista-bairros').innerHTML = LISTA_BAIRROS.length
+    ? LISTA_BAIRROS.map(b => '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="small">' + esc(b.nome) + '</b><span class="xs muted">#' + b.id + '</span></div>').join('')
     : '<p class="small muted">Nenhum bairro cadastrado.</p>';
 }
 
@@ -343,10 +343,29 @@ function pintarLojas() {
           '<span class="tag">' + (l.tipo === 'agenda' ? 'Agenda' : 'Catálogo') + '</span>' +
         '</div></td>' +
         '<td style="white-space:nowrap">' +
+          '<button class="btn btn-ghost btn-sm" onclick="mudarPlano(' + l.id + ',\'' + (l.plano === 'destaque' ? 'basico' : 'destaque') + '\')">' + (l.plano === 'destaque' ? 'Tirar destaque' : 'Dar destaque') + '</button> ' +
+          '<button class="btn btn-ghost btn-sm" onclick="ativarLoja(' + l.id + ',' + (l.ativa ? 'false' : 'true') + ')">' + (l.ativa ? 'Pausar' : 'Reativar') + '</button> ' +
           (zap ? '<a class="btn btn-ghost btn-sm" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>' : '') +
         '</td>' +
       '</tr>';
     }).join('');
+}
+
+async function mudarPlano(id, plano) {
+  if (modoVitrine) return toast('No modo vitrine não grava.');
+  try {
+    await tremIr('/api/gestor/lojas/plano', { method:'POST', body:{ loja_id:id, plano:plano } });
+    await carregarLojas();
+    toast(plano === 'destaque' ? 'Loja em destaque.' : 'Loja no plano básico.');
+  } catch (e) { toast(e.message); }
+}
+async function ativarLoja(id, ativa) {
+  if (modoVitrine) return toast('No modo vitrine não grava.');
+  try {
+    await tremIr('/api/gestor/lojas/ativa', { method:'POST', body:{ loja_id:id, ativa:ativa } });
+    await carregarLojas();
+    toast(ativa ? 'Loja reativada.' : 'Loja pausada. Não aparece para os moradores.');
+  } catch (e) { toast(e.message); }
 }
 
 function pintarKpis() {

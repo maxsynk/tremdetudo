@@ -302,7 +302,7 @@ function clearSearch() { $('q').value = ''; render(); }
 function filtered() {
   const q = $('q').value.trim().toLowerCase();
   let l = LOJAS.slice();
-  if (cat !== 'Todos') l = l.filter(s => s.category === cat);
+  if (cat !== 'Todos') l = l.filter(s => (s.grupo || s.category) === cat);
   if (flt.open) l = l.filter(s => s.open);
   if (flt.agenda) l = l.filter(s => s.type === 'agenda');
   if (flt.top) l = l.filter(s => (s.rating || 0) >= 4.8);
@@ -367,8 +367,7 @@ async function openStore(id) {
       if (det.type === 'agenda') det.services = (d.servicos || []).map(v => ({
         id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min'
       }));
-      if (det.type === 'agenda' && !det.services.length) det.services = s.services || [];
-      if (det.type === 'agenda' && !det.slots) det.slots = s.slots || ['09:00','10:00','11:00','14:00','16:00'];
+      if (det.type === 'agenda') det.slots = (d.horarios && d.horarios.length) ? d.horarios : ['09:00','10:00','11:00','14:00','16:00'];
       s = Object.assign(s, det);
     } catch (e) {
       toast('Não consegui abrir a loja: ' + e.message);
@@ -432,7 +431,7 @@ async function openStore(id) {
       <div><div class="label">3. Horário</div><div class="slots" id="slot-list">
         ${(s.slots || []).map((t, i) => '<button class="choice ' + (i === 0 ? 'on' : '') + '" onclick="pickSlot(this,\'' + t + '\')">' + t + '</button>').join('')}</div></div>
       <button class="btn btn-primary btn-block" ${s.open && svc ? '' : 'disabled'} onclick="confirmBooking()">${s.open ? 'Confirmar agendamento' : 'Loja fechada'}</button>
-      <p class="small muted">O agendamento ainda não vai para o banco nesta fase. Ele entra na etapa do Worker.</p>
+      <p class="small muted">O pagamento é feito direto com o estabelecimento.</p>
     </div>`;
   }
 
@@ -450,11 +449,17 @@ function pickService(id) {
 function pickDay(btn, d) { day = d; document.querySelectorAll('#day-list .choice').forEach(b => b.classList.remove('on')); btn.classList.add('on'); }
 function pickSlot(btn, t) { slot = t; document.querySelectorAll('#slot-list .choice').forEach(b => b.classList.remove('on')); btn.classList.add('on'); }
 
-function confirmBooking() {
+async function confirmBooking() {
   if (!active || !svc || !slot) { toast('Escolha serviço e horário.'); return; }
-  if (MODO_API && !USUARIO) { closeStore(); openAuth('login'); toast('Entre para marcar o horário.'); return; }
-  DB.bookings.unshift({ id:'#AG-' + Math.floor(10 + Math.random() * 89), storeId:active.id, storeName:active.name, customer:'Você', mine:true, service:svc.name, day, slot, price:svc.price });
-  if (!MODO_API) saveDB();
+  if (MODO_API) {
+    if (!USUARIO) { closeStore(); openAuth('login'); toast('Entre para marcar o horário.'); return; }
+    try {
+      await api.agendamentos.criar({ loja_id: active.id, servico_id: svc.id, dia: day, horario: slot });
+    } catch (e) { toast(e.message || 'Não consegui marcar o horário.'); return; }
+  } else {
+    DB.bookings.unshift({ id:'#AG-' + Math.floor(10 + Math.random() * 89), storeId:active.id, storeName:active.name, customer:'Você', mine:true, service:svc.name, day, slot, price:svc.price });
+    saveDB();
+  }
   closeStore();
   $('orders-dot').classList.remove('hidden');
   toast('Horário marcado: ' + day + ' às ' + slot);
@@ -579,6 +584,8 @@ async function renderOrders() {
     try {
       const d = await api.pedidos.listar();
       const lista = d.pedidos || [];
+      let ags = [];
+      try { ags = (await api.agendamentos.listar()).agendamentos || []; } catch (_) {}
       box.innerHTML = `
         <div class="h2">Compras</div>
         ${lista.length ? lista.map(o => {
@@ -592,7 +599,7 @@ async function renderOrders() {
           </div>`;
         }).join('') : '<p class="small muted">Você ainda não fez pedidos.</p>'}
         <div class="h2" style="margin-top:8px">Horários marcados</div>
-        <p class="small muted">Os agendamentos gravam no banco na próxima etapa. Por aqui você acompanha os pedidos.</p>`;
+        ${ags.length ? ags.map(a => '<div class="card row between"><div><b>' + esc(a.loja_nome) + '</b><div class="small muted">' + esc(a.servico_nome || '') + '</div><div class="small bold">' + esc(a.dia) + ' às ' + esc(a.horario) + '</div></div><span class="tag ' + (a.status === 'Cancelado' ? 'bad' : 'ok') + '">' + esc(a.status) + '</span></div>').join('') : '<p class="small muted">Nenhum horário marcado.</p>'}`;
     } catch (e) {
       box.innerHTML = '<div class="card"><b>Não consegui carregar.</b><p class="small muted">' + esc(e.message || '') + '</p></div>';
     }

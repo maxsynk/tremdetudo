@@ -5,7 +5,7 @@
    COMO LIGAR: troque a linha do API_URL pelo endereço do seu Worker.
    ====================================================================== */
 
-const API_URL = ''; // <-- COLOQUE AQUI: 'https://tremdetudo.maxsynksistemas.workers.dev'
+const API_URL = 'https://tremdetudo.maxsynksistemas.workers.dev'; // endereço do Worker (deixe '' para voltar ao modo protótipo)
 
 const API_ON = !!API_URL;
 const TOKEN_KEY = 'trem-token';

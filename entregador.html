@@ -266,6 +266,7 @@ async function carregarTudo() {
     return;
   }
   $('painel').classList.remove('hidden');
+  disponivel = !!USUARIO.disponivel;
   $('aviso-aprovacao').classList.toggle('hidden', !!USUARIO.aprovado);
   pintarDisponivel();
   await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
@@ -310,7 +311,11 @@ async function carregarCorridas() {
     const d = await tremIr('/api/entregador/corridas');
     CORRIDAS = d.pedidos || d.corridas || [];
     pintarCorridas();
-  } catch (e) { $('lista-corridas').innerHTML = tremVazio('fa-triangle-exclamation','Não carregou as corridas', esc(e.message)); }
+  } catch (e) {
+    $('lista-corridas').innerHTML = e.status === 403
+      ? tremVazio('fa-hourglass-half','Aguardando aprovação','Assim que o gestor liberar o seu cadastro, as corridas aparecem aqui.')
+      : tremVazio('fa-triangle-exclamation','Não carregou as corridas', esc(e.message));
+  }
 }
 
 function pintarCorridas() {
@@ -345,7 +350,9 @@ async function carregarMinhas() {
     MINHAS = d.pedidos || d.corridas || [];
   } catch (e) {
     MINHAS = [];
-    $('lista-minhas').innerHTML = tremVazio('fa-triangle-exclamation','Não carregou as suas corridas', esc(e.message));
+    $('lista-minhas').innerHTML = e.status === 403
+      ? tremVazio('fa-hourglass-half','Aguardando aprovação','Você ainda não pode aceitar corridas.')
+      : tremVazio('fa-triangle-exclamation','Não carregou as suas corridas', esc(e.message));
     return;
   }
   pintarMinhas();
@@ -409,7 +416,7 @@ function pintarGanhos() {
     '<div class="row between"><span class="muted">Nesta semana</span><b>' + brl(semana) + '</b></div>' +
     '<div class="row between"><span class="muted">Total acumulado</span><b>' + brl(total) + '</b></div>' +
     '<div class="row between" style="padding-top:10px;margin-top:4px;border-top:1px solid var(--line)"><span class="muted">Corridas feitas</span><b>' + (GANHOS.corridas || 0) + '</b></div>' +
-    '<p class="small muted">Os valores vêm do que foi concluído. Se o seu Worker calcular o repasse de outro jeito, me diga o formato que eu ajusto esta tela.</p>';
+    '<p class="small muted">Os ganhos somam a taxa de entrega das corridas concluídas.</p>';
 }
 </script>
 </body>
