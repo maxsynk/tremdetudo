@@ -1,11 +1,9 @@
 /* ======================================================================
-   api.js v3 — ponte entre os 4 HTMLs e o Worker (Cloudflare D1 + R2).
+   api.js — ponte entre os HTMLs e o Worker (Cloudflare D1 + R2).
    Se API_URL estiver vazio, os HTMLs caem no modo protótipo (localStorage).
-
-   COMO LIGAR: troque a linha do API_URL pelo endereço do seu Worker.
    ====================================================================== */
 
-const API_URL = 'https://tremdetudo.maxsynksistemas.workers.dev'; // endereço do Worker (deixe '' para voltar ao modo protótipo)
+const API_URL = ''; // <-- COLOQUE AQUI: 'https://trem-api.SEU-SUBDOMINIO.workers.dev'
 
 const API_ON = !!API_URL;
 const TOKEN_KEY = 'trem-token';
@@ -55,20 +53,6 @@ const api = {
   cadastro: (dados) => chamar('/api/cadastro', { method:'POST', body:dados }),
   eu: () => chamar('/api/eu'),
 
-  /* morador (cliente) */
-  pedidos: {
-    criar: (dados) => chamar('/api/pedidos', { method:'POST', body:dados }),
-    listar: () => chamar('/api/pedidos'),
-  },
-  enderecos: {
-    listar: () => chamar('/api/enderecos'),
-    criar: (dados) => chamar('/api/enderecos', { method:'POST', body:dados }),
-  },
-  agendamentos: {
-    criar: (dados) => chamar('/api/agendamentos', { method:'POST', body:dados }),
-    listar: () => chamar('/api/agendamentos'),
-  },
-
   /* gestor */
   gestor: {
     primeiro: (dados, setupKey) => chamar('/api/gestor/primeiro', {
@@ -77,22 +61,14 @@ const api = {
     criarBairro: (nome) => chamar('/api/gestor/bairros', { method:'POST', body:{ nome } }),
     criarLoja: (dados) => chamar('/api/gestor/lojas', { method:'POST', body:dados }),
     listarLojas: () => chamar('/api/gestor/lojas'),
-    ativarLoja: (loja_id, ativa = true) =>
-      chamar('/api/gestor/lojas/ativa', { method:'POST', body:{ loja_id, ativa } }),
-    mudarPlano: (loja_id, plano) =>
-      chamar('/api/gestor/lojas/plano', { method:'POST', body:{ loja_id, plano } }),
     listarEntregadores: () => chamar('/api/gestor/entregadores'),
     aprovarEntregador: (usuario_id, aprovado = true) =>
       chamar('/api/gestor/entregadores/aprovar', { method:'POST', body:{ usuario_id, aprovado } }),
-    ativarUsuario: (usuario_id, ativo = true) =>
-      chamar('/api/gestor/usuarios/ativo', { method:'POST', body:{ usuario_id, ativo } }),
   },
 
   /* comerciante */
   comerciante: {
     minhaLoja: () => chamar('/api/comerciante/loja'),
-    abrirFechar: (aberta) => chamar('/api/comerciante/abrir', { method:'POST', body:{ aberta } }),
-    salvarRegras: (dados) => chamar('/api/comerciante/regras', { method:'POST', body:dados }),
     enviarFoto: async (blob) => {
       const r = await fetch(API_URL + '/api/fotos', {
         method:'POST',
@@ -103,33 +79,8 @@ const api = {
       if (!r.ok || !d.ok) throw new Error((d && d.erro) || 'Falha ao enviar foto');
       return d;
     },
-    listarProdutos: () => chamar('/api/comerciante/produtos'),
-    criarProduto: (dados) => chamar('/api/comerciante/produtos', { method:'POST', body:dados }),
-    editarProduto: (dados) => chamar('/api/comerciante/produtos', { method:'POST', body:dados }),
-    ativarProduto: (produto_id, ativo = true) =>
-      chamar('/api/comerciante/produtos/ativo', { method:'POST', body:{ produto_id, ativo } }),
-    listarServicos: () => chamar('/api/comerciante/servicos'),
-    salvarServico: (dados) => chamar('/api/comerciante/servicos', { method:'POST', body:dados }),
-    listarHorarios: () => chamar('/api/comerciante/horarios'),
-    salvarHorarios: (horarios) => chamar('/api/comerciante/horarios', { method:'POST', body:{ horarios } }),
-    listarPedidos: () => chamar('/api/comerciante/pedidos'),
-    mudarStatusPedido: (pedido_id, status) =>
-      chamar('/api/comerciante/pedidos/status', { method:'POST', body:{ pedido_id, status } }),
-    listarAgendamentos: () => chamar('/api/comerciante/agendamentos'),
-    mudarStatusAgendamento: (agendamento_id, status) =>
-      chamar('/api/comerciante/agendamentos/status', { method:'POST', body:{ agendamento_id, status } }),
     criarEntregador: (dados) => chamar('/api/comerciante/entregadores', { method:'POST', body:dados }),
     listarEntregadores: () => chamar('/api/comerciante/entregadores'),
-  },
-
-  /* entregador */
-  entregador: {
-    ficarDisponivel: (disponivel) => chamar('/api/entregador/disponivel', { method:'POST', body:{ disponivel } }),
-    corridas: () => chamar('/api/entregador/corridas'),
-    aceitar: (pedido_id) => chamar('/api/entregador/aceitar', { method:'POST', body:{ pedido_id } }),
-    minhas: () => chamar('/api/entregador/minhas'),
-    mudarStatus: (pedido_id, status) => chamar('/api/entregador/status', { method:'POST', body:{ pedido_id, status } }),
-    ganhos: () => chamar('/api/entregador/ganhos'),
   },
 };
 

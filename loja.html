@@ -25,6 +25,7 @@
 .seg.wrap{grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}
 .linha-prod{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
 .linha-prod:last-child{border-bottom:0}
+.linha-prod.pausado{opacity:.55}
 </style>
 <script src="api.js"></script>
 <script src="trem-core.js"></script>
@@ -134,9 +135,9 @@
         </div>
 
         <div class="card stack hidden" id="card-horarios">
-          <h2 class="h2">Horários de atendimento</h2>
-          <p class="small muted">Separe por vírgula. Ex: 09:00, 10:00, 14:30</p>
-          <input id="h-lista" class="field" placeholder="09:00, 10:00, 11:00, 14:00">
+          <h2 class="h2">Horários que você atende</h2>
+          <p class="small muted">Separe por vírgula. Exemplo: 09:00, 10:00, 14:00</p>
+          <input id="h-lista" class="field" placeholder="09:00, 10:00, 14:00">
           <button class="btn btn-primary btn-block" onclick="salvarHorarios()">Salvar horários</button>
         </div>
 
@@ -248,8 +249,8 @@ const VITRINE = {
       itens:[{ nome:'Café 500g', qty:2, preco_centavos:1750 }] }
   ],
   produtos: [
-    { id:101, nome:'Arroz Tipo 1 5kg', preco_centavos:2690, unidade:'pacote', foto:null },
-    { id:102, nome:'Café Torrado 500g', preco_centavos:1750, unidade:'pacote', foto:null }
+    { id:101, nome:'Arroz Tipo 1 5kg', preco_centavos:2690, unidade:'pacote', foto:null, ativo:1 },
+    { id:102, nome:'Café Torrado 500g', preco_centavos:1750, unidade:'pacote', foto:null, ativo:1 }
   ],
   agenda: [], servicos: [], equipe: []
 };
@@ -300,7 +301,10 @@ async function carregarTudo() {
   try { const d = await tremIr('/api/eu'); USUARIO = d.usuario; } catch (_) {}
   $('painel').classList.remove('hidden');
   pintarLoja();
-  await Promise.all([carregarPedidos(), carregarProdutos(), carregarAgenda(), carregarServicos(), carregarEquipe(), carregarHorarios()]);
+  await Promise.all([
+    carregarPedidos(), carregarProdutos(), carregarAgenda(),
+    carregarServicos(), carregarHorarios(), carregarEquipe()
+  ]);
   pintarKpis();
 }
 
@@ -431,23 +435,30 @@ function pintarProdutos() {
   if (!PRODUTOS.length) { $('lista-produtos').innerHTML = tremVazio('fa-box-open','Nenhum item cadastrado','Cadastre o primeiro item no formulário acima.'); return; }
   $('lista-produtos').innerHTML = PRODUTOS.map(it => {
     const img = tremFoto(it.foto);
-    return '<div class="linha-prod">' +
+    const ativo = it.ativo === undefined || !!it.ativo;
+    return '<div class="linha-prod ' + (ativo ? '' : 'pausado') + '">' +
       '<div class="thumb" style="width:52px;height:52px;overflow:hidden">' +
         (img ? '<img src="' + img + '" alt="" style="width:100%;height:100%;object-fit:cover">' : '<i class="fa-solid fa-box-open muted"></i>') +
       '</div>' +
-      '<div class="grow" style="min-width:0"><div class="bold small ellipsis">' + esc(it.nome) + (it.ativo === 0 ? ' <span class="tag bad">Pausado</span>' : '') + '</div>' +
-      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + '</div></div>' +
+      '<div class="grow" style="min-width:0"><div class="bold small ellipsis">' + esc(it.nome) + '</div>' +
+      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (ativo ? '' : ' · pausado') + '</div></div>' +
       '<div style="text-align:right"><b>' + brl(tremReais(it.preco_centavos)) + '</b>' +
-      '<div><button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="alternarProduto(' + it.id + ',' + (it.ativo === 0 ? 'true' : 'false') + ')">' + (it.ativo === 0 ? 'Reativar' : 'Pausar') + '</button></div></div></div>';
+      '<div><button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' +
+      (ativo ? 'Pausar' : 'Ativar') + '</button></div></div></div>';
   }).join('');
 }
 
 async function alternarProduto(id, ativo) {
-  if (modoVitrine) return toast('No modo vitrine não grava.');
+  if (modoVitrine) {
+    const it = PRODUTOS.find(x => x.id === id);
+    if (it) it.ativo = ativo ? 1 : 0;
+    pintarProdutos();
+    return toast(ativo ? 'Item ativado (vitrine).' : 'Item pausado (vitrine).');
+  }
   try {
-    await tremIr('/api/comerciante/produtos/ativo', { method:'POST', body:{ produto_id:id, ativo:ativo } });
+    await tremIr('/api/comerciante/produtos/ativo', { method:'POST', body:{ produto_id: id, ativo: ativo } });
     await carregarProdutos();
-    toast(ativo ? 'Item reativado.' : 'Item pausado. Some do catálogo.');
+    toast(ativo ? 'Item voltou para a vitrine.' : 'Item pausado. Ele some da loja para o cliente.');
   } catch (e) { toast(e.message); }
 }
 
@@ -462,7 +473,7 @@ async function escolherFoto(ev) {
     const blob = await mod.comprimirFoto(f);
     fotoPronta = { blob: blob, url: URL.createObjectURL(blob) };
     caixa.innerHTML = '<img src="' + fotoPronta.url + '" alt="Prévia">';
-    $('foto-info').textContent = 'Foto pronta: ' + Math.round(blob.size / 1024) + ' KB (quadrada 400px, fundo branco).';
+    $('foto-info').textContent = 'Foto pronta: ' + Math.round(blob.size / 1024) + ' KB (quadrada 600px, fundo branco).';
   } catch (e) {
     fotoPronta = null;
     caixa.classList.remove('has-photo');
@@ -491,7 +502,7 @@ async function salvarProduto() {
   }
 
   if (modoVitrine) {
-    PRODUTOS.unshift({ id: Date.now(), nome: nome, preco_centavos: preco, unidade: unidade, foto: foto });
+    PRODUTOS.unshift({ id: Date.now(), nome: nome, preco_centavos: preco, unidade: unidade, foto: foto, ativo: 1 });
   } else {
     try {
       await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, foto: foto } });
@@ -514,7 +525,7 @@ async function carregarAgenda() {
   if (modoVitrine) { pintarAgenda(); return; }
   try {
     const d = await tremIr('/api/comerciante/agendamentos');
-    AGENDA = d.agendamentos || d.agenda || [];
+    AGENDA = d.agendamentos || [];
   } catch (e) {
     AGENDA = [];
     if (!tremSemRota(e)) toast(e.message);
@@ -530,46 +541,25 @@ function pintarAgenda() {
       agenda ? 'Os horários escolhidos pelos clientes aparecem aqui.' : 'Esta loja trabalha com catálogo, não com agenda.');
     return;
   }
-  caixa.innerHTML = AGENDA.map(a =>
-    '<div class="card row between">' +
-      '<div><div class="bold" style="color:var(--brand-text)">' + esc(a.dia) + ' · ' + esc(a.horario) + '</div>' +
+  caixa.innerHTML = AGENDA.map(a => {
+    const dataBR = (a.dia && a.dia.indexOf('-') > 0) ? a.dia.split('-').reverse().join('/') : esc(a.dia || '');
+    const cancelado = a.status === 'Cancelado';
+    return '<div class="card row between">' +
+      '<div><div class="bold" style="color:var(--brand-text)">' + dataBR + ' · ' + esc(a.horario) + '</div>' +
       '<b>' + esc(a.cliente_nome || 'Cliente') + '</b>' +
-      '<div class="small muted">' + esc(a.servico_nome || '') + '</div></div>' +
+      '<div class="small muted">' + esc(a.servico_nome || '') + ' · ' + esc(a.status || '') + '</div></div>' +
       '<div style="text-align:right"><b>' + brl(tremReais(a.preco_centavos)) + '</b>' +
-      '<div class="row" style="gap:6px;margin-top:6px;justify-content:flex-end"><span class="tag ' + (a.status === 'Cancelado' ? 'bad' : (a.status === 'Atendido' ? 'ok' : 'brand')) + '">' + esc(a.status || 'Confirmado') + '</span>' +
-      ((a.status || 'Confirmado') === 'Confirmado' ?
-        '<button class="btn btn-soft btn-sm" onclick="statusAgenda(' + a.id + ',\'Atendido\')">Atendido</button>' +
-        '<button class="btn btn-ghost btn-sm" onclick="statusAgenda(' + a.id + ',\'Cancelado\')">Cancelar</button>' : '') +
-      '</div></div>' +
-    '</div>').join('');
+      (cancelado ? '' : '<div><button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="mudarAgendamento(' + a.id + ', \'Atendido\')">Atendido</button></div>') +
+      '</div></div>';
+  }).join('');
 }
 
-async function statusAgenda(id, status) {
-  if (modoVitrine) return;
-  try {
-    await tremIr('/api/comerciante/agendamentos/status', { method:'POST', body:{ agendamento_id:id, status:status } });
-    await carregarAgenda();
-    toast('Agendamento: ' + status);
-  } catch (e) { toast(e.message); }
-}
-
-/* ---------- horários da loja de agenda ---------- */
-async function carregarHorarios() {
-  if (modoVitrine || !LOJA || LOJA.tipo !== 'agenda') return;
-  try {
-    const d = await tremIr('/api/comerciante/horarios');
-    $('h-lista').value = (d.horarios || []).map(h => h.horario).join(', ');
-  } catch (e) { if (!tremSemRota(e)) toast(e.message); }
-}
-async function salvarHorarios() {
-  const lista = $('h-lista').value.split(/[,;\s]+/).map(h => h.trim()).filter(Boolean)
-    .map(h => /^\d:\d{2}$/.test(h) ? '0' + h : h);
-  if (!lista.length) return toast('Informe ao menos um horário. Ex: 09:00, 10:00');
-  if (lista.some(h => !/^\d{2}:\d{2}$/.test(h))) return toast('Use o formato 09:00, 10:00, 14:30');
+async function mudarAgendamento(id, status) {
   if (modoVitrine) return toast('No modo vitrine não grava.');
   try {
-    await tremIr('/api/comerciante/horarios', { method:'POST', body:{ horarios: lista } });
-    toast('Horários salvos.');
+    await tremIr('/api/comerciante/agendamentos/status', { method:'POST', body:{ agendamento_id: id, status: status } });
+    await carregarAgenda();
+    toast('Agendamento marcado como ' + status.toLowerCase() + '.');
   } catch (e) { toast(e.message); }
 }
 
@@ -612,6 +602,27 @@ async function salvarServico() {
   ['s-nome','s-preco','s-duracao'].forEach(i => $(i).value = '');
   pintarServicos();
   toast('Serviço salvo.');
+}
+
+async function carregarHorarios() {
+  if (modoVitrine || !LOJA || LOJA.tipo !== 'agenda') return;
+  try {
+    const d = await tremIr('/api/comerciante/horarios');
+    $('h-lista').value = (d.horarios || []).map(h => h.horario).join(', ');
+  } catch (e) {
+    if (!tremSemRota(e)) toast(e.message);
+  }
+}
+
+async function salvarHorarios() {
+  const lista = $('h-lista').value.split(',').map(s => s.trim()).filter(Boolean);
+  if (!lista.length) return toast('Informe ao menos um horário.');
+  if (lista.some(h => !/^\d{2}:\d{2}$/.test(h))) return toast('Use o formato 09:00, separado por vírgula.');
+  if (modoVitrine) return toast('No modo vitrine não grava.');
+  try {
+    await tremIr('/api/comerciante/horarios', { method:'POST', body:{ horarios: lista } });
+    toast('Horários salvos.');
+  } catch (e) { toast(e.message); }
 }
 
 /* ---------- equipe ---------- */
