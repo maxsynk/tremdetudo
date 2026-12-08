@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR" data-tema="light" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -9,15 +9,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<link rel="icon" type="image/png" href="logo-trem.png">
+<link rel="apple-touch-icon" href="logo-trem.png">
 <script src="api.js"></script>
 <script src="trem-core.js"></script>
 </head>
 <body>
 
-<!-- ============ INICIO: index.html (MORADOR) ============ -->
+<!-- ============ index.html (MORADOR) v3 ============ -->
 <div class="app">
 
-  <!-- Cabecalho -->
   <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
     <div class="row" style="gap:4px">
@@ -26,7 +27,6 @@
     </div>
   </header>
 
-  <!-- Endereco / bairro -->
   <div class="addr">
     <i class="fa-solid fa-location-dot pin"></i>
     <div class="grow"><div class="xs muted">Entregar em</div><div class="bold" id="bairro-label">Boa Vista</div></div>
@@ -34,7 +34,6 @@
     <select id="bairro" onchange="trocarBairro()" aria-label="Escolher bairro"></select>
   </div>
 
-  <!-- Busca -->
   <div class="searchbar">
     <div class="search">
       <i class="fa-solid fa-magnifying-glass ico"></i>
@@ -43,28 +42,25 @@
     </div>
   </div>
 
-  <!-- Categorias -->
   <div class="cats" id="cats"></div>
 
-  <!-- Destaque do dia (um card por vez) -->
+  <!-- Destaque do dia: um card por vez, passando em ordem entre quem tem destaque -->
   <section id="hl-sec" class="hidden">
     <div class="sec">
       <div class="row between">
         <h2 class="h2" id="hl-titulo">Destaque do dia</h2>
-        <button class="btn btn-soft btn-xs" onclick="outroDestaque()" aria-label="Mostrar outro destaque"><i class="fa-solid fa-shuffle"></i> Outro</button>
+        <button class="btn btn-soft btn-xs" onclick="outroDestaque()" aria-label="Mostrar o proximo destaque"><i class="fa-solid fa-forward-step"></i> Outro</button>
       </div>
     </div>
     <div class="hl-dia-wrap" id="hl"></div>
+    <div class="hl-dots" id="hl-dots"></div>
   </section>
 
-  <!-- Lista -->
   <div class="sec">
     <div class="row between"><h2 class="h2">Comercio e servicos</h2><span class="small muted" id="count"></span></div>
   </div>
   <div class="chips" id="chips"></div>
   <div class="list" id="list"></div>
-
-  <div class="devlinks" id="devlinks"></div>
 
   <nav class="tabbar">
     <button class="tab on" onclick="goHome()"><i class="fa-solid fa-house"></i>Inicio</button>
@@ -121,82 +117,58 @@
   </div>
 </div>
 
-<!-- Confirmacao (substitui o confirm() do navegador) -->
-<div class="overlay top hidden" id="confirm-ov">
-  <div class="sheet mini">
-    <div class="sheet-head"><b class="h2" id="confirm-titulo">Confirmar</b><button class="iconbtn" onclick="fecharConfirm(false)" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="sheet-body stack">
-      <p class="small muted" id="confirm-texto"></p>
-      <button class="btn btn-primary btn-block" id="confirm-ok">Confirmar</button>
-      <button class="btn btn-ghost btn-block" onclick="fecharConfirm(false)">Voltar</button>
-    </div>
-  </div>
-</div>
-
 <script>
-/* ============ INICIO: JAVASCRIPT DO MORADOR ============ */
+/* =====================================================================
+   Trem de Tudo - Morador (index.html) v3
+   Destaque do dia passando em ordem, logo da loja na lista, codigo de
+   entrega por pedido e itens novos entrando no mesmo pedido.
+   ===================================================================== */
 
-/* ---------- categorias e icones ---------- */
-var CATS = ['Todos','Mercado','Padaria','Lanchonete','Restaurante','Doces','Bebidas','Hortifruti','Açougue','Farmacia','Pet Shop','Construcao','Beleza','Academia','Servicos','Papelaria'];
+var CATS = ['Todos','Mercado','Padaria','Lanchonete','Restaurante','Doces','Bebidas','Hortifruti','Acougue','Farmacia','Pet Shop','Construcao','Beleza','Academia','Servicos','Papelaria'];
 
 var ICONES = {
-  'Todos':'fa-border-all',
-  'Mercado':'fa-basket-shopping',
-  'Padaria':'fa-bread-slice',
-  'Lanchonete':'fa-burger',
-  'Restaurante':'fa-utensils',
-  'Doces':'fa-cake-candles',
-  'Bebidas':'fa-bottle-water',
-  'Hortifruti':'fa-carrot',
-  'Açougue':'fa-drumstick-bite',
-  'Farmacia':'fa-prescription-bottle-medical',
-  'Pet Shop':'fa-paw',
-  'Construcao':'fa-trowel-bricks',
-  'Beleza':'fa-spa',
-  'Academia':'fa-dumbbell',
-  'Servicos':'fa-screwdriver-wrench',
+  'Todos':'fa-border-all','Mercado':'fa-basket-shopping','Padaria':'fa-bread-slice','Lanchonete':'fa-burger',
+  'Restaurante':'fa-utensils','Doces':'fa-cake-candles','Bebidas':'fa-bottle-water','Hortifruti':'fa-carrot',
+  'Acougue':'fa-drumstick-bite','Farmacia':'fa-prescription-bottle-medical','Pet Shop':'fa-paw',
+  'Construcao':'fa-trowel-bricks','Beleza':'fa-spa','Academia':'fa-dumbbell','Servicos':'fa-screwdriver-wrench',
   'Papelaria':'fa-pen-ruler'
 };
-var icone = function (c) { return ((typeof CAT_ICON !== 'undefined' && CAT_ICON[c]) || ICONES[c] || 'fa-store'); };
 
-/* ---------- ponte com o trem-core v3 (com fallback para o core antigo) ---------- */
-function tMidia(f) {
-  if (typeof midiaSrc === 'function') return midiaSrc(f);
-  if (!f) return '';
-  return /^(https?:|data:|blob:)/i.test(f) ? f : ((typeof API_URL !== 'undefined' ? API_URL : '') + f);
+function icone(c) { return ((typeof CAT_ICON !== 'undefined' && CAT_ICON[c]) || ICONES[c] || 'fa-store'); }
+function midia(f) { if (!f) return ''; return (/^(https?:|data:|blob:)/i.test(f) ? f : ((typeof API_URL !== 'undefined' ? API_URL : '') + f)); }
+
+/* Marca da loja: logo quando existe, icone da categoria quando nao existe. */
+function marcaDaLoja(s, classe) {
+  var c = classe || 'marca lg';
+  if (s && s.logo) return '<span class="marca ' + c + '"><img src="' + midia(s.logo) + '" alt=""></span>';
+  return '<span class="' + c + '"><i class="fa-solid ' + icone(s && s.category) + '"></i></span>';
 }
-var fotoSrc = tMidia;
-
-function tCodigo(p) {
-  if (typeof codigoEntrega === 'function') return codigoEntrega(p);
-  var bruto = String((p && (p.id != null ? p.id : p.pedido_id)) || '0').replace(/\D/g, '');
-  return String(((Number(bruto || 0) + 7919) * 48271) % 9000 + 1000);
-}
-
-// Logo da loja com o nome: se a loja tem logo, mostra a imagem; senao o icone da categoria.
-function marcaHTML(s, classe) {
-  var url = tMidia(s && (s.logo || s.foto));
-  var c = classe || 'tile lg';
-  if (url) return '<div class="' + c + ' marca"><img src="' + esc(url) + '" alt="Logo de ' + esc((s && s.name) || 'loja') + '" loading="lazy"></div>';
-  return '<div class="' + c + '"><i class="fa-solid ' + icone(s && s.category) + '"></i></div>';
-}
-
-// Enter no campo aciona a acao principal da tela (entrar, cadastrar, enviar).
-function enterEm(ids, acao) {
-  if (typeof aoEnter === 'function') { aoEnter(ids, acao); return; }
-  var lista = Array.isArray(ids) ? ids : [ids];
-  lista.forEach(function (id) {
-    var el = $(id);
-    if (!el) return;
-    el.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.keyCode === 13) { ev.preventDefault(); acao(); }
-    });
-  });
-}
-
-var vazio = function (id, texto, sub) {
+function vazio(texto, sub) {
   return '<div class="empty"><i class="fa-solid fa-train"></i><div class="bold" style="color:var(--ink)">' + esc(texto) + '</div>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div>';
-};
+}
+function codigoDoPedido(p) {
+  if (!p) return '';
+  var c = p.codigo_entrega || p.codigo || p.codigoEntrega;
+  return c ? String(c) : '';
+}
+function ligarEnter(id, fn) {
+  var el = $(id);
+  if (!el) return;
+  el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } });
+}
+function lojaApi(l) {
+  return {
+    id: l.id, name: l.nome, category: l.categoria || 'Servicos',
+    type: (l.tipo === 'agenda' ? 'agenda' : 'produtos'),
+    open: !!l.aberta, plan: l.plano || 'basico',
+    fee: (l.taxa_entrega_centavos || 0) / 100,
+    min: (l.pedido_minimo_centavos || 0) / 100,
+    logo: l.logo || null, bairro: l.bairro || '',
+    rating: l.nota || 4.8, reviews: l.avaliacoes || 0,
+    dist: l.distancia || '-', time: l.tempo || '30 min', paid: true,
+    sections: [], services: [], slots: []
+  };
+}
 
 /* ---------- estado ---------- */
 var cat = 'Todos';
@@ -204,19 +176,14 @@ var flt = { open:false, agenda:false, top:false };
 var cart = [], delivery = 'entrega', pay = 'Pix na entrega';
 var active = null, svc = null, slot = null, day = 'Hoje';
 var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
-var destaqueIdx = 0, destaqueTravado = false, confirmResolve = null;
+var MEUS_PEDIDOS = [];
+
+var DESTAQUES = [], destaqueIdx = 0, destaqueTimer = null, destaquePausa = 0;
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = brandHTML({ tagline:true });
-  $('devlinks').innerHTML = (typeof devLinks === 'function') ? devLinks('index.html') : '';
+  if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ tagline:true });
   renderCats(); renderChips();
-
-  var okBtn = $('confirm-ok');
-  if (okBtn) okBtn.addEventListener('click', function () { fecharConfirm(true); });
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && !$('confirm-ov').classList.contains('hidden')) fecharConfirm(false);
-  });
 
   window.addEventListener('scroll', function () {
     $('topbar').classList.toggle('scrolled', window.scrollY > 8);
@@ -233,7 +200,6 @@ document.addEventListener('DOMContentLoaded', async function () {
       $('bairro-label').textContent = BAIRROS_API[0].nome;
       await atualizarConta();
       await carregarLojas();
-      checarPedidos();
     } catch (e) {
       toast('Nao consegui falar com o servidor. Modo de teste.');
       MODO_API = false;
@@ -242,6 +208,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   } else {
     cairParaPrototipo();
   }
+  iniciarDestaque();
   updateCart();
 });
 
@@ -250,8 +217,6 @@ function cairParaPrototipo() {
   $('bairro-label').textContent = BAIRROS[0] || 'Boa Vista';
   LOJAS = DB.stores;
   render(); updateCart();
-  var ativos = DB.orders.filter(function (o) { return o.mine && o.status !== 'Concluído'; }).length;
-  $('orders-dot').classList.toggle('hidden', !ativos);
 }
 
 async function trocarBairro() {
@@ -268,11 +233,7 @@ async function carregarLojas() {
   var bairroId = Number($('bairro').value);
   try {
     var d = await api.lojas(bairroId);
-    LOJAS = (d.lojas || []).map(function (raw) {
-      var l = normalizarLoja(raw);
-      l.logo = raw.logo || null;   // logo vem do Worker
-      return l;
-    });
+    LOJAS = (d.lojas || []).map(lojaApi);
     render(); updateCart();
   } catch (e) {
     toast(e.message || 'Erro ao carregar lojas');
@@ -284,30 +245,15 @@ window.onDbChange = function () { if (!MODO_API) { LOJAS = DB.stores; render(); 
 /* ---------- conta ---------- */
 async function atualizarConta() {
   USUARIO = null;
-  if (!MODO_API) return;
-  // Sessao so vale se for de morador: token de gestor ou de loja e descartado aqui.
-  if (typeof tremSessao === 'function') { USUARIO = await tremSessao('cliente'); return; }
-  if (api.temToken()) {
+  if (MODO_API && api.temToken()) {
     try {
-      var u = (await api.eu()).usuario;
-      USUARIO = (u && u.papel && u.papel !== 'cliente') ? null : u;
-      if (!USUARIO) api.sair();
+      var d = await api.eu();
+      var u = (d && d.usuario) || null;
+      var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
+      if (p && p !== 'cliente' && p !== 'morador') { api.sair(); USUARIO = null; }
+      else USUARIO = u;
     } catch (_) { USUARIO = null; }
   }
-}
-
-async function checarPedidos() {
-  if (MODO_API) {
-    if (!USUARIO) return;
-    try {
-      var d = await api.pedidos.listar();
-      var ativos = (d.pedidos || []).filter(function (o) { return o.status !== 'Concluído'; }).length;
-      $('orders-dot').classList.toggle('hidden', !ativos);
-    } catch (_) {}
-    return;
-  }
-  var p = DB.orders.filter(function (o) { return o.mine && o.status !== 'Concluído'; }).length;
-  $('orders-dot').classList.toggle('hidden', !p);
 }
 
 function abrirConta() {
@@ -326,27 +272,25 @@ function abrirConta() {
   $('conta-ov').classList.remove('hidden');
 }
 function closeConta() { $('conta-ov').classList.add('hidden'); }
-function sairConta() {
-  api.sair(); USUARIO = null; closeConta(); checarPedidos(); toast('Voce saiu da conta.');
-}
+function sairConta() { api.sair(); USUARIO = null; closeConta(); toast('Voce saiu da conta.'); }
 
 function openAuth(modo) { authModo = modo || 'login'; renderAuth(); $('auth-ov').classList.remove('hidden'); }
 function closeAuth() { $('auth-ov').classList.add('hidden'); }
-function trocarAuth() { authModo = authModo === 'login' ? 'cadastro' : 'login'; renderAuth(); }
+function trocarAuth() { authModo = (authModo === 'login' ? 'cadastro' : 'login'); renderAuth(); }
 
 function renderAuth() {
   var entrar = authModo === 'login';
   $('auth-title').textContent = entrar ? 'Entrar' : 'Criar conta';
   $('auth-body').innerHTML =
-    (entrar ? '' : '<div><label class="label" for="a-nome">Seu nome</label><input id="a-nome" class="field" placeholder="Como quer ser chamado" autocomplete="name"></div>') +
-    '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" autocomplete="username" placeholder="DDD + numero"></div>' +
-    '<div><label class="label" for="a-senha">Senha</label><input id="a-senha" class="field" type="password" autocomplete="' + (entrar ? 'current-password' : 'new-password') + '" placeholder="Minimo 6 caracteres"></div>' +
-    '<button class="btn btn-primary btn-block" id="btn-auth" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
+    (entrar ? '' : '<div><label class="label" for="a-nome">Seu nome</label><input id="a-nome" class="field" placeholder="Como quer ser chamado" enterkeyhint="next"></div>') +
+    '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" enterkeyhint="next"></div>' +
+    '<div><label class="label" for="a-senha">Senha</label><input id="a-senha" class="field" type="password" placeholder="Minimo 6 caracteres" enterkeyhint="go"></div>' +
+    '<button class="btn btn-primary btn-block" id="a-ok" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
     '<button class="btn btn-ghost btn-block" onclick="trocarAuth()">' + (entrar ? 'Nao tenho conta, quero criar' : 'Ja tenho conta, quero entrar') + '</button>' +
     '<p class="small muted center">O WhatsApp serve para voce entrar. Nada e enviado sem a sua permissao.</p>';
-  // Enter no formulario entra ou cria a conta.
-  enterEm(['a-nome','a-wa','a-senha'], enviarAuth);
-  var wa = $('a-wa'); if (wa) setTimeout(function () { wa.focus(); }, 80);
+  ligarEnter('a-wa', enviarAuth);
+  ligarEnter('a-senha', enviarAuth);
+  var wa = $('a-wa'); if (wa) wa.focus();
 }
 
 async function enviarAuth() {
@@ -354,12 +298,9 @@ async function enviarAuth() {
   var senha = $('a-senha').value;
   if (!wa || !senha) { toast('Informe WhatsApp e senha.'); return; }
   if (senha.length < 6) { toast('A senha precisa de 6 caracteres ou mais.'); return; }
-  var btn = $('btn-auth');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Aguarde...'; }
   try {
     if (authModo === 'login') {
-      var u = await api.login('cliente', wa, senha);
-      if (u && u.papel && u.papel !== 'cliente') { api.sair(); throw new Error('Esta conta nao e de morador. Use o app certo.'); }
+      await api.login('cliente', wa, senha);
     } else {
       var nome = (($('a-nome') || {}).value || '').trim();
       if (!nome) { toast('Informe seu nome.'); return; }
@@ -370,28 +311,10 @@ async function enviarAuth() {
     await atualizarConta();
     closeAuth();
     toast('Bem-vindo ao Trem de Tudo!');
-    checarPedidos();
     if (cart.length) openCart();
   } catch (e) {
     toast(e.message || 'Nao consegui entrar.');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = authModo === 'login' ? 'Entrar' : 'Criar conta e entrar'; }
   }
-}
-
-/* ---------- confirmacao interna ---------- */
-function perguntar(titulo, texto, okTexto) {
-  return new Promise(function (res) {
-    confirmResolve = res;
-    $('confirm-titulo').textContent = titulo;
-    $('confirm-texto').textContent = texto;
-    $('confirm-ok').textContent = okTexto || 'Confirmar';
-    $('confirm-ov').classList.remove('hidden');
-  });
-}
-function fecharConfirm(v) {
-  $('confirm-ov').classList.add('hidden');
-  if (confirmResolve) { var r = confirmResolve; confirmResolve = null; r(!!v); }
 }
 
 /* ---------- categorias e filtros ---------- */
@@ -403,7 +326,7 @@ function renderCats() {
 }
 function setCat(c) { cat = c; renderCats(); render(); }
 function renderChips() {
-  var defs = [['open', 'Aberto agora'], ['agenda', 'Agendamento'], ['top', 'Melhor avaliadas']];
+  var defs = [['open','Aberto agora'], ['agenda','Agendamento'], ['top','Melhor avaliadas']];
   $('chips').innerHTML = defs.map(function (par) {
     return '<button class="chip ' + (flt[par[0]] ? 'on' : '') + '" onclick="toggleFlt(\'' + par[0] + '\')">' + par[1] + '</button>';
   }).join('');
@@ -419,7 +342,8 @@ function filtered() {
   if (flt.agenda) l = l.filter(function (s) { return s.type === 'agenda'; });
   if (flt.top) l = l.filter(function (s) { return (s.rating || 0) >= 4.8; });
   if (q) l = l.filter(function (s) {
-    return (s.name || '').toLowerCase().indexOf(q) >= 0 || (s.category || '').toLowerCase().indexOf(q) >= 0
+    return (s.name || '').toLowerCase().indexOf(q) >= 0
+      || (s.category || '').toLowerCase().indexOf(q) >= 0
       || allItems(s).some(function (i) { return (i.name || '').toLowerCase().indexOf(q) >= 0; })
       || (s.services || []).some(function (v) { return (v.name || '').toLowerCase().indexOf(q) >= 0; });
   });
@@ -433,7 +357,7 @@ function storeRow(s) {
   var sub = s.type === 'agenda' ? (s.time || 'Agenda')
     : ((s.time || '') + (s.fee ? ' - Entrega ' + brl(s.fee) : ' - Entrega gratis'));
   return '<div class="store ' + (s.open ? '' : 'closed') + '" onclick="openStore(' + s.id + ')">' +
-      marcaHTML(s, 'tile lg') +
+      marcaDaLoja(s, 'marca lg') +
       '<div class="grow">' +
         '<h3 class="ellipsis">' + esc(s.name) + '</h3>' +
         '<div class="meta"><span class="star"><i class="fa-solid fa-star"></i></span> <b style="color:var(--ink)">' + rate(s.rating || 0) + '</b> - ' + esc(s.category || '') + (s.dist ? ' - ' + esc(s.dist) : '') + '</div>' +
@@ -448,36 +372,41 @@ function storeRow(s) {
     '</div>';
 }
 
-/* ---------- destaque do dia: um card por vez ---------- */
-function indiceDoDia(n) {
-  if (n <= 1) return 0;
-  var d = new Date();
-  var chave = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  var x = (chave * 1103515245 + 12345) % 2147483647;
-  return x % n;
+function render() {
+  $('clear').classList.toggle('hidden', !$('q').value);
+  var list = filtered();
+  $('count').textContent = list.length + (list.length === 1 ? ' local' : ' locais');
+  $('list').innerHTML = list.length
+    ? list.map(storeRow).join('')
+    : vazio('Nenhum comercio encontrado aqui, uai!', 'Tire os filtros ou escolha outro bairro.');
+  renderDestaque();
+}
+
+/* ---------- destaque do dia: um card por vez, passando em ordem ---------- */
+function montarDestaques() {
+  DESTAQUES = LOJAS.filter(function (s) { return isHighlight(s); });
+  DESTAQUES.sort(function (a, b) {
+    return (b.open - a.open) || ((b.rating || 0) - (a.rating || 0)) || (a.id - b.id);
+  });
+  if (destaqueIdx >= DESTAQUES.length) destaqueIdx = 0;
 }
 
 function renderDestaque() {
-  var sec = $('hl-sec'), caixa = $('hl');
+  var sec = $('hl-sec'), caixa = $('hl'), dots = $('hl-dots');
   if (!sec || !caixa) return;
   if (($('q').value || '').trim()) { sec.classList.add('hidden'); return; }
 
-  var lista = LOJAS.filter(function (s) { return isHighlight(s); });
-  if (!lista.length) { sec.classList.add('hidden'); return; }
-  lista.sort(function (a, b) { return (b.open - a.open) || ((b.rating || 0) - (a.rating || 0)); });
+  montarDestaques();
+  if (!DESTAQUES.length) { sec.classList.add('hidden'); return; }
 
-  // Sorteio do dia: muda de loja a cada dia, mas fica estavel enquanto o dia dura.
-  if (!destaqueTravado) destaqueIdx = indiceDoDia(lista.length);
-  if (destaqueIdx >= lista.length) destaqueIdx = 0;
-
-  var s = lista[destaqueIdx];
+  var s = DESTAQUES[destaqueIdx];
   var bairro = ($('bairro-label') || {}).textContent || '';
   $('hl-titulo').textContent = 'Destaque do dia' + (bairro ? ' em ' + bairro : '');
 
   caixa.innerHTML =
     '<div class="hl-dia" role="button" tabindex="0" onclick="openStore(' + s.id + ')" onkeydown="if(event.key===\'Enter\'){openStore(' + s.id + ')}">' +
       '<span class="hl-selo"><i class="fa-solid fa-star"></i> Destaque do dia</span>' +
-      '<div class="row">' + marcaHTML(s, 'tile lg') +
+      '<div class="row">' + marcaDaLoja(s, 'marca lg') +
         '<div class="grow" style="min-width:0">' +
           '<div class="bold ellipsis" style="font-size:17px">' + esc(s.name) + '</div>' +
           '<div class="small" style="color:rgba(255,255,255,.92)">' + esc(s.category || '') + (s.bairro ? ' - ' + esc(s.bairro) : '') + '</div>' +
@@ -490,25 +419,40 @@ function renderDestaque() {
       '</div>' +
       '<span class="btn btn-block" style="margin-top:14px">' + (s.open ? 'Ver a loja' : 'Loja fechada agora') + '</span>' +
     '</div>';
+
+  dots.innerHTML = DESTAQUES.length > 1 ? DESTAQUES.map(function (_, i) {
+    return '<button class="hl-dot ' + (i === destaqueIdx ? 'on' : '') + '" onclick="irDestaque(' + i + ')" aria-label="Destaque ' + (i + 1) + ' de ' + DESTAQUES.length + '"></button>';
+  }).join('') : '';
+
   sec.classList.remove('hidden');
 }
 
+function irDestaque(i) { destaqueIdx = i; pausarDestaque(12); renderDestaque(); }
 function outroDestaque() {
-  destaqueTravado = true;
-  destaqueIdx++;
+  if (DESTAQUES.length < 2) { toast('Este e o unico destaque agora.'); return; }
+  destaqueIdx = (destaqueIdx + 1) % DESTAQUES.length;
+  pausarDestaque(15);
   renderDestaque();
 }
+function pausarDestaque(seg) { destaquePausa = Date.now() + (seg * 1000); }
 
-function render() {
-  $('clear').classList.toggle('hidden', !$('q').value);
-  var list = filtered();
-  $('count').textContent = list.length + (list.length === 1 ? ' local' : ' locais');
-
-  renderDestaque();
-
-  $('list').innerHTML = list.length
-    ? list.map(storeRow).join('')
-    : vazio('lista-vazia', 'Nenhum comercio encontrado aqui, uai!', 'Tire os filtros ou escolha outro bairro.');
+function iniciarDestaque() {
+  clearInterval(destaqueTimer);
+  var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var caixa = $('hl');
+  if (caixa) {
+    caixa.addEventListener('mouseenter', function () { destaquePausa = Date.now() + 600000; });
+    caixa.addEventListener('mouseleave', function () { destaquePausa = 0; });
+    caixa.addEventListener('touchstart', function () { pausarDestaque(20); }, { passive:true });
+  }
+  if (reduz) return;
+  destaqueTimer = setInterval(function () {
+    if (document.hidden) return;
+    if (Date.now() < destaquePausa) return;
+    if (DESTAQUES.length < 2) return;
+    destaqueIdx = (destaqueIdx + 1) % DESTAQUES.length;
+    renderDestaque();
+  }, 6000);
 }
 
 function goHome() { closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
@@ -521,8 +465,7 @@ async function openStore(id) {
   if (MODO_API) {
     try {
       var d = await api.loja(id);
-      var det = normalizarLoja(Object.assign({}, d.loja, { bairro: d.loja.bairro }));
-      det.logo = d.loja.logo || s.logo || null;
+      var det = lojaApi(Object.assign({}, d.loja, { bairro: d.loja.bairro }));
       if (det.type === 'produtos') det.sections = normalizarProdutos(id, d.produtos || []);
       if (det.type === 'agenda') det.services = (d.servicos || []).map(function (v) {
         return { id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min' };
@@ -544,8 +487,7 @@ async function openStore(id) {
     : [['Nota', '* ' + rate(s.rating || 0)], ['Distancia', s.dist || '-'], ['Tipo', 'Agenda']];
 
   var h = '<div style="padding:20px 16px 16px">' +
-      '<div class="row" style="align-items:flex-start">' +
-        marcaHTML(s, 'tile lg') +
+      '<div class="row" style="align-items:flex-start">' + marcaDaLoja(s, 'marca lg') +
         '<div class="grow">' +
           '<h1 class="h1">' + esc(s.name) + '</h1>' +
           '<div class="meta">' + esc(s.category || '') + ' - ' + esc(s.bairro || '') + '</div>' +
@@ -567,7 +509,7 @@ async function openStore(id) {
                 '<div class="grow"><h4>' + esc(it.name) + '</h4><p class="small muted clamp">' + esc(it.desc || '') + '</p>' +
                   '<div class="price">' + brl(it.price) + ' <span class="xs muted" style="font-weight:500">/ ' + esc(it.unit) + '</span></div></div>' +
                 '<div class="prod-img">' +
-                  (it.foto ? '<img src="' + fotoSrc(it.foto) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px">'
+                  (it.foto ? '<img src="' + midia(it.foto) + '" alt="">'
                     : (it.emoji ? '<span>' + it.emoji + '</span>' : '<i class="fa-solid fa-box-open muted"></i>')) +
                   '<button class="add" ' + (s.open ? '' : 'disabled') + ' aria-label="Adicionar" onclick="addToCart(' + s.id + ', ' + it.id + ')"><i class="fa-solid fa-plus"></i></button>' +
                 '</div>' +
@@ -575,7 +517,7 @@ async function openStore(id) {
             }).join('') +
           '</div>';
         }).join('')
-        : '<div style="padding-top:16px">' + vazio('sem-itens', 'A loja ainda nao cadastrou itens.', 'Volte mais tarde.') + '</div>') +
+        : '<div style="padding-top:16px">' + vazio('A loja ainda nao cadastrou itens.', 'Volte mais tarde.') + '</div>') +
       '</div>';
   } else {
     svc = (s.services || [])[0] || null;
@@ -641,25 +583,26 @@ async function confirmBooking() {
 }
 
 /* ---------- sacola ---------- */
-async function addToCart(storeId, itemId) {
+function pedidoAbertoDa(lojaId) {
+  return MEUS_PEDIDOS.find(function (p) {
+    return Number(p.loja_id || p.storeId) === Number(lojaId) && p.status !== 'Concluído' && p.status !== 'Cancelado';
+  }) || null;
+}
+
+function addToCart(storeId, itemId) {
   var s = LOJAS.find(function (x) { return x.id === storeId; });
   if (!s) return;
   var it = allItems(s).find(function (i) { return i.id === itemId; });
   if (!it) return;
-
   if (cart.length && cart[0].storeId !== storeId) {
-    var troca = await perguntar(
-      'Comecar um pedido novo?',
-      'Sua sacola tem itens de ' + cart[0].storeName + '. Para pedir em ' + s.name + ', ela precisa ser esvaziada.',
-      'Esvaziar e continuar');
-    if (!troca) return;
+    if (!confirm('Sua sacola tem itens de ' + cart[0].storeName + '. Esvaziar e comecar um pedido em ' + s.name + '?')) return;
     cart = [];
   }
-
   var ex = cart.find(function (c) { return c.item.id === itemId; });
   if (ex) ex.qty++; else cart.push({ storeId:storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, item:it, qty:1 });
   updateCart();
-  toast(it.name + ' na sacola');
+  var aberto = pedidoAbertoDa(storeId);
+  toast(aberto ? (it.name + ' entra no seu pedido em aberto, com o mesmo codigo de entrega') : (it.name + ' na sacola'));
 }
 var cartSubtotal = function () { return cart.reduce(function (a, c) { return a + c.item.price * c.qty; }, 0); };
 
@@ -678,12 +621,14 @@ function closeCart() { $('cart-ov').classList.add('hidden'); }
 function renderCart() {
   if (!cart.length) { closeCart(); return; }
   var fee = delivery === 'entrega' ? cart[0].fee : 0, sub = cartSubtotal();
+  var aberto = MODO_API ? pedidoAbertoDa(cart[0].storeId) : null;
   $('cart-body').innerHTML =
     '<div class="bold"><i class="fa-solid fa-store muted"></i> ' + esc(cart[0].storeName) + '</div>' +
+    (aberto ? '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b>Voce tem pedido em aberto nesta loja.</b> Estes itens entram no mesmo pedido e valem o mesmo codigo de entrega' + (codigoDoPedido(aberto) ? ' (' + esc(codigoDoPedido(aberto)) + ')' : '') + '.</div></div>' : '') +
     '<div>' + cart.map(function (c, i) {
       return '<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">' +
         '<div class="row" style="min-width:0">' +
-          '<div class="thumb">' + (c.item.foto ? '<img src="' + fotoSrc(c.item.foto) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">' : (c.item.emoji || '<i class="fa-solid fa-box-open muted"></i>')) + '</div>' +
+          '<div class="thumb">' + (c.item.foto ? '<img src="' + midia(c.item.foto) + '" alt="">' : (c.item.emoji || '<i class="fa-solid fa-box-open muted"></i>')) + '</div>' +
           '<div style="min-width:0"><div class="bold small ellipsis">' + esc(c.item.name) + '</div><div class="small muted">' + brl(c.item.price * c.qty) + '</div></div>' +
         '</div>' +
         '<div class="qty"><button onclick="changeQty(' + i + ',-1)" aria-label="Diminuir">' + (c.qty === 1 ? '<i class="fa-solid fa-trash xs" style="color:var(--bad)"></i>' : '-') + '</button><b>' + c.qty + '</b><button class="plus" onclick="changeQty(' + i + ',1)" aria-label="Aumentar">+</button></div>' +
@@ -694,7 +639,7 @@ function renderCart() {
         '<button class="choice ' + (delivery === 'entrega' ? 'on' : '') + '" onclick="setDelivery(\'entrega\')">Entrega</button>' +
         '<button class="choice ' + (delivery === 'retirada' ? 'on' : '') + '" onclick="setDelivery(\'retirada\')">Retirar na loja</button>' +
       '</div>' +
-      (delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="" placeholder="Rua, numero e complemento no bairro" enterkeyhint="done">' : '') + '</div>' +
+      (delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="" placeholder="Rua, numero e complemento" enterkeyhint="done">' : '') + '</div>' +
     '<div><div class="label">Pagamento direto com a loja</div>' +
       '<div class="choices">' +
         '<button class="choice ' + (pay === 'Pix na entrega' ? 'on' : '') + '" onclick="setPay(\'Pix na entrega\')">Pix</button>' +
@@ -704,9 +649,10 @@ function renderCart() {
       '<div class="row between muted"><span>Subtotal</span><span>' + brl(sub) + '</span></div>' +
       '<div class="row between muted"><span>Entrega</span><span>' + (fee === 0 ? 'Gratis' : brl(fee)) + '</span></div>' +
       '<div class="row between total"><span>Total</span><span>' + brl(sub + fee) + '</span></div></div>' +
-    '<button class="btn btn-primary btn-block" onclick="sendOrder()">Enviar pedido para a loja</button>';
-  // Enter no endereco envia o pedido.
-  enterEm(['addr'], sendOrder);
+    '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : 'Enviar pedido para a loja') + '</button>' +
+    '<p class="small muted center">Voce recebe um codigo de 4 digitos. Informe esse codigo na entrega.</p>';
+  var a = $('addr');
+  if (a) ligarEnter('addr', sendOrder);
 }
 function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); updateCart(); renderCart(); }
 function setDelivery(m) { delivery = m; renderCart(); }
@@ -723,19 +669,27 @@ async function sendOrder() {
 
   if (MODO_API) {
     if (!USUARIO) { closeCart(); openAuth('login'); toast('Entre para enviar o pedido.'); return; }
+    var itens = cart.map(function (c) { return { produto_id: c.item.id, qty: c.qty }; });
+    var aberto = pedidoAbertoDa(cart[0].storeId);
     try {
-      var r = await api.pedidos.criar({
-        loja_id: cart[0].storeId,
-        entrega: delivery,
-        endereco: endereco,
-        pagamento: pay,
-        itens: cart.map(function (c) { return { produto_id: c.item.id, qty: c.qty }; })
-      });
-      toast('Pedido enviado para a loja!');
+      var feito = null;
+      if (aberto) {
+        try {
+          feito = await api.pedidos.adicionar({ pedido_id: aberto.id, itens: itens, endereco: endereco, pagamento: pay, entrega: delivery });
+        } catch (e2) {
+          if (e2.status !== 404) throw e2;
+          feito = null;
+        }
+      }
+      if (!feito) {
+        feito = await api.pedidos.criar({
+          loja_id: cart[0].storeId, entrega: delivery, endereco: endereco, pagamento: pay, itens: itens
+        });
+      }
+      var cod = feito && (feito.codigo_entrega || feito.codigo);
+      toast(cod ? ('Pedido enviado. Seu codigo de entrega: ' + cod) : 'Pedido enviado para a loja!');
       cart = []; updateCart(); closeCart(); closeStore();
-      $('orders-dot').classList.remove('hidden');
       setTimeout(openOrders, 500);
-      if (r && r.codigo_entrega) toast('Seu codigo de entrega: ' + r.codigo_entrega);
     } catch (e) {
       toast(e.message || 'Nao consegui enviar o pedido.');
     }
@@ -746,39 +700,41 @@ async function sendOrder() {
     id:'#' + Math.floor(1100 + Math.random() * 8900),
     storeId: cart[0].storeId, storeName: cart[0].storeName, customer:'Voce', mine:true,
     address: endereco, itemsText: cart.map(function (c) { return c.qty + 'x ' + c.item.name; }).join(', '),
-    total: sub + fee, payment: pay, status:'Novo Pedido'
+    total: sub + fee, payment: pay, status:'Novo Pedido',
+    codigo:'0000'
   });
   saveDB();
   cart = []; updateCart(); closeCart(); closeStore();
   toast('Pedido enviado para a loja!');
-  $('orders-dot').classList.remove('hidden');
   setTimeout(openOrders, 600);
-}
-
-/* ---------- codigo de entrega (lado do cliente) ---------- */
-function caixaCodigo(o) {
-  var cod = tCodigo(o);
-  return '<div class="codigo" role="button" tabindex="0" onclick="copiarCodigo(\'' + cod + '\')" onkeydown="if(event.key===\'Enter\'){copiarCodigo(\'' + cod + '\')}">' +
-      '<div><div class="xs muted">Codigo de entrega</div><div class="codigo-num">' + cod + '</div></div>' +
-      '<span class="xs muted"><i class="fa-solid fa-copy"></i> toque para copiar</span>' +
-    '</div>' +
-    '<p class="xs muted" style="margin-top:6px">Informe este codigo ao entregador na hora de receber o pedido.</p>';
-}
-
-function copiarCodigo(cod) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(cod);
-      toast('Codigo ' + cod + ' copiado.');
-      return;
-    }
-  } catch (_) {}
-  toast('Codigo de entrega: ' + cod);
 }
 
 /* ---------- meus pedidos ---------- */
 function openOrders() { $('orders-dot').classList.add('hidden'); renderOrders(); $('orders-ov').classList.remove('hidden'); }
 function closeOrders() { $('orders-ov').classList.add('hidden'); }
+
+function cartaoPedido(o) {
+  var idx = ORDER_FLOW.indexOf(o.status);
+  var fim = o.status === 'Concluído';
+  var codigo = codigoDoPedido(o);
+  var itens = (o.itens || []).map(function (i) {
+    return '<div class="row between small"><span>' + (i.qty || 1) + 'x ' + esc(i.nome || '') + '</span>' +
+      '<span class="muted">' + brl(((i.preco_centavos || 0) / 100) * (i.qty || 1)) + '</span></div>';
+  }).join('');
+  return '<div class="card ' + (fim ? 'fim' : '') + '">' +
+    '<div class="row between"><b>' + esc(o.loja_nome || 'Loja') + ' <span class="muted small" style="font-weight:500">#' + o.id + '</span></b>' +
+      '<span class="tag ' + (fim ? 'ok' : 'brand') + '">' + esc(o.status) + '</span></div>' +
+    (itens ? '<div style="margin-top:8px">' + itens + '</div>' : '<p class="small muted" style="margin-top:6px">' + esc(o.itens_texto || '') + '</p>') +
+    '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' +
+      esc(o.entrega === 'retirada' ? 'Retirada na loja' : (o.endereco || '')) + '</p>' +
+    '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+    '<div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>' +
+    (codigo ? '<div class="codigo-box"><div><div class="xs">Codigo de entrega</div><b class="small">Informe este numero na entrega</b></div><span class="codigo">' + esc(codigo) + '</span></div>' : '') +
+    '<div class="row between sep"><span class="muted small">' + esc(o.pagamento || '') + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
+    (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div>'
+         : '<button class="btn btn-soft btn-block btn-sm" style="margin-top:10px" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>') +
+  '</div>';
+}
 
 async function renderOrders() {
   var box = $('orders-body');
@@ -791,24 +747,13 @@ async function renderOrders() {
     }
     try {
       var pd = await api.pedidos.listar();
+      MEUS_PEDIDOS = pd.pedidos || [];
       var ag = await api.agendamentos.listar();
-      var lista = pd.pedidos || [];
       var marcados = ag.agendamentos || [];
       var dataBR = function (iso) { return (iso && iso.indexOf('-') > 0) ? iso.split('-').reverse().join('/') : esc(iso || ''); };
       box.innerHTML =
         '<div class="h2">Compras</div>' +
-        (lista.length ? lista.map(function (o) {
-          var idx = ORDER_FLOW.indexOf(o.status);
-          var ativo = o.status !== 'Concluído';
-          return '<div class="card">' +
-            '<div class="row between"><b>' + esc(o.loja_nome) + ' <span class="muted small" style="font-weight:500">#' + o.id + '</span></b><span class="tag ' + (ativo ? 'brand' : 'ok') + '">' + esc(o.status) + '</span></div>' +
-            '<p class="small muted" style="margin-top:6px">' + esc(o.entrega === 'retirada' ? 'Retirada na loja' : 'Entrega') + ' - ' + esc(o.criado_em || '') + '</p>' +
-            '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
-            '<div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>' +
-            (ativo ? caixaCodigo(o) : '') +
-            '<div class="row between small sep"><span class="muted">' + esc(o.pagamento) + '</span><b>' + brl(o.total_centavos / 100) + '</b></div>' +
-          '</div>';
-        }).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
+        (MEUS_PEDIDOS.length ? MEUS_PEDIDOS.map(cartaoPedido).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
         '<div class="h2" style="margin-top:8px">Horarios marcados</div>' +
         (marcados.length ? marcados.map(function (a) {
           return '<div class="card row between"><div><b>' + esc(a.loja_nome) + '</b><div class="small muted">' + esc(a.servico_nome || '') + '</div><div class="small bold">' + dataBR(a.dia) + ' as ' + esc(a.horario) + '</div></div><span class="tag ok">' + esc(a.status) + '</span></div>';
@@ -823,24 +768,12 @@ async function renderOrders() {
   var mineB = DB.bookings.filter(function (b) { return b.mine; });
   box.innerHTML =
     '<div class="h2">Compras</div>' +
-    (mineO.length ? mineO.map(function (o) {
-      var idx = ORDER_FLOW.indexOf(o.status);
-      var ativo = o.status !== 'Concluído';
-      return '<div class="card">' +
-        '<div class="row between"><b>' + esc(o.storeName) + ' <span class="muted small" style="font-weight:500">' + o.id + '</span></b><span class="tag ' + (ativo ? 'brand' : 'ok') + '">' + esc(o.status) + '</span></div>' +
-        '<p class="small muted" style="margin-top:6px">' + esc(o.itemsText) + '</p>' +
-        '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
-        '<div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>' +
-        (ativo ? caixaCodigo(o) : '') +
-        '<div class="row between small sep"><span class="muted">' + esc(o.payment) + '</span><b>' + brl(o.total) + '</b></div>' +
-      '</div>';
-    }).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
+    (mineO.length ? mineO.map(cartaoPedido).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
     '<div class="h2" style="margin-top:8px">Horarios marcados</div>' +
     (mineB.length ? mineB.map(function (b) {
       return '<div class="card row between"><div><b>' + esc(b.storeName) + '</b><div class="small muted">' + esc(b.service) + '</div><div class="small bold">' + esc(b.day) + ' as ' + esc(b.slot) + '</div></div><span class="tag ok">Confirmado</span></div>';
     }).join('') : '<p class="small muted">Nenhum horario marcado.</p>');
 }
-/* ============ FIM: JAVASCRIPT DO MORADOR ============ */
 </script>
 </body>
 </html>

@@ -1,43 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR" data-tema="light" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#4A148C">
 <title>Painel do Gestor | Trem de Tudo</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
-<style>
-.app.largo{max-width:980px}
-.tile{width:48px;height:48px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:20px;flex:none;overflow:hidden}
-.tile.ok{background:var(--ok-soft);color:var(--ok)}
-.tile.bad{background:var(--bad-soft);color:var(--bad)}
-.tile.brand{background:var(--brand);color:var(--on-brand)}
-.tile img{width:100%;height:100%;object-fit:cover}
-.loja-logo{width:44px;height:44px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:17px;flex:none;overflow:hidden;border:1px solid var(--line)}
-.loja-logo img{width:100%;height:100%;object-fit:cover}
-.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--ink-2)}
-.notice i{color:var(--brand-text);margin-top:2px}
-.avatar{width:46px;height:46px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
-.grid2{display:grid;gap:12px;grid-template-columns:1fr}
-@media (min-width:820px){ .grid2{grid-template-columns:1fr 1fr} }
-.kpis.quatro{grid-template-columns:repeat(2,1fr)}
-@media (min-width:640px){ .kpis.quatro{grid-template-columns:repeat(4,1fr)} }
-.filtros{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
-.filtros::-webkit-scrollbar{display:none}
-.tabela{width:100%;border-collapse:collapse;font-size:14px}
-.tabela th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
-.tabela td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
-.tabela tr:last-child td{border-bottom:0}
-.btn-xs{height:32px;padding:0 10px;font-size:12px;border-radius:8px}
-.btn-danger{background:var(--bad-soft);color:var(--bad)}
-.btn-danger:hover{background:var(--bad);color:#fff}
-.so-desktop{display:none}
-@media (min-width:820px){ .so-desktop{display:table-cell} .so-mobile{display:none} }
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .2s ease-out}
-.modal-card{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:var(--bg);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
-</style>
+<link rel="icon" type="image/png" href="logo-trem.png">
 <script src="api.js"></script>
 <script src="trem-core.js"></script>
 </head>
@@ -52,40 +23,42 @@
 
   <div class="pad stack">
 
-    <!-- ============ ENTRAR ============ -->
+    <!-- ENTRAR -->
     <div id="bloco-entrar" class="stack">
       <div class="card stack">
         <h2 class="h2">Entrar como gestor</h2>
-        <p class="small muted">Este painel é o seu. Só o gestor cadastra lojas e aprova entregadores.</p>
-        <input id="l-wa" class="field" inputmode="numeric" autocomplete="username" placeholder="WhatsApp (só números)">
-        <input id="l-senha" class="field" type="password" autocomplete="current-password" placeholder="Senha">
-        <button class="btn btn-primary btn-block" id="btn-entrar" onclick="entrar()">Entrar</button>
+        <p class="small muted">Este painel e o seu. So o gestor cadastra lojas, aprova entregadores e cuida do bairro.</p>
+        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
+        <input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go">
+        <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
         <button class="btn btn-ghost btn-block" onclick="abrirPrimeiro()">Sou o primeiro gestor</button>
       </div>
 
       <div class="card stack hidden" id="card-primeiro">
         <h2 class="h2">Criar o primeiro gestor</h2>
-        <p class="small muted">Precisa da chave de instalação (o segredo <code>SETUP_KEY</code> do Worker). Depois de criado, este cartão some para sempre.</p>
-        <input id="p-chave" class="field" type="password" placeholder="Chave de instalação (SETUP_KEY)">
-        <input id="p-nome" class="field" placeholder="Seu nome">
-        <input id="p-wa" class="field" inputmode="numeric" placeholder="Seu WhatsApp">
-        <input id="p-senha" class="field" type="password" placeholder="Sua senha (mín. 6)">
+        <p class="small muted">Precisa da chave de instalacao (o segredo <code>SETUP_KEY</code> do Worker). Depois de criado, este cartao some para sempre.</p>
+        <input id="p-chave" class="field" type="password" placeholder="Chave de instalacao (SETUP_KEY)" enterkeyhint="next">
+        <input id="p-nome" class="field" placeholder="Seu nome" enterkeyhint="next">
+        <input id="p-wa" class="field" inputmode="numeric" placeholder="Seu WhatsApp" enterkeyhint="next">
+        <input id="p-senha" class="field" type="password" placeholder="Sua senha (min. 6)" enterkeyhint="go">
         <button class="btn btn-primary btn-block" onclick="criarPrimeiro()">Criar meu acesso</button>
-        <button class="btn btn-ghost btn-block" onclick="$('card-primeiro').classList.add('hidden')">Cancelar</button>
+        <button class="btn btn-ghost btn-block" onclick="document.getElementById('card-primeiro').classList.add('hidden')">Cancelar</button>
       </div>
 
       <div class="notice hidden" id="aviso-vitrine">
         <i class="fa-solid fa-circle-info"></i>
-        <div><b>Modo vitrine.</b> Sem o endereço do Worker no <code>api.js</code>, o painel mostra dados de exemplo e não grava nada.</div>
+        <div><b>Modo vitrine.</b> Sem o endereco do Worker no <code>api.js</code>, o painel mostra dados de exemplo e nao grava nada.</div>
       </div>
     </div>
 
-    <!-- ============ PAINEL ============ -->
+    <!-- PAINEL -->
     <div id="painel" class="stack hidden">
+
+      <div class="notice erro hidden" id="aviso-erro"><i class="fa-solid fa-triangle-exclamation"></i><div id="aviso-erro-texto"></div></div>
 
       <div class="row between">
         <div class="row" style="min-width:0">
-          <div class="avatar" id="av-gestor">G</div>
+          <span class="avatar" id="av-gestor">G</span>
           <div style="min-width:0">
             <div class="xs muted">Gestor do bairro</div>
             <div class="bold ellipsis" id="nome-gestor">Carregando...</div>
@@ -96,40 +69,15 @@
 
       <div class="kpis quatro" id="kpis"></div>
 
-      <div class="grid2">
-        <!-- CRIAR LOJA -->
-        <div class="card stack">
-          <h2 class="h2">Nova loja</h2>
-          <input id="c-loja" class="field" placeholder="Nome da loja">
-          <select id="c-cat" class="field"></select>
-          <div class="row">
-            <select id="c-tipo" class="field">
-              <option value="pedido">Catálogo de itens</option>
-              <option value="agenda">Agenda de serviços</option>
-            </select>
-            <select id="c-bairro" class="field"></select>
-          </div>
-          <div class="notice"><i class="fa-solid fa-user"></i><div>Dados de quem vai administrar a loja</div></div>
-          <input id="c-dono" class="field" placeholder="Nome do responsável">
-          <div class="row">
-            <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp do responsável">
-            <input id="c-senha" class="field" type="password" placeholder="Senha (mín. 6)">
-          </div>
-          <button class="btn btn-primary btn-block" onclick="criarLoja()">Criar loja e acesso</button>
-        </div>
-
-        <!-- BAIRRO -->
-        <div class="card stack">
-          <h2 class="h2">Bairro</h2>
-          <p class="small muted">O projeto começa por um bairro. Aqui dá para cadastrar outros depois.</p>
-          <div id="lista-bairros"></div>
-          <input id="b-nome" class="field" placeholder="Nome do novo bairro">
-          <button class="btn btn-ghost btn-block" onclick="criarBairro()">Adicionar bairro</button>
-        </div>
+      <div class="seg wrap" id="tabs">
+        <button data-tab="lojas" onclick="trocarTab('lojas')">Lojas</button>
+        <button data-tab="entregadores" onclick="trocarTab('entregadores')">Entregadores</button>
+        <button data-tab="bairro" onclick="trocarTab('bairro')">Bairro</button>
+        <button data-tab="nova" onclick="trocarTab('nova')">Nova loja</button>
       </div>
 
       <!-- LOJAS -->
-      <section class="stack">
+      <section id="tab-lojas" class="stack">
         <div class="row between">
           <h2 class="h2">Lojas cadastradas</h2>
           <div class="row">
@@ -137,16 +85,38 @@
             <button class="btn btn-soft btn-sm" onclick="carregarLojas()"><i class="fa-solid fa-rotate"></i></button>
           </div>
         </div>
-        <p class="small muted">Aqui você altera nome, categoria, tipo, bairro e destaque, inativa uma loja fora do ar ou exclui da vitrine.</p>
-        <input id="f-busca" class="field" placeholder="Buscar por loja, categoria ou bairro" oninput="pintarLojas()">
+        <input id="f-busca" class="field" placeholder="Buscar por loja, categoria ou bairro" oninput="pintarLojas()" enterkeyhint="search">
         <div class="filtros" id="filtros"></div>
         <div class="card" style="padding:0">
-          <div style="overflow-x:auto"><table class="tabela" id="tab-lojas"></table></div>
+          <div style="overflow-x:auto"><table class="tabela" id="tab-lojas-tabela"></table></div>
         </div>
       </section>
 
       <!-- ENTREGADORES -->
-      <section class="stack">
+      <section id="tab-entregadores" class="stack hidden">
+        <div class="card stack">
+          <h2 class="h2">Cadastrar entregador</h2>
+          <p class="small muted">Cadastre o entregador aqui e entregue a senha a ele. O acesso ja nasce aprovado se voce marcar abaixo.</p>
+          <input id="d-nome" class="field" placeholder="Nome completo" enterkeyhint="next">
+          <div class="row">
+            <input id="d-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
+            <input id="d-senha" class="field" type="password" placeholder="Senha (min. 6)" enterkeyhint="next">
+          </div>
+          <div class="row">
+            <select id="d-bairro" class="field"></select>
+            <select id="d-loja" class="field"></select>
+          </div>
+          <div class="choices">
+            <button class="choice on" id="ch-moto" onclick="setVeiculo('moto', this)">Moto</button>
+            <button class="choice" id="ch-bike" onclick="setVeiculo('bicicleta', this)">Bicicleta</button>
+          </div>
+          <div class="choices">
+            <button class="choice on" id="ch-aprovado" onclick="setAprovado(true, this)">Aprovado agora</button>
+            <button class="choice" id="ch-pendente" onclick="setAprovado(false, this)">Deixar pendente</button>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador</button>
+        </div>
+
         <div class="row between">
           <h2 class="h2">Entregadores</h2>
           <div class="row">
@@ -154,39 +124,99 @@
             <button class="btn btn-soft btn-sm" onclick="carregarEntregadores()"><i class="fa-solid fa-rotate"></i></button>
           </div>
         </div>
-        <p class="small muted">Entregador que se cadastrou sozinho entra como pendente e só trabalha depois da sua aprovação.</p>
+        <input id="f-ent" class="field" placeholder="Buscar por nome ou WhatsApp" oninput="pintarEntregadores()" enterkeyhint="search">
+        <div class="filtros" id="filtros-ent"></div>
         <div class="stack" id="lista-entregadores"></div>
+      </section>
+
+      <!-- BAIRRO -->
+      <section id="tab-bairro" class="stack hidden">
+        <div class="card stack">
+          <h2 class="h2">Bairros</h2>
+          <p class="small muted">O projeto comeca por um bairro. Aqui da para cadastrar outros depois.</p>
+          <div id="lista-bairros"></div>
+          <input id="b-nome" class="field" placeholder="Nome do novo bairro" enterkeyhint="done">
+          <button class="btn btn-ghost btn-block" onclick="criarBairro()">Adicionar bairro</button>
+        </div>
+      </section>
+
+      <!-- NOVA LOJA -->
+      <section id="tab-nova" class="stack hidden">
+        <div class="grid2">
+          <div class="card stack">
+            <h2 class="h2">Nova loja</h2>
+            <input id="c-loja" class="field" placeholder="Nome da loja" enterkeyhint="next">
+            <select id="c-cat" class="field"></select>
+            <div class="row">
+              <select id="c-tipo" class="field">
+                <option value="pedido">Catalogo de itens</option>
+                <option value="agenda">Agenda de servicos</option>
+              </select>
+              <select id="c-bairro" class="field"></select>
+            </div>
+            <select id="c-plano" class="field">
+              <option value="basico">Plano basico</option>
+              <option value="destaque">Plano destaque</option>
+            </select>
+            <div class="notice"><i class="fa-solid fa-user"></i><div>Dados de quem vai administrar a loja</div></div>
+            <input id="c-dono" class="field" placeholder="Nome do responsavel" enterkeyhint="next">
+            <div class="row">
+              <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp do responsavel" enterkeyhint="next">
+              <input id="c-senha" class="field" type="password" placeholder="Senha (min. 6)" enterkeyhint="done">
+            </div>
+            <button class="btn btn-primary btn-block" onclick="criarLoja()">Criar loja e acesso</button>
+          </div>
+
+          <div class="card stack">
+            <h2 class="h2">Logo da loja</h2>
+            <p class="small muted">Opcional na criacao. A logo aparece na lista do app e no destaque do dia. A loja tambem pode enviar a dela depois.</p>
+            <div class="row" style="align-items:flex-start">
+              <input type="file" id="c-logo-input" accept="image/*" class="hidden" onchange="escolherLogoNova(event)">
+              <button class="logo-box" id="c-logo-box" onclick="document.getElementById('c-logo-input').click()">
+                <i class="fa-solid fa-image"></i><span>Enviar logo</span>
+              </button>
+              <div class="grow">
+                <p class="small muted" id="c-logo-info">Nenhuma logo escolhida.</p>
+                <button class="btn btn-ghost btn-sm" onclick="limparLogoNova()">Remover</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   </div>
 </div>
 
-<!-- Modal do gestor (editar loja, senha, excluir) -->
-<div class="modal hidden" id="modal" onclick="if(event.target===this) fecharModal()">
-  <div class="modal-card stack">
-    <h2 class="h2" id="modal-titulo">Editar</h2>
-    <div id="modal-conteudo"></div>
-    <div class="row" id="modal-acoes"></div>
+<!-- Modal de edicao -->
+<div class="overlay central hidden" id="edit-ov">
+  <div class="modal-caixa">
+    <div class="sheet-head"><b class="h2" id="edit-titulo">Editar</b><button class="iconbtn" onclick="fecharEdicao()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack" id="edit-corpo"></div>
   </div>
 </div>
 
 <script>
 /* =====================================================================
-   Trem de Tudo · Painel do Gestor — v3
-   Sessão validada por papel (corrige o painel que não entrava),
-   Enter aciona os botões, lojas com logo na lista e com
-   editar / inativar / excluir / trocar senha do responsável.
+   Trem de Tudo - Painel do Gestor v3
+   Sessao validada por papel (corrige o painel que nao entrava), lojas com
+   logo e acoes de editar/ativar/excluir, e cadastro completo de
+   entregador. Sem atalhos de teste no rodape.
    ===================================================================== */
 
 var CATS = ['Mercado','Mercearia','Padaria','Lanchonete','Restaurante','Pizzaria','Doces e bolos',
-  'Sorvete e açaí','Hortifruti','Açougue','Farmácia','Pet shop','Material de construção',
-  'Papelaria','Salão','Barbearia','Academia','Serviços'];
+  'Sorvete e acai','Hortifruti','Acougue','Farmacia','Pet shop','Material de construcao',
+  'Papelaria','Salao','Barbearia','Academia','Servicos'];
 
-var tremVazio = function (icone, titulo, texto) {
+function tremVazio(icone, titulo, texto) {
   return '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
-};
-var tremSemRota = function (e) { return !!e && (e.status === 404 || /n[ãa]o encontrada|not found/i.test(e.message || '')); };
-
+}
+function midia(p) { return !p ? '' : (/^(https?:|blob:|data:)/.test(p) ? p : (API_URL + p)); }
+function semRota(e) { return !!e && (e.status === 404 || /nao encontrada|n\u00e3o encontrada|not found/i.test(e.message || '')); }
+function ligarEnter(id, fn) {
+  var el = $(id);
+  if (!el) return;
+  el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } });
+}
 function tremTk() { try { return localStorage.getItem('trem-token') || ''; } catch (_) { return ''; } }
 async function tremIr(caminho, opcoes) {
   opcoes = opcoes || {};
@@ -205,73 +235,86 @@ async function tremIr(caminho, opcoes) {
 }
 
 /* ---------- estado ---------- */
-var LOJAS = [], BAIRROS_API = [], ENTREGADORES = [], filtro = 'todas', modoVitrine = false, edicao = null;
+var LOJAS = [], BAIRROS = [], ENTREGADORES = [];
+var filtro = 'todas', filtroEnt = 'todos', modoVitrine = false;
+var veiculo = 'moto', aprovadoNovo = true, logoNova = null, USUARIO = null;
 
 var VITRINE = {
   lojas: [
-    { id:1, nome:'Mercearia do Zé', categoria:'Mercearia', tipo:'pedido', aberta:1, ativa:1, plano:'destaque', logo:null,
-      bairro:'Boa Vista', dono_nome:'José Carlos', dono_whatsapp:'34999990001' },
-    { id:2, nome:'Lanchonete Trem Bão', categoria:'Lanchonete', tipo:'pedido', aberta:1, ativa:1, plano:'destaque', logo:null,
-      bairro:'Boa Vista', dono_nome:'Rita Souza', dono_whatsapp:'34999990002' },
+    { id:1, nome:'Mercearia do Ze', categoria:'Mercearia', tipo:'pedido', aberta:1, ativa:1, plano:'destaque', logo:null,
+      bairro:'Boa Vista', bairro_id:1, dono_nome:'Jose Carlos', dono_whatsapp:'34999990001' },
+    { id:2, nome:'Lanchonete Trem Bao', categoria:'Lanchonete', tipo:'pedido', aberta:1, ativa:1, plano:'destaque', logo:null,
+      bairro:'Boa Vista', bairro_id:1, dono_nome:'Rita Souza', dono_whatsapp:'34999990002' },
     { id:3, nome:'Barbearia Boa Vista', categoria:'Barbearia', tipo:'agenda', aberta:0, ativa:1, plano:'basico', logo:null,
-      bairro:'Boa Vista', dono_nome:'Marcos Lima', dono_whatsapp:'34999990003' }
+      bairro:'Boa Vista', bairro_id:1, dono_nome:'Marcos Lima', dono_whatsapp:'34999990003' }
   ],
   bairros: [{ id:1, nome:'Boa Vista' }],
   entregadores: [
-    { id:7, nome:'Pedro Alves', whatsapp:'34999990011', veiculo:'moto', origem:'proprio', aprovado:0 },
-    { id:8, nome:'Ana Paula', whatsapp:'34999990012', veiculo:'bicicleta', origem:'proprio', aprovado:1 }
+    { id:7, nome:'Pedro Alves', whatsapp:'34999990011', veiculo:'moto', origem:'proprio', aprovado:0, bairro:'Boa Vista' },
+    { id:8, nome:'Ana Paula', whatsapp:'34999990012', veiculo:'bicicleta', origem:'loja', aprovado:1, bairro:'Boa Vista' }
   ]
 };
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
   if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Painel do Gestor' });
-  $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
-  pintarFiltros();
-  aoEnter(['l-wa','l-senha'], entrar);
-  aoEnter(['p-chave','p-nome','p-wa','p-senha'], criarPrimeiro);
-  aoEnter(['c-loja','c-dono','c-wa','c-senha'], criarLoja);
-  aoEnter('b-nome', criarBairro);
+  $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('');
+  pintarFiltros(); pintarFiltrosEnt(); trocarTab('lojas');
+  ligarEnter('l-wa', entrar);
+  ligarEnter('l-senha', entrar);
   window.addEventListener('scroll', function () { $('topbar').classList.toggle('scrolled', window.scrollY > 8); }, { passive:true });
 
   if (!window.api || !api.on()) { ligarVitrine(); return; }
-  const u = await tremSessao('gestor');
-  if (!u) { $('bloco-entrar').classList.remove('hidden'); return; }
+  if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
+
+  /* Nao basta ter token: tem que ser token de gestor. Era aqui que o painel
+     abria vazio e parecia que nao entrava. */
+  if (!(await conferirPapel())) {
+    api.sair();
+    $('bloco-entrar').classList.remove('hidden');
+    return;
+  }
   await carregarTudo();
 });
 
+async function conferirPapel() {
+  try {
+    var d = await tremIr('/api/eu');
+    USUARIO = d.usuario || null;
+    var p = String((USUARIO && (USUARIO.papel || USUARIO.tipo)) || '').toLowerCase();
+    if (p && p !== 'gestor') return false;
+    return true;
+  } catch (_) { return false; }
+}
+
 function ligarVitrine() {
   modoVitrine = true;
-  LOJAS = VITRINE.lojas.slice(); BAIRROS_API = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
+  LOJAS = VITRINE.lojas.slice(); BAIRROS = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
   $('aviso-vitrine').classList.remove('hidden');
   $('bloco-entrar').classList.add('hidden');
-  $('nome-gestor').textContent = 'Você (vitrine)';
+  $('nome-gestor').textContent = 'Voce';
   $('painel').classList.remove('hidden');
-  $('c-bairro').innerHTML = BAIRROS_API.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
-  pintarBairros(); pintarKpis(); pintarLojas(); pintarEntregadores();
+  pintarBairros(); pintarKpis(); pintarLojas(); pintarEntregadores(); preencherSelects();
+}
+
+function mostrarErro(msg) {
+  var cx = $('aviso-erro');
+  if (!cx) return;
+  if (!msg) { cx.classList.add('hidden'); return; }
+  $('aviso-erro-texto').innerHTML = msg;
+  cx.classList.remove('hidden');
 }
 
 async function entrar() {
   var wa = $('l-wa').value.trim(), senha = $('l-senha').value;
   if (!wa || !senha) return toast('Informe WhatsApp e senha.');
-  var btn = $('btn-entrar');
-  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Entrando...';
   try {
-    // Login como gestor e descarte de sessão de outro papel: era isso que
-    // deixava o painel "entrando" sem abrir.
     var u = await api.login('gestor', wa, senha);
-    if (u && u.papel && u.papel !== 'gestor') {
-      api.sair();
-      return toast('Esta conta não é de gestor.');
-    }
+    var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
+    if (p && p !== 'gestor') { api.sair(); return toast('Este acesso nao e de gestor.'); }
     $('bloco-entrar').classList.add('hidden');
     await carregarTudo();
-    toast('Bem-vindo, ' + (u && u.nome ? u.nome : 'gestor') + '!');
-  } catch (e) {
-    toast(e.message || 'Não consegui entrar.');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Entrar';
-  }
+  } catch (e) { toast(e.message || 'Nao consegui entrar.'); }
 }
 
 function abrirPrimeiro() { $('card-primeiro').classList.remove('hidden'); }
@@ -279,9 +322,8 @@ function abrirPrimeiro() { $('card-primeiro').classList.remove('hidden'); }
 async function criarPrimeiro() {
   var chave = $('p-chave').value.trim();
   var dados = { nome: $('p-nome').value.trim(), whatsapp: $('p-wa').value.trim(), senha: $('p-senha').value };
-  if (!chave) return toast('Informe a chave de instalação.');
+  if (!chave) return toast('Informe a chave de instalacao.');
   if (!dados.nome || !dados.whatsapp || !dados.senha) return toast('Preencha nome, WhatsApp e senha.');
-  if (dados.senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
   try {
     await tremIr('/api/gestor/primeiro', { method:'POST', body: dados, headers:{ 'X-Setup-Key': chave } });
     toast('Gestor criado. Agora entre com o seu WhatsApp e senha.');
@@ -292,40 +334,53 @@ async function criarPrimeiro() {
 
 function sair() { api.sair(); location.reload(); }
 
+function trocarTab(t) {
+  ['lojas','entregadores','bairro','nova'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+}
+
 async function carregarTudo() {
+  mostrarErro('');
   try {
     var d = await tremIr('/api/eu');
-    $('nome-gestor').textContent = d.usuario.nome || 'Gestor';
-    $('av-gestor').textContent = String(d.usuario.nome || 'G').charAt(0).toUpperCase();
-  } catch (e) {
-    toast(e.message || 'Sua sessão expirou. Entre de novo.');
-    $('bloco-entrar').classList.remove('hidden');
-    return;
-  }
-  $('painel').classList.remove('hidden');
+    USUARIO = d.usuario;
+    $('nome-gestor').textContent = USUARIO.nome || 'Gestor';
+    $('av-gestor').textContent = String(USUARIO.nome || 'G').charAt(0).toUpperCase();
+  } catch (_) {}
   await Promise.all([carregarLojas(), carregarBairros(), carregarEntregadores()]);
+  $('painel').classList.remove('hidden');
   pintarKpis();
 }
 
+function preencherSelects() {
+  var ob = BAIRROS.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
+  if ($('c-bairro')) $('c-bairro').innerHTML = ob || '<option value="">(sem bairro)</option>';
+  if ($('d-bairro')) $('d-bairro').innerHTML = ob || '<option value="">(sem bairro)</option>';
+  if ($('d-loja')) {
+    $('d-loja').innerHTML = '<option value="">Autonomo (sem loja)</option>' +
+      LOJAS.map(function (l) { return '<option value="' + l.id + '">' + esc(l.nome) + '</option>'; }).join('');
+  }
+}
+
 async function carregarBairros() {
+  if (modoVitrine) { pintarBairros(); return; }
   try {
     var d = await tremIr('/api/bairros');
-    BAIRROS_API = d.bairros || [];
-    $('c-bairro').innerHTML = BAIRROS_API.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
-    pintarBairros();
+    BAIRROS = d.bairros || [];
+    preencherSelects(); pintarBairros();
   } catch (e) { toast(e.message); }
 }
 
 function pintarBairros() {
-  $('lista-bairros').innerHTML = BAIRROS_API.length
-    ? BAIRROS_API.map(function (b) { return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="small">' + esc(b.nome) + '</b><span class="xs muted">#' + b.id + '</span></div>'; }).join('')
+  $('lista-bairros').innerHTML = BAIRROS.length
+    ? BAIRROS.map(function (b) { return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="small">' + esc(b.nome) + '</b><span class="xs muted">#' + b.id + '</span></div>'; }).join('')
     : '<p class="small muted">Nenhum bairro cadastrado.</p>';
 }
 
 async function criarBairro() {
   var nome = $('b-nome').value.trim();
   if (!nome) return toast('Informe o nome do bairro.');
-  if (modoVitrine) return toast('No modo vitrine não grava.');
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
   try {
     await tremIr('/api/gestor/bairros', { method:'POST', body:{ nome: nome } });
     $('b-nome').value = '';
@@ -339,31 +394,40 @@ async function carregarLojas() {
   try {
     var d = await tremIr('/api/gestor/lojas');
     LOJAS = d.lojas || [];
-    pintarLojas(); pintarKpis();
-  } catch (e) { toast(e.message); }
+    mostrarErro('');
+    preencherSelects(); pintarLojas(); pintarKpis();
+  } catch (e) {
+    mostrarErro('Nao carreguei as lojas: ' + esc(e.message));
+  }
 }
 
 function pintarFiltros() {
-  var defs = [['todas','Todas'],['abertas','Abertas'],['fechadas','Fechadas'],['ativas','Ativas'],
-    ['inativas','Inativas'],['destaque','Em destaque'],['pedido','Catálogo'],['agenda','Agenda']];
+  var defs = [['todas','Todas'],['abertas','Abertas'],['fechadas','Fechadas'],['destaque','Em destaque'],
+    ['pedido','Catalogo'],['agenda','Agenda'],['semlogo','Sem logo'],['inativas','Inativas']];
   $('filtros').innerHTML = defs.map(function (par) {
-    var k = par[0], t = par[1];
-    return '<button class="chip ' + (filtro === k ? 'on' : '') + '" onclick="setFiltro(\'' + k + '\')">' + t + '</button>';
+    return '<button class="chip ' + (filtro === par[0] ? 'on' : '') + '" onclick="setFiltro(\'' + par[0] + '\')">' + par[1] + '</button>';
   }).join('');
 }
-
 function setFiltro(k) { filtro = k; pintarFiltros(); pintarLojas(); }
+
+function pintarFiltrosEnt() {
+  var defs = [['todos','Todos'],['pendentes','Pendentes'],['aprovados','Aprovados'],['loja','De loja'],['autonomo','Autonomos']];
+  $('filtros-ent').innerHTML = defs.map(function (par) {
+    return '<button class="chip ' + (filtroEnt === par[0] ? 'on' : '') + '" onclick="setFiltroEnt(\'' + par[0] + '\')">' + par[1] + '</button>';
+  }).join('');
+}
+function setFiltroEnt(k) { filtroEnt = k; pintarFiltrosEnt(); pintarEntregadores(); }
 
 function lojasFiltradas() {
   var q = ($('f-busca').value || '').trim().toLowerCase();
   return LOJAS.filter(function (l) {
     if (filtro === 'abertas' && !l.aberta) return false;
     if (filtro === 'fechadas' && l.aberta) return false;
-    if (filtro === 'ativas' && !l.ativa) return false;
-    if (filtro === 'inativas' && l.ativa) return false;
     if (filtro === 'destaque' && l.plano !== 'destaque') return false;
     if (filtro === 'pedido' && l.tipo !== 'pedido') return false;
     if (filtro === 'agenda' && l.tipo !== 'agenda') return false;
+    if (filtro === 'semlogo' && l.logo) return false;
+    if (filtro === 'inativas' && l.ativa) return false;
     if (q) {
       var alvo = [l.nome, l.categoria, l.bairro, l.dono_nome].join(' ').toLowerCase();
       if (alvo.indexOf(q) < 0) return false;
@@ -374,51 +438,244 @@ function lojasFiltradas() {
 
 function pintarLojas() {
   var lista = lojasFiltradas();
-  var tab = $('tab-lojas');
-  if (!lista.length) {
-    tab.innerHTML = '<tr><td>' + tremVazio('fa-store','Nenhuma loja nesse filtro','Tire o filtro ou cadastre uma loja nova.') + '</td></tr>';
-    return;
-  }
+  var tab = $('tab-lojas-tabela');
+  if (!lista.length) { tab.innerHTML = '<tr><td>' + tremVazio('fa-store','Nenhuma loja nesse filtro','Tire o filtro ou cadastre uma loja nova.') + '</td></tr>'; return; }
+
   tab.innerHTML =
-    '<tr><th>Loja</th><th class="so-desktop">Responsável</th><th>Situação</th><th></th></tr>' +
+    '<tr><th>Loja</th><th class="so-desktop">Responsavel</th><th>Situacao</th><th>Acoes</th></tr>' +
     lista.map(function (l) {
-      var zap = somenteDigitos(l.dono_whatsapp);
-      var logo = midiaSrc(l.logo || l.foto);
-      var icone = (typeof iconeDe === 'function') ? iconeDe(l.categoria) : 'fa-store';
+      var zap = String(l.dono_whatsapp || '').replace(/\D/g, '');
+      var marca = l.logo
+        ? '<span class="marca sm"><img src="' + midia(l.logo) + '" alt=""></span>'
+        : '<span class="marca sm"><i class="fa-solid fa-store"></i></span>';
       return '<tr>' +
-        '<td><div class="row" style="min-width:0">' +
-          '<div class="loja-logo">' + (logo ? '<img src="' + logo + '" alt="">' : '<i class="fa-solid ' + icone + '"></i>') + '</div>' +
+        '<td><div class="row" style="min-width:0">' + marca +
           '<div style="min-width:0"><div class="bold small ellipsis">' + esc(l.nome) + '</div>' +
-          '<div class="xs muted">' + esc(l.categoria) + ' - ' + esc(l.bairro || '') + ' - #' + l.id + '</div></div></div></td>' +
+          '<div class="xs muted">' + esc(l.categoria) + ' - ' + esc(l.bairro || '') + ' - #' + l.id + (l.logo ? '' : ' - sem logo') + '</div></div></div></td>' +
         '<td class="so-desktop"><div class="small">' + esc(l.dono_nome || '') + '</div><div class="xs muted">' + esc(l.dono_whatsapp || '') + '</div></td>' +
         '<td><div class="tags">' +
           '<span class="tag ' + (l.aberta ? 'ok' : 'bad') + '">' + (l.aberta ? 'Aberta' : 'Fechada') + '</span>' +
-          (l.plano === 'destaque' ? '<span class="tag brand">Destaque</span>' : '<span class="tag">Básico</span>') +
-          (l.ativa ? '' : '<span class="tag bad">Inativa</span>') +
-          (logo ? '' : '<span class="tag">Sem logo</span>') +
-          '<span class="tag">' + (l.tipo === 'agenda' ? 'Agenda' : 'Catálogo') + '</span>' +
+          (l.plano === 'destaque' ? '<span class="tag brand">Destaque</span>' : '<span class="tag">Basico</span>') +
+          ((l.ativa === 0 || l.ativa === false) ? '<span class="tag bad">Inativa</span>' : '') +
+          '<span class="tag">' + (l.tipo === 'agenda' ? 'Agenda' : 'Catalogo') + '</span>' +
         '</div></td>' +
-        '<td style="white-space:nowrap">' +
-          '<button class="btn btn-soft btn-xs" onclick="editarLoja(' + l.id + ')">Editar</button> ' +
-          '<button class="btn btn-ghost btn-xs" onclick="alternarAtiva(' + l.id + ', ' + (l.ativa ? 'false' : 'true') + ')">' + (l.ativa ? 'Inativar' : 'Ativar') + '</button> ' +
-          '<button class="btn btn-danger btn-xs" onclick="excluirLoja(' + l.id + ')">Excluir</button> ' +
-          (zap ? '<a class="btn btn-ghost btn-xs" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>' : '') +
-        '</td>' +
+        '<td><div class="acoes" style="justify-content:flex-start">' +
+          '<button class="btn btn-ghost btn-xs" onclick="editarLoja(' + l.id + ')"><i class="fa-solid fa-pen"></i> Editar</button>' +
+          '<button class="btn btn-soft btn-xs" onclick="alternarAberta(' + l.id + ', ' + (l.aberta ? 'false' : 'true') + ')">' + (l.aberta ? 'Fechar' : 'Abrir') + '</button>' +
+          '<button class="btn btn-soft btn-xs" onclick="alternarAtiva(' + l.id + ', ' + ((l.ativa === 0 || l.ativa === false) ? 'true' : 'false') + ')">' + ((l.ativa === 0 || l.ativa === false) ? 'Ativar' : 'Inativar') + '</button>' +
+          '<button class="btn btn-ghost btn-xs" onclick="trocarLogo(' + l.id + ')"><i class="fa-solid fa-image"></i> Logo</button>' +
+          (zap ? '<a class="btn btn-ghost btn-xs" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i></a>' : '') +
+          '<button class="btn btn-perigo btn-xs" onclick="excluirLoja(' + l.id + ')"><i class="fa-solid fa-trash"></i></button>' +
+        '</div></td>' +
       '</tr>';
     }).join('');
 }
 
+function abrirEdicao(titulo, corpoHTML) {
+  $('edit-titulo').textContent = titulo;
+  $('edit-corpo').innerHTML = corpoHTML;
+  $('edit-ov').classList.remove('hidden');
+}
+function fecharEdicao() { $('edit-ov').classList.add('hidden'); }
+
+function editarLoja(id) {
+  var l = LOJAS.find(function (x) { return x.id === id; });
+  if (!l) return;
+  abrirEdicao('Editar loja #' + l.id,
+    '<div class="stack">' +
+      '<div><label class="label" for="el-nome">Nome da loja</label><input id="el-nome" class="field" value="' + esc(l.nome) + '"></div>' +
+      '<div class="row">' +
+        '<div class="grow"><label class="label" for="el-cat">Categoria</label><select id="el-cat" class="field">' +
+          CATS.map(function (c) { return '<option' + (c === l.categoria ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+        '<div class="grow"><label class="label" for="el-tipo">Tipo</label><select id="el-tipo" class="field">' +
+          '<option value="pedido"' + (l.tipo === 'pedido' ? ' selected' : '') + '>Catalogo de itens</option>' +
+          '<option value="agenda"' + (l.tipo === 'agenda' ? ' selected' : '') + '>Agenda de servicos</option></select></div>' +
+      '</div>' +
+      '<div class="row">' +
+        '<div class="grow"><label class="label" for="el-plano">Plano</label><select id="el-plano" class="field">' +
+          '<option value="basico"' + (l.plano !== 'destaque' ? ' selected' : '') + '>Basico</option>' +
+          '<option value="destaque"' + (l.plano === 'destaque' ? ' selected' : '') + '>Destaque</option></select></div>' +
+        '<div class="grow"><label class="label" for="el-bairro">Bairro</label><select id="el-bairro" class="field">' +
+          BAIRROS.map(function (b) { return '<option value="' + b.id + '"' + (String(b.id) === String(l.bairro_id) ? ' selected' : '') + '>' + esc(b.nome) + '</option>'; }).join('') + '</select></div>' +
+      '</div>' +
+      '<div><label class="label" for="el-dono">Responsavel</label><input id="el-dono" class="field" value="' + esc(l.dono_nome || '') + '"></div>' +
+      '<div><label class="label" for="el-zap">WhatsApp do responsavel</label><input id="el-zap" class="field" inputmode="numeric" value="' + esc(l.dono_whatsapp || '') + '"></div>' +
+      '<div><label class="label" for="el-senha">Trocar a senha da loja (deixe vazio para nao mudar)</label><input id="el-senha" class="field" type="password" placeholder="Nova senha (min. 6)"></div>' +
+      '<div class="row"><button class="btn btn-ghost grow" onclick="fecharEdicao()">Cancelar</button>' +
+      '<button class="btn btn-primary grow" onclick="salvarLoja(' + id + ')">Salvar</button></div>' +
+    '</div>');
+}
+
+async function salvarLoja(id) {
+  var dados = {
+    loja_id: id,
+    nome: $('el-nome').value.trim(),
+    categoria: $('el-cat').value,
+    tipo: $('el-tipo').value,
+    plano: $('el-plano').value,
+    bairro_id: Number($('el-bairro').value),
+    dono_nome: $('el-dono').value.trim(),
+    dono_whatsapp: $('el-zap').value.trim()
+  };
+  var senha = $('el-senha').value;
+  if (!dados.nome) return toast('Informe o nome da loja.');
+  if (senha && senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) Object.assign(l, dados, { nome:dados.nome, categoria:dados.categoria, tipo:dados.tipo, plano:dados.plano });
+    fecharEdicao(); pintarLojas(); return toast('Loja atualizada (vitrine).');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/editar', { method:'POST', body: dados });
+    if (senha) await tremIr('/api/gestor/lojas/senha', { method:'POST', body:{ loja_id:id, senha:senha } });
+    fecharEdicao();
+    await carregarLojas();
+    toast('Loja atualizada.');
+  } catch (e) { toast(semRota(e) ? 'A rota de editar loja ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function alternarAberta(id, aberta) {
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) l.aberta = aberta ? 1 : 0;
+    pintarLojas(); return toast(aberta ? 'Loja aberta' : 'Loja fechada');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/abrir', { method:'POST', body:{ loja_id:id, aberta: aberta ? 1 : 0 } });
+    await carregarLojas();
+    toast(aberta ? 'Loja aberta.' : 'Loja fechada.');
+  } catch (e) { toast(e.message); }
+}
+
+async function alternarAtiva(id, ativa) {
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) l.ativa = ativa ? 1 : 0;
+    pintarLojas(); pintarKpis(); return toast(ativa ? 'Loja ativada' : 'Loja inativada');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/ativa', { method:'POST', body:{ loja_id:id, ativa: ativa ? 1 : 0 } });
+    await carregarLojas();
+    toast(ativa ? 'Loja ativada.' : 'Loja inativada. Ela para de aparecer no app.');
+  } catch (e) { toast(semRota(e) ? 'A rota de ativar loja ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function excluirLoja(id) {
+  var l = LOJAS.find(function (x) { return x.id === id; });
+  if (!confirm('Excluir a loja "' + ((l && l.nome) || '') + '"? Os pedidos antigos ficam no historico.')) return;
+  if (modoVitrine) { LOJAS = LOJAS.filter(function (x) { return x.id !== id; }); pintarLojas(); pintarKpis(); return toast('Loja excluida (vitrine).'); }
+  try {
+    await tremIr('/api/gestor/lojas/excluir', { method:'POST', body:{ loja_id:id } });
+    await carregarLojas();
+    toast('Loja excluida.');
+  } catch (e) { toast(semRota(e) ? 'A rota de excluir loja ainda nao esta publicada no Worker.' : e.message); }
+}
+
+function trocarLogo(id) {
+  var l = LOJAS.find(function (x) { return x.id === id; });
+  if (!l) return;
+  abrirEdicao('Logo de ' + l.nome,
+    '<div class="stack">' +
+      '<div class="row" style="align-items:flex-start">' +
+        '<input type="file" id="el-logo-input" accept="image/*" class="hidden" onchange="enviarLogoTroca(' + id + ', event)">' +
+        '<button class="logo-box" id="el-logo-box" onclick="document.getElementById(\'el-logo-input\').click()">' +
+          (l.logo ? '<img src="' + midia(l.logo) + '" alt="">' : '<i class="fa-solid fa-image"></i><span>Enviar logo</span>') +
+        '</button>' +
+        '<div class="grow"><p class="small muted">Imagem quadrada, ate 220 KB. Ela aparece na lista do app e no destaque do dia.</p>' +
+        '<button class="btn btn-perigo btn-sm" onclick="removerLogaLoja(' + id + ')">Remover logo</button></div>' +
+      '</div>' +
+      '<button class="btn btn-ghost btn-block" onclick="fecharEdicao()">Fechar</button>' +
+    '</div>');
+}
+
+function reduzirImagem(arquivo) {
+  return new Promise(function (resolve, reject) {
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var lado = 600, canvas = document.createElement('canvas');
+        canvas.width = lado; canvas.height = lado;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, lado, lado);
+        var esc = Math.min(1, lado / img.width, lado / img.height);
+        var w = Math.round(img.width * esc), h = Math.round(img.height * esc);
+        ctx.drawImage(img, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h);
+        canvas.toBlob(function (b) {
+          if (!b) { reject(new Error('Nao consegui reduzir essa imagem.')); return; }
+          if (b.size > 220 * 1024) { reject(new Error('A imagem ficou grande. Tente outra.')); return; }
+          resolve(b);
+        }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { reject(new Error('Imagem invalida.')); };
+      img.src = leitor.result;
+    };
+    leitor.onerror = function () { reject(new Error('Nao consegui ler o arquivo.')); };
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+async function enviarLogoTroca(id, ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  try {
+    var blob = await reduzirImagem(f);
+    if (modoVitrine) {
+      var l = LOJAS.find(function (x) { return x.id === id; });
+      if (l) l.logo = URL.createObjectURL(blob);
+      fecharEdicao(); pintarLojas(); return toast('Logo atualizada (vitrine).');
+    }
+    var up = await tremIr('/api/fotos', { method:'POST', body: blob, headers:{ 'Content-Type': blob.type } });
+    var url = up.url || up.chave;
+    await tremIr('/api/gestor/lojas/editar', { method:'POST', body:{ loja_id:id, logo:url } });
+    fecharEdicao();
+    await carregarLojas();
+    toast('Logo publicada.');
+  } catch (e) { toast(semRota(e) ? 'A rota de logo ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function removerLogaLoja(id) {
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) l.logo = null;
+    fecharEdicao(); pintarLojas(); return toast('Logo removida (vitrine).');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/editar', { method:'POST', body:{ loja_id:id, logo:null } });
+    fecharEdicao();
+    await carregarLojas();
+    toast('Logo removida.');
+  } catch (e) { toast(semRota(e) ? 'A rota de logo ainda nao esta publicada no Worker.' : e.message); }
+}
+
 function pintarKpis() {
-  var ativas = LOJAS.filter(function (l) { return l.ativa; }).length;
+  var ativas = LOJAS.filter(function (l) { return l.ativa === undefined || l.ativa; }).length;
   var abertas = LOJAS.filter(function (l) { return l.aberta; }).length;
-  var semLogo = LOJAS.filter(function (l) { return !(l.logo || l.foto); }).length;
   var pendentes = ENTREGADORES.filter(function (e) { return !e.aprovado; }).length;
+  var semLogo = LOJAS.filter(function (l) { return !l.logo; }).length;
   $('kpis').innerHTML =
     '<div class="kpi"><span>Lojas</span><b>' + LOJAS.length + '</b></div>' +
     '<div class="kpi"><span>Abertas agora</span><b>' + abertas + '</b></div>' +
-    '<div class="kpi"><span>Sem logo</span><b>' + semLogo + '</b></div>' +
     '<div class="kpi"><span>A aprovar</span><b>' + pendentes + '</b></div>' +
-    '<p class="small muted" style="grid-column:1/-1">Ativas: ' + ativas + ' de ' + LOJAS.length + ' lojas.</p>';
+    '<div class="kpi"><span>Sem logo</span><b>' + semLogo + '</b></div>' +
+    '<div class="kpi" style="grid-column:span 2"><span>Ativas</span><b>' + ativas + '</b></div>';
+}
+
+/* ---------- nova loja ---------- */
+function escolherLogoNova(ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  reduzirImagem(f).then(function (blob) {
+    logoNova = blob;
+    $('c-logo-box').innerHTML = '<img src="' + URL.createObjectURL(blob) + '" alt="">';
+    $('c-logo-info').textContent = 'Logo pronta: ' + Math.round(blob.size / 1024) + ' KB.';
+  }).catch(function (e) { toast(e.message); });
+}
+function limparLogoNova() {
+  logoNova = null;
+  $('c-logo-input').value = '';
+  $('c-logo-box').innerHTML = '<i class="fa-solid fa-image"></i><span>Enviar logo</span>';
+  $('c-logo-info').textContent = 'Nenhuma logo escolhida.';
 }
 
 async function criarLoja() {
@@ -426,165 +683,152 @@ async function criarLoja() {
     nome: $('c-loja').value.trim(),
     categoria: $('c-cat').value,
     tipo: $('c-tipo').value,
+    plano: $('c-plano').value,
     bairro_id: Number($('c-bairro').value)
   };
   var dono = { nome: $('c-dono').value.trim(), whatsapp: $('c-wa').value.trim(), senha: $('c-senha').value };
   if (!loja.nome) return toast('Informe o nome da loja.');
   if (!loja.bairro_id) return toast('Cadastre um bairro antes de criar a loja.');
-  if (!dono.nome || !dono.whatsapp || !dono.senha) return toast('Preencha os dados do responsável.');
+  if (!dono.nome || !dono.whatsapp || !dono.senha) return toast('Preencha os dados do responsavel.');
   if (dono.senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
-  if (modoVitrine) return toast('No modo vitrine não grava.');
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
 
   try {
+    var url = null;
+    if (logoNova) {
+      var up = await tremIr('/api/fotos', { method:'POST', body: logoNova, headers:{ 'Content-Type': logoNova.type } });
+      url = up.url || up.chave;
+    }
+    if (url) loja.logo = url;
     var d = await tremIr('/api/gestor/lojas', { method:'POST', body:{ dono: dono, loja: loja } });
     ['c-loja','c-dono','c-wa','c-senha'].forEach(function (i) { $(i).value = ''; });
+    limparLogoNova();
     await carregarLojas();
-    toast('Loja criada (id ' + (d.loja_id || '') + '). Passe o WhatsApp e a senha para o responsável.');
-  } catch (e) { toast(e.message); }
-}
-
-/* ---------- editar / inativar / excluir loja ---------- */
-function abrirModal() { $('modal').classList.remove('hidden'); }
-function fecharModal() {
-  $('modal').classList.add('hidden');
-  $('modal-conteudo').innerHTML = '';
-  $('modal-acoes').innerHTML = '';
-  edicao = null;
-}
-
-function editarLoja(id) {
-  var l = LOJAS.find(function (x) { return x.id === id; });
-  if (!l) return;
-  edicao = { tipo:'loja', id:id };
-  $('modal-titulo').textContent = 'Editar loja #' + id;
-  $('modal-conteudo').innerHTML =
-    '<div class="stack" style="margin-top:4px">' +
-      '<div><label class="label">Nome</label><input id="e-nome" class="field" value="' + esc(l.nome) + '"></div>' +
-      '<div><label class="label">Categoria</label><select id="e-cat" class="field">' +
-        CATS.map(function (c) { return '<option' + (c === l.categoria ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
-      '</select></div>' +
-      '<div class="row">' +
-        '<div class="grow"><label class="label">Tipo</label><select id="e-tipo" class="field">' +
-          '<option value="pedido"' + (l.tipo === 'pedido' ? ' selected' : '') + '>Catálogo de itens</option>' +
-          '<option value="agenda"' + (l.tipo === 'agenda' ? ' selected' : '') + '>Agenda de serviços</option>' +
-        '</select></div>' +
-        '<div class="grow"><label class="label">Plano</label><select id="e-plano" class="field">' +
-          '<option value="basico"' + (l.plano === 'basico' ? ' selected' : '') + '>Básico</option>' +
-          '<option value="destaque"' + (l.plano === 'destaque' ? ' selected' : '') + '>Destaque</option>' +
-        '</select></div>' +
-      '</div>' +
-      '<div><label class="label">Bairro</label><select id="e-bairro" class="field">' +
-        BAIRROS_API.map(function (b) { return '<option value="' + b.id + '"' + (b.nome === l.bairro ? ' selected' : '') + '>' + esc(b.nome) + '</option>'; }).join('') +
-      '</select></div>' +
-      '<div class="notice"><i class="fa-solid fa-circle-info"></i><div>Nome, categoria, tipo, plano e bairro valem para a vitrine do morador assim que você salvar.</div></div>' +
-    '</div>';
-  $('modal-acoes').innerHTML =
-    '<button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>' +
-    '<button class="btn btn-primary btn-block" onclick="salvarEdicaoLoja()">Salvar</button>';
-  abrirModal();
-}
-
-async function salvarEdicaoLoja() {
-  if (!edicao || edicao.tipo !== 'loja') return;
-  var corpo = {
-    loja_id: edicao.id,
-    nome: $('e-nome').value.trim(),
-    categoria: $('e-cat').value,
-    tipo: $('e-tipo').value,
-    plano: $('e-plano').value,
-    bairro_id: Number($('e-bairro').value)
-  };
-  if (!corpo.nome) return toast('O nome da loja não pode ficar vazio.');
-  fecharModal();
-  if (modoVitrine) {
-    var l0 = LOJAS.find(function (x) { return x.id === corpo.loja_id; });
-    if (l0) { l0.nome = corpo.nome; l0.categoria = corpo.categoria; l0.tipo = corpo.tipo; l0.plano = corpo.plano; }
-    pintarLojas(); pintarKpis();
-    return toast('Loja atualizada (vitrine).');
-  }
-  try {
-    await tremIr('/api/gestor/lojas/editar', { method:'POST', body: corpo });
-    await carregarLojas();
-    toast('Loja atualizada.');
-  } catch (e) {
-    toast(tremSemRota(e) ? 'A rota /api/gestor/lojas/editar ainda não está publicada no Worker.' : e.message);
-  }
-}
-
-async function alternarAtiva(id, ativa) {
-  if (modoVitrine) {
-    var l = LOJAS.find(function (x) { return x.id === id; });
-    if (l) l.ativa = ativa ? 1 : 0;
-    pintarLojas(); pintarKpis();
-    return toast(ativa ? 'Loja ativada (vitrine).' : 'Loja inativada (vitrine).');
-  }
-  try {
-    await tremIr('/api/gestor/lojas/ativa', { method:'POST', body:{ loja_id: id, ativa: ativa } });
-    await carregarLojas();
-    toast(ativa ? 'Loja ativada.' : 'Loja inativada. Ela sai da lista do morador.');
-  } catch (e) { toast(e.message); }
-}
-
-function excluirLoja(id) {
-  var l = LOJAS.find(function (x) { return x.id === id; });
-  edicao = { tipo:'excluir-loja', id:id };
-  $('modal-titulo').textContent = 'Excluir loja';
-  $('modal-conteudo').innerHTML = '<p class="small muted">A loja "' + esc(l ? l.nome : '#' + id) + '" sai da lista do morador. Os dados ficam guardados, nada é apagado de verdade.</p>';
-  $('modal-acoes').innerHTML =
-    '<button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>' +
-    '<button class="btn btn-danger btn-block" onclick="confirmarExcluirLoja()">Excluir</button>';
-  abrirModal();
-}
-
-async function confirmarExcluirLoja() {
-  if (!edicao || edicao.tipo !== 'excluir-loja') return;
-  var id = edicao.id;
-  fecharModal();
-  if (modoVitrine) {
-    LOJAS = LOJAS.filter(function (x) { return x.id !== id; });
-    pintarLojas(); pintarKpis();
-    return toast('Loja excluída (vitrine).');
-  }
-  try {
-    await tremIr('/api/gestor/lojas/excluir', { method:'POST', body:{ loja_id: id } });
-    await carregarLojas();
-    toast('Loja excluída da vitrine.');
+    toast('Loja criada (id ' + (d.loja_id || '') + '). Passe o WhatsApp e a senha para o responsavel.');
+    trocarTab('lojas');
   } catch (e) { toast(e.message); }
 }
 
 /* ---------- entregadores ---------- */
+function setVeiculo(v, el) {
+  veiculo = v;
+  ['ch-moto','ch-bike'].forEach(function (i) { $(i).classList.remove('on'); });
+  el.classList.add('on');
+}
+function setAprovado(v, el) {
+  aprovadoNovo = v;
+  ['ch-aprovado','ch-pendente'].forEach(function (i) { $(i).classList.remove('on'); });
+  el.classList.add('on');
+}
+
 async function carregarEntregadores() {
   if (modoVitrine) { pintarEntregadores(); return; }
   try {
     var d = await tremIr('/api/gestor/entregadores');
     ENTREGADORES = d.entregadores || [];
     pintarEntregadores(); pintarKpis();
-  } catch (e) { toast(e.message); }
+  } catch (e) { mostrarErro('Nao carreguei os entregadores: ' + esc(e.message)); }
+}
+
+function entregadoresFiltrados() {
+  var q = ($('f-ent').value || '').trim().toLowerCase();
+  return ENTREGADORES.filter(function (e) {
+    if (filtroEnt === 'pendentes' && e.aprovado) return false;
+    if (filtroEnt === 'aprovados' && !e.aprovado) return false;
+    if (filtroEnt === 'loja' && e.origem !== 'loja') return false;
+    if (filtroEnt === 'autonomo' && e.origem === 'loja') return false;
+    if (q) {
+      var alvo = [e.nome, e.whatsapp, e.bairro, e.loja_nome].join(' ').toLowerCase();
+      if (alvo.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
 }
 
 function pintarEntregadores() {
   var caixa = $('lista-entregadores');
-  if (!ENTREGADORES.length) { caixa.innerHTML = tremVazio('fa-motorcycle','Nenhum entregador','Quem se cadastrar pelo app do entregador aparece aqui.'); return; }
-  caixa.innerHTML = ENTREGADORES.map(function (e) {
-    return '<div class="card row between">' +
-      '<div class="row" style="min-width:0">' +
-        '<div class="tile ' + (e.aprovado ? 'ok' : '') + '"><i class="fa-solid fa-' + (e.veiculo === 'bicicleta' ? 'bicycle' : 'motorcycle') + '"></i></div>' +
-        '<div style="min-width:0"><div class="bold small ellipsis">' + esc(e.nome) + '</div>' +
-        '<div class="xs muted">' + esc(e.veiculo) + ' - ' + esc(e.origem === 'loja' ? 'da loja' : 'autônomo') + ' - ' + esc(e.whatsapp) + '</div></div>' +
+  var lista = entregadoresFiltrados();
+  if (!lista.length) { caixa.innerHTML = tremVazio('fa-motorcycle','Nenhum entregador nesse filtro','Cadastre acima ou tire o filtro.'); return; }
+  caixa.innerHTML = lista.map(function (e) {
+    return '<div class="card">' +
+      '<div class="row between">' +
+        '<div class="row" style="min-width:0">' +
+          '<span class="tile ' + (e.aprovado ? 'ok' : '') + '"><i class="fa-solid fa-' + (e.veiculo === 'bicicleta' ? 'bicycle' : 'motorcycle') + '"></i></span>' +
+          '<div style="min-width:0"><div class="bold small ellipsis">' + esc(e.nome) + '</div>' +
+          '<div class="xs muted">' + esc(e.veiculo || '') + ' - ' + esc(e.origem === 'loja' ? ('da loja ' + (e.loja_nome || '')) : 'autonomo') + ' - ' + esc(e.bairro || '') + '</div>' +
+          '<div class="xs muted">' + esc(e.whatsapp || '') + '</div></div>' +
+        '</div>' +
+        '<span class="tag ' + (e.aprovado ? 'ok' : 'bad') + '">' + (e.aprovado ? 'Ativo' : 'Pendente') + '</span>' +
       '</div>' +
-      '<button class="btn btn-sm ' + (e.aprovado ? 'btn-ghost' : 'btn-primary') + '" onclick="aprovar(' + e.id + ',' + (e.aprovado ? 'false' : 'true') + ')">' +
-        (e.aprovado ? 'Suspender' : 'Aprovar') + '</button>' +
+      '<div class="acoes">' +
+        '<button class="btn btn-' + (e.aprovado ? 'ghost' : 'primary') + ' btn-xs" onclick="aprovar(' + e.id + ',' + (e.aprovado ? 'false' : 'true') + ')">' + (e.aprovado ? 'Suspender' : 'Aprovar') + '</button>' +
+        '<button class="btn btn-ghost btn-xs" onclick="trocarSenhaEntregador(' + e.id + ')">Trocar senha</button>' +
+        '<button class="btn btn-perigo btn-xs" onclick="excluirEntregador(' + e.id + ')">Excluir</button>' +
+      '</div>' +
     '</div>';
   }).join('');
 }
 
+async function criarEntregador() {
+  var nome = $('d-nome').value.trim();
+  var wa = $('d-wa').value.trim();
+  var senha = $('d-senha').value;
+  if (!nome || !wa || !senha) return toast('Preencha nome, WhatsApp e senha.');
+  if (senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
+  try {
+    await tremIr('/api/gestor/entregadores', { method:'POST', body:{
+      nome: nome, whatsapp: wa, senha: senha, veiculo: veiculo,
+      bairro_id: Number($('d-bairro').value) || null,
+      loja_id: Number($('d-loja').value) || null,
+      aprovado: aprovadoNovo
+    }});
+    ['d-nome','d-wa','d-senha'].forEach(function (i) { $(i).value = ''; });
+    await carregarEntregadores();
+    toast('Entregador cadastrado.');
+  } catch (e) { toast(semRota(e) ? 'A rota de cadastrar entregador ainda nao esta publicada no Worker.' : e.message); }
+}
+
 async function aprovar(id, aprovado) {
-  if (modoVitrine) return toast('No modo vitrine não grava.');
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
   try {
     await tremIr('/api/gestor/entregadores/aprovar', { method:'POST', body:{ usuario_id:id, aprovado:aprovado } });
     await carregarEntregadores();
     toast(aprovado ? 'Entregador aprovado.' : 'Entregador suspenso.');
   } catch (e) { toast(e.message); }
+}
+
+function trocarSenhaEntregador(id) {
+  var e = ENTREGADORES.find(function (x) { return x.id === id; });
+  if (!e) return;
+  abrirEdicao('Trocar senha de ' + e.nome,
+    '<div class="stack">' +
+      '<input id="senha-nova" class="field" type="password" placeholder="Nova senha (min. 6)">' +
+      '<div class="row"><button class="btn btn-ghost grow" onclick="fecharEdicao()">Cancelar</button>' +
+      '<button class="btn btn-primary grow" onclick="salvarSenhaEntregador(' + id + ')">Salvar</button></div>' +
+    '</div>');
+}
+
+async function salvarSenhaEntregador(id) {
+  var senha = $('senha-nova').value;
+  if (!senha || senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (modoVitrine) { fecharEdicao(); return toast('No modo vitrine nao grava.'); }
+  try {
+    await tremIr('/api/gestor/entregadores/senha', { method:'POST', body:{ usuario_id:id, senha:senha } });
+    fecharEdicao();
+    toast('Senha atualizada.');
+  } catch (e) { toast(semRota(e) ? 'A rota de trocar senha ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function excluirEntregador(id) {
+  var e = ENTREGADORES.find(function (x) { return x.id === id; });
+  if (!confirm('Excluir o entregador "' + ((e && e.nome) || '') + '"?')) return;
+  if (modoVitrine) { ENTREGADORES = ENTREGADORES.filter(function (x) { return x.id !== id; }); pintarEntregadores(); pintarKpis(); return toast('Excluido (vitrine).'); }
+  try {
+    await tremIr('/api/gestor/entregadores/excluir', { method:'POST', body:{ usuario_id:id } });
+    await carregarEntregadores();
+    toast('Entregador excluido.');
+  } catch (e2) { toast(semRota(e2) ? 'A rota de excluir entregador ainda nao esta publicada no Worker.' : e2.message); }
 }
 
 /* ---------- exportar ---------- */
@@ -599,18 +843,21 @@ function baixarCSV(nome, linhas) {
 }
 
 function exportarLojas() {
-  var linhas = [['id','loja','categoria','tipo','bairro','plano','aberta','ativa','logo','responsavel','whatsapp']];
+  var linhas = [['id','loja','categoria','tipo','bairro','plano','aberta','ativa','tem_logo','responsavel','whatsapp']];
   lojasFiltradas().forEach(function (l) {
-    linhas.push([l.id, l.nome, l.categoria, l.tipo, l.bairro, l.plano, l.aberta ? 'sim' : 'nao', l.ativa ? 'sim' : 'nao', (l.logo || l.foto || 'sem'), l.dono_nome, l.dono_whatsapp]);
+    linhas.push([l.id, l.nome, l.categoria, l.tipo, l.bairro, l.plano, l.aberta ? 'sim' : 'nao',
+      (l.ativa === undefined || l.ativa) ? 'sim' : 'nao', l.logo ? 'sim' : 'nao', l.dono_nome, l.dono_whatsapp]);
   });
-  baixarCSV('lojas-boa-vista.csv', linhas);
+  baixarCSV('lojas.csv', linhas);
   toast('CSV das lojas baixado.');
 }
 
 function exportarEntregadores() {
-  var linhas = [['id','nome','whatsapp','veiculo','origem','aprovado']];
-  ENTREGADORES.forEach(function (e) { linhas.push([e.id, e.nome, e.whatsapp, e.veiculo, e.origem, e.aprovado ? 'sim' : 'nao']); });
-  baixarCSV('entregadores-boa-vista.csv', linhas);
+  var linhas = [['id','nome','whatsapp','veiculo','origem','loja','bairro','aprovado']];
+  entregadoresFiltrados().forEach(function (e) {
+    linhas.push([e.id, e.nome, e.whatsapp, e.veiculo, e.origem, e.loja_nome || '', e.bairro || '', e.aprovado ? 'sim' : 'nao']);
+  });
+  baixarCSV('entregadores.csv', linhas);
   toast('CSV dos entregadores baixado.');
 }
 </script>

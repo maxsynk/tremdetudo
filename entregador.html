@@ -1,32 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR" data-tema="light" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#4A148C">
 <title>App do Entregador | Trem de Tudo</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
-<style>
-.tile{width:44px;height:44px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:18px;flex:none;overflow:hidden}
-.tile.ok{background:var(--ok-soft);color:var(--ok)}
-.tile.brand{background:var(--brand);color:var(--on-brand)}
-.tile img{width:100%;height:100%;object-fit:cover}
-.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--ink-2)}
-.notice i{color:var(--brand-text);margin-top:2px}
-.switch{position:relative;width:52px;height:30px;border-radius:99px;background:var(--line-strong);flex:none;transition:background .2s;border:0}
-.switch.on{background:var(--ok)}
-.switch b{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:var(--shadow-sm)}
-.switch.on b{left:25px}
-.avatar{width:46px;height:46px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
-.kpis.two{grid-template-columns:repeat(2,1fr)}
-.codigo-box{display:flex;gap:12px;align-items:center;padding:12px;margin-top:10px;border:1px dashed var(--brand-line);border-radius:12px;background:var(--surface)}
-.codigo{font-size:22px;font-weight:800;letter-spacing:.16em;color:var(--brand-text);line-height:1.1}
-.codigo.grande{font-size:38px;text-align:center;letter-spacing:.24em}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .2s ease-out}
-.modal-card{width:100%;max-width:420px;background:var(--bg);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
-</style>
+<link rel="icon" type="image/png" href="logo-trem.png">
 <script src="api.js"></script>
 <script src="trem-core.js"></script>
 </head>
@@ -45,40 +27,42 @@
     <div id="bloco-entrar" class="stack">
       <div class="card stack">
         <h2 class="h2">Entrar</h2>
-        <input id="l-wa" class="field" inputmode="numeric" autocomplete="username" placeholder="WhatsApp (só números)">
-        <input id="l-senha" class="field" type="password" autocomplete="current-password" placeholder="Senha">
-        <button class="btn btn-primary btn-block" id="btn-entrar" onclick="entrar()">Entrar</button>
+        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
+        <input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go">
+        <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
         <button class="btn btn-ghost btn-block" onclick="mostrarCadastro()">Quero ser entregador</button>
       </div>
 
       <div class="card stack hidden" id="card-cadastro">
         <h2 class="h2">Cadastro de entregador</h2>
-        <p class="small muted">Depois de se cadastrar, o gestor do bairro precisa aprovar. Você recebe o aviso quando liberar.</p>
-        <input id="c-nome" class="field" placeholder="Seu nome">
-        <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp (só números)">
-        <input id="c-senha" class="field" type="password" placeholder="Senha (mín. 6)">
+        <p class="small muted">Depois de se cadastrar, o gestor do bairro precisa aprovar. Voce recebe o aviso quando liberar.</p>
+        <input id="c-nome" class="field" placeholder="Seu nome" enterkeyhint="next">
+        <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
+        <input id="c-senha" class="field" type="password" placeholder="Senha (min. 6)" enterkeyhint="next">
         <select id="c-bairro" class="field"></select>
-        <div class="label">Como você entrega?</div>
+        <div class="label">Como voce entrega?</div>
         <div class="choices">
           <button class="choice on" id="ch-moto" onclick="setVeiculo('moto', this)">Moto</button>
           <button class="choice" id="ch-bike" onclick="setVeiculo('bicicleta', this)">Bicicleta</button>
         </div>
         <button class="btn btn-primary btn-block" onclick="cadastrar()">Criar meu cadastro</button>
-        <button class="btn btn-ghost btn-block" onclick="$('card-cadastro').classList.add('hidden')">Voltar</button>
+        <button class="btn btn-ghost btn-block" onclick="document.getElementById('card-cadastro').classList.add('hidden')">Voltar</button>
       </div>
 
       <div class="notice hidden" id="aviso-vitrine">
         <i class="fa-solid fa-circle-info"></i>
-        <div><b>Modo vitrine.</b> Sem o endereço do Worker no <code>api.js</code>, o app mostra corridas de exemplo.</div>
+        <div><b>Modo vitrine.</b> Sem o endereco do Worker no <code>api.js</code>, o app mostra corridas de exemplo.</div>
       </div>
     </div>
 
     <!-- PAINEL -->
     <div id="painel" class="stack hidden">
 
+      <div class="notice erro hidden" id="aviso-erro"><i class="fa-solid fa-triangle-exclamation"></i><div id="aviso-erro-texto"></div></div>
+
       <div class="row between">
         <div class="row" style="min-width:0">
-          <div class="avatar" id="av-user">E</div>
+          <span class="avatar" id="av-user">E</span>
           <div style="min-width:0">
             <div class="xs muted">Entregador</div>
             <div class="bold ellipsis" id="nome-user">Carregando...</div>
@@ -93,24 +77,23 @@
             <b id="rotulo-disponivel">Fora do ar</b>
             <div class="small muted" id="texto-disponivel">Fique online para receber chamadas do bairro.</div>
           </div>
-          <button class="switch" id="sw-disponivel" onclick="alternarDisponivel()" aria-label="Ficar disponível"><b></b></button>
+          <button class="switch" id="sw-disponivel" onclick="alternarDisponivel()" aria-label="Ficar disponivel"><b></b></button>
         </div>
       </div>
 
       <div class="notice hidden" id="aviso-aprovacao">
         <i class="fa-solid fa-hourglass-half"></i>
-        <div><b>Cadastro em análise.</b> O gestor do bairro precisa aprovar o seu cadastro antes de você aceitar corridas.</div>
+        <div><b>Cadastro em analise.</b> O gestor do bairro precisa aprovar o seu cadastro antes de voce aceitar corridas.</div>
       </div>
 
       <div class="kpis two" id="kpis"></div>
 
       <div class="seg" id="tabs">
-        <button data-tab="disponiveis" onclick="trocarTab('disponiveis')">Disponíveis</button>
+        <button data-tab="disponiveis" onclick="trocarTab('disponiveis')">Disponiveis</button>
         <button data-tab="minhas" onclick="trocarTab('minhas')">Minhas</button>
         <button data-tab="ganhos" onclick="trocarTab('ganhos')">Ganhos</button>
       </div>
 
-      <!-- DISPONÍVEIS -->
       <section id="tab-disponiveis" class="stack">
         <div class="row between">
           <h2 class="h2">Corridas no bairro</h2>
@@ -119,16 +102,15 @@
         <div class="stack" id="lista-corridas"></div>
       </section>
 
-      <!-- MINHAS -->
       <section id="tab-minhas" class="stack hidden">
         <div class="row between">
           <h2 class="h2">Corridas comigo</h2>
           <button class="btn btn-soft btn-sm" onclick="carregarMinhas()"><i class="fa-solid fa-rotate"></i></button>
         </div>
+        <p class="small muted">Na entrega, peca os 4 digitos ao cliente e confirme aqui.</p>
         <div class="stack" id="lista-minhas"></div>
       </section>
 
-      <!-- GANHOS -->
       <section id="tab-ganhos" class="stack hidden">
         <h2 class="h2">Meus ganhos</h2>
         <div class="card stack" id="card-ganhos"></div>
@@ -137,92 +119,122 @@
   </div>
 </div>
 
-<!-- Modal do código de entrega -->
-<div class="modal hidden" id="modal" onclick="if(event.target===this) fecharModal()">
-  <div class="modal-card stack">
-    <h2 class="h2">Confirmar entrega</h2>
-    <p class="small muted" id="modal-texto"></p>
-    <div class="codigo-box" style="flex-direction:column;align-items:center">
-      <div class="xs muted">Código do cliente neste pedido</div>
-      <div class="codigo grande" id="modal-codigo">0000</div>
-      <div class="xs muted" style="text-align:center">Este é o código que o cliente recebeu. Confira antes de digitar.</div>
-    </div>
-    <input id="modal-campo" class="field" inputmode="numeric" maxlength="4" placeholder="Digite os 4 dígitos do cliente"
-      style="text-align:center;letter-spacing:.3em;font-weight:800">
-    <div class="row">
-      <button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>
+<!-- Modal da entrega por codigo -->
+<div class="overlay central top hidden" id="entrega-ov">
+  <div class="modal-caixa">
+    <div class="sheet-head"><b class="h2">Confirmar entrega</b><button class="iconbtn" onclick="fecharEntrega()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack">
+      <p class="small muted" id="entrega-info"></p>
+      <div class="digitos">
+        <input id="d1" inputmode="numeric" maxlength="1" aria-label="Digito 1">
+        <input id="d2" inputmode="numeric" maxlength="1" aria-label="Digito 2">
+        <input id="d3" inputmode="numeric" maxlength="1" aria-label="Digito 3">
+        <input id="d4" inputmode="numeric" maxlength="1" aria-label="Digito 4">
+      </div>
       <button class="btn btn-primary btn-block" onclick="confirmarEntrega()">Confirmar entrega</button>
+      <p class="small muted center">Sem o codigo do cliente a entrega nao e confirmada. Depois de finalizada, a corrida nao volta atras.</p>
     </div>
   </div>
 </div>
 
 <script>
 /* =====================================================================
-   Trem de Tudo · App do Entregador — v3
-   Sessão validada por papel, Enter aciona o login, código de entrega
-   para concluir a corrida.
+   Trem de Tudo - App do Entregador v3
+   Sessao validada por papel, codigo do cliente em cada corrida e
+   confirmacao da entrega pelos 4 digitos. Sem atalhos de teste.
    ===================================================================== */
 
-const tremVazio = (icone, titulo, texto) =>
-  '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
+function tremVazio(icone, titulo, texto) {
+  return '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
+}
+function ligarEnter(id, fn) {
+  var el = $(id);
+  if (!el) return;
+  el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } });
+}
+function codigoDoPedido(p) { if (!p) return ''; var c = p.codigo_entrega || p.codigo || p.codigoEntrega; return c ? String(c) : ''; }
+function semRota(e) { return !!e && (e.status === 404 || /nao encontrada|n\u00e3o encontrada|not found/i.test(e.message || '')); }
 
 function tremTk() { try { return localStorage.getItem('trem-token') || ''; } catch (_) { return ''; } }
-
 async function tremIr(caminho, opcoes) {
   opcoes = opcoes || {};
-  const cab = Object.assign({}, opcoes.headers || {});
-  const t = tremTk();
-  if (t && !cab.Authorization) cab.Authorization = 'Bearer ' + t;
-  let corpo = opcoes.body;
+  var cab = Object.assign({}, opcoes.headers || {});
+  var t = tremTk();
+  if (t) cab.Authorization = 'Bearer ' + t;
+  var corpo = opcoes.body;
   if (corpo && !(corpo instanceof Blob) && !(corpo instanceof ArrayBuffer)) {
     cab['Content-Type'] = 'application/json';
     corpo = JSON.stringify(corpo);
   }
-  const r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo });
-  let d = null; try { d = await r.json(); } catch (_) {}
-  if (!r.ok) { const e = new Error((d && d.erro) || ('Erro ' + r.status)); e.status = r.status; throw e; }
+  var r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo });
+  var d = null; try { d = await r.json(); } catch (_) {}
+  if (!r.ok) { var e = new Error((d && d.erro) || ('Erro ' + r.status)); e.status = r.status; throw e; }
   return d;
 }
 
 /* ---------- estado ---------- */
-let USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null;
-let disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false;
-let pedidoEntrega = null;
+var USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null;
+var disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null;
 
-/* ---------- dados de exemplo (só modo vitrine) ---------- */
-const VITRINE = {
+var VITRINE = {
   usuario: { id:7, nome:'Pedro Alves', veiculo:'moto', aprovado:1, origem:'proprio' },
   corridas: [
-    { id:1051, codigo_entrega:'4317', loja_nome:'Mercearia do Zé', endereco:'Rua das Flores, 142', total_centavos:4068, cliente_nome:'Mariana Silva', status:'Em Preparo' },
-    { id:1052, codigo_entrega:'8821', loja_nome:'Lanchonete Trem Bão', endereco:'Av. Boa Vista, 310', total_centavos:5480, cliente_nome:'Carlos Eduardo', status:'Em Preparo' }
+    { id:1051, loja_nome:'Mercearia do Ze', endereco:'Rua das Flores, 142', total_centavos:4068, cliente_nome:'Mariana Silva', status:'Em Preparo' },
+    { id:1052, loja_nome:'Lanchonete Trem Bao', endereco:'Av. Boa Vista, 310', total_centavos:5480, cliente_nome:'Carlos Eduardo', status:'Em Preparo' }
   ],
   minhas: [
-    { id:1049, codigo_entrega:'5508', loja_nome:'Padaria Boa Vista', endereco:'Rua Goiás, 90', total_centavos:2350, cliente_nome:'Rita Souza', status:'Saiu para Entrega' }
+    { id:1049, loja_nome:'Padaria Boa Vista', endereco:'Rua Goias, 90', total_centavos:2350, cliente_nome:'Rita Souza', status:'Saiu para Entrega', codigo_entrega:'4821' }
   ],
   ganhos: { hoje_centavos:1850, semana_centavos:9640, corridas:6 }
 };
 
 /* ---------- boot ---------- */
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', async function () {
   if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Entregador' });
   trocarTab('disponiveis');
-  aoEnter(['l-wa','l-senha'], entrar);
-  aoEnter(['c-nome','c-wa','c-senha'], cadastrar);
-  aoEnter('modal-campo', confirmarEntrega);
-  window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
+  ligarEnter('l-wa', entrar);
+  ligarEnter('l-senha', entrar);
+  var digitos = ['d1','d2','d3','d4'];
+  digitos.forEach(function (id, i) {
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      el.value = String(el.value).replace(/\D/g, '').slice(0, 1);
+      if (el.value && i < 3) $(digitos[i + 1]).focus();
+      if (i === 3 && el.value) confirmarEntrega();
+    });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Backspace' && !el.value && i > 0) $(digitos[i - 1]).focus();
+      if (ev.key === 'Enter') confirmarEntrega();
+    });
+  });
+  window.addEventListener('scroll', function () { $('topbar').classList.toggle('scrolled', window.scrollY > 8); }, { passive:true });
 
   if (!window.api || !api.on()) { ligarVitrine(); return; }
   await carregarBairros();
-  const u = await tremSessao('entregador');
-  if (!u) { $('bloco-entrar').classList.remove('hidden'); return; }
-  USUARIO = u;
+  if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
+  if (!(await conferirPapel())) {
+    api.sair();
+    $('bloco-entrar').classList.remove('hidden');
+    return;
+  }
   await carregarTudo();
 });
 
+async function conferirPapel() {
+  try {
+    var d = await tremIr('/api/eu');
+    USUARIO = d.usuario || null;
+    var p = String((USUARIO && (USUARIO.papel || USUARIO.tipo)) || '').toLowerCase();
+    if (p && p !== 'entregador') return false;
+    return true;
+  } catch (_) { return false; }
+}
+
 async function carregarBairros() {
   try {
-    const d = await api.bairros();
-    $('c-bairro').innerHTML = (d.bairros || []).map(b => '<option value="' + b.id + '">' + esc(b.nome) + '</option>').join('');
+    var d = await tremIr('/api/bairros');
+    $('c-bairro').innerHTML = (d.bairros || []).map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
   } catch (_) {}
 }
 
@@ -245,29 +257,33 @@ function mostrarCadastro() { $('card-cadastro').classList.remove('hidden'); }
 
 function setVeiculo(v, el) {
   veiculo = v;
-  ['ch-moto','ch-bike'].forEach(i => $(i).classList.remove('on'));
+  ['ch-moto','ch-bike'].forEach(function (i) { $(i).classList.remove('on'); });
   el.classList.add('on');
 }
 
+function mostrarErro(msg) {
+  var cx = $('aviso-erro');
+  if (!cx) return;
+  if (!msg) { cx.classList.add('hidden'); return; }
+  $('aviso-erro-texto').innerHTML = msg;
+  cx.classList.remove('hidden');
+}
+
 async function entrar() {
-  const wa = $('l-wa').value.trim(), senha = $('l-senha').value;
+  var wa = $('l-wa').value.trim(), senha = $('l-senha').value;
   if (!wa || !senha) return toast('Informe WhatsApp e senha.');
-  const btn = $('btn-entrar');
-  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Entrando...';
   try {
-    USUARIO = await api.login('entregador', wa, senha);
+    var u = await api.login('entregador', wa, senha);
+    var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
+    if (p && p !== 'entregador') { api.sair(); return toast('Este acesso nao e de entregador.'); }
     $('bloco-entrar').classList.add('hidden');
     await carregarTudo();
-    toast('Bem-vindo, ' + USUARIO.nome + '!');
-  } catch (e) {
-    toast(e.message || 'Não consegui entrar.');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Entrar';
-  }
+    toast('Bem-vindo, ' + (u && u.nome ? u.nome : 'entregador') + '!');
+  } catch (e) { toast(e.message || 'Nao consegui entrar.'); }
 }
 
 async function cadastrar() {
-  const dados = {
+  var dados = {
     papel: 'entregador',
     nome: $('c-nome').value.trim(),
     whatsapp: $('c-wa').value.trim(),
@@ -289,8 +305,9 @@ async function cadastrar() {
 function sair() { api.sair(); location.reload(); }
 
 async function carregarTudo() {
+  mostrarErro('');
   try {
-    const d = await tremIr('/api/eu');
+    var d = await tremIr('/api/eu');
     USUARIO = d.usuario;
     $('nome-user').textContent = USUARIO.nome || 'Entregador';
     $('av-user').textContent = String(USUARIO.nome || 'E').charAt(0).toUpperCase();
@@ -309,68 +326,69 @@ async function carregarTudo() {
 
 function trocarTab(t) {
   tab = t;
-  ['disponiveis','minhas','ganhos'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['disponiveis','minhas','ganhos'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
 }
 
 /* ---------- disponibilidade ---------- */
 function pintarDisponivel() {
   $('sw-disponivel').classList.toggle('on', disponivel);
-  $('rotulo-disponivel').textContent = disponivel ? 'Disponível para corridas' : 'Fora do ar';
-  $('texto-disponivel').textContent = disponivel ? 'Você está recebendo chamadas do bairro.' : 'Fique online para receber chamadas do bairro.';
+  $('rotulo-disponivel').textContent = disponivel ? 'Disponivel para corridas' : 'Fora do ar';
+  $('texto-disponivel').textContent = disponivel ? 'Voce esta recebendo chamadas do bairro.' : 'Fique online para receber chamadas do bairro.';
 }
 
 async function alternarDisponivel() {
-  const novo = !disponivel;
-  if (modoVitrine) { disponivel = novo; pintarDisponivel(); return toast(novo ? 'Você está online' : 'Você saiu do ar'); }
+  var novo = !disponivel;
+  if (modoVitrine) { disponivel = novo; pintarDisponivel(); return toast(novo ? 'Voce esta online' : 'Voce saiu do ar'); }
   try {
     await tremIr('/api/entregador/disponivel', { method:'POST', body:{ disponivel: novo } });
     disponivel = novo;
     pintarDisponivel();
-    toast(novo ? 'Você está online' : 'Você saiu do ar');
+    toast(novo ? 'Voce esta online' : 'Voce saiu do ar');
     if (novo) carregarCorridas();
   } catch (e) { toast(e.message); }
 }
 
 function pintarKpis() {
-  const hoje = GANHOS ? (GANHOS.hoje_centavos || 0) / 100 : 0;
-  const emAndamento = MINHAS.filter(p => p.status !== 'Concluído').length;
+  var hoje = GANHOS ? (GANHOS.hoje_centavos || 0) / 100 : 0;
+  var emAndamento = MINHAS.filter(function (p) { return p.status !== 'Concluído'; }).length;
   $('kpis').innerHTML =
     '<div class="kpi"><span>Em andamento</span><b>' + emAndamento + '</b></div>' +
     '<div class="kpi"><span>Ganho hoje</span><b style="font-size:18px;margin-top:5px">' + brl(hoje) + '</b></div>';
 }
 
-/* ---------- corridas disponíveis ---------- */
+/* ---------- corridas disponiveis ---------- */
 async function carregarCorridas() {
   if (modoVitrine) { pintarCorridas(); return; }
   try {
-    const d = await tremIr('/api/entregador/corridas');
+    var d = await tremIr('/api/entregador/corridas');
     CORRIDAS = d.corridas || [];
     pintarCorridas();
   } catch (e) {
-    $('lista-corridas').innerHTML = tremVazio('fa-triangle-exclamation', 'Não carregou as corridas', esc(e.message));
+    $('lista-corridas').innerHTML = tremVazio('fa-triangle-exclamation', 'Nao carregou as corridas', esc(e.message));
   }
 }
 
 function pintarCorridas() {
-  const caixa = $('lista-corridas');
+  var caixa = $('lista-corridas');
   if (!CORRIDAS.length) {
     caixa.innerHTML = tremVazio('fa-motorcycle', 'Nenhuma corrida agora', 'Assim que uma loja despachar um pedido, ele aparece aqui.');
     return;
   }
-  caixa.innerHTML = CORRIDAS.map(c =>
-    '<div class="card">' +
-      '<div class="row between"><b>#' + c.id + ' · ' + esc(c.loja_nome || 'Loja') + '</b>' +
+  caixa.innerHTML = CORRIDAS.map(function (c) {
+    return '<div class="card">' +
+      '<div class="row between"><b>#' + c.id + ' - ' + esc(c.loja_nome || 'Loja') + '</b>' +
       '<span class="tag brand">' + brl((c.total_centavos || 0) / 100) + '</span></div>' +
       '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + esc(c.endereco || '') + '</p>' +
       '<p class="small muted"><i class="fa-solid fa-user"></i> ' + esc(c.cliente_nome || 'Cliente') + '</p>' +
       '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">Aceitar corrida</button>' +
-    '</div>').join('');
+    '</div>';
+  }).join('');
 }
 
 async function aceitar(id) {
-  if (modoVitrine) { toast('No modo vitrine não aceita corrida.'); return; }
-  if (USUARIO && !USUARIO.aprovado) { toast('Seu cadastro ainda está em análise.'); return; }
+  if (modoVitrine) { toast('No modo vitrine nao aceita corrida.'); return; }
+  if (USUARIO && !USUARIO.aprovado) { toast('Seu cadastro ainda esta em analise.'); return; }
   try {
     await tremIr('/api/entregador/aceitar', { method:'POST', body:{ pedido_id: id } });
     toast('Corrida aceita. Boa entrega!');
@@ -384,11 +402,11 @@ async function aceitar(id) {
 async function carregarMinhas() {
   if (modoVitrine) { pintarMinhas(); return; }
   try {
-    const d = await tremIr('/api/entregador/minhas');
+    var d = await tremIr('/api/entregador/minhas');
     MINHAS = d.corridas || [];
   } catch (e) {
     MINHAS = [];
-    $('lista-minhas').innerHTML = tremVazio('fa-triangle-exclamation', 'Não carregou as suas corridas', esc(e.message));
+    $('lista-minhas').innerHTML = tremVazio('fa-triangle-exclamation', 'Nao carregou as suas corridas', esc(e.message));
     return;
   }
   pintarMinhas();
@@ -396,82 +414,93 @@ async function carregarMinhas() {
 }
 
 function pintarMinhas() {
-  const caixa = $('lista-minhas');
+  var caixa = $('lista-minhas');
   if (!MINHAS.length) {
-    caixa.innerHTML = tremVazio('fa-box', 'Nenhuma corrida sua', 'Aceite uma corrida na aba Disponíveis.');
+    caixa.innerHTML = tremVazio('fa-box', 'Nenhuma corrida sua', 'Aceite uma corrida na aba Disponiveis.');
     return;
   }
-  caixa.innerHTML = MINHAS.map(c => {
-    const entregue = c.status === 'Concluído';
-    const saiu = c.status === 'Saiu para Entrega';
-    const acao = entregue
-      ? '<span class="small muted">Entrega concluída</span>'
-      : '<button class="btn btn-primary btn-sm" onclick="' + (saiu ? 'abrirEntrega(' + c.id + ')' : 'mudarStatus(' + c.id + ', \'Saiu para Entrega\')') + '">' +
-        (saiu ? 'Confirmar entrega' : 'Saí para entrega') + '</button>';
-    return '<div class="card">' +
-      '<div class="row between"><b>#' + c.id + ' · ' + esc(c.loja_nome || 'Loja') + '</b>' +
+  caixa.innerHTML = MINHAS.map(function (c) {
+    var entregue = c.status === 'Concluído';
+    var saiu = c.status === 'Saiu para Entrega';
+    var codigo = codigoDoPedido(c);
+    var acao = entregue
+      ? '<span class="small muted">Entrega concluida</span>'
+      : (saiu
+        ? '<button class="btn btn-primary btn-sm" onclick="abrirEntrega(' + c.id + ')">Confirmar entrega</button>'
+        : '<button class="btn btn-primary btn-sm" onclick="mudarStatus(' + c.id + ', \'Saiu para Entrega\')">Sai para entrega</button>');
+    return '<div class="card ' + (entregue ? 'fim' : '') + '">' +
+      '<div class="row between"><b>#' + c.id + ' - ' + esc(c.loja_nome || 'Loja') + '</b>' +
       '<span class="tag ' + (entregue ? 'ok' : 'brand') + '">' + esc(c.status) + '</span></div>' +
       '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + esc(c.endereco || '') + '</p>' +
       '<p class="small muted"><i class="fa-solid fa-user"></i> ' + esc(c.cliente_nome || 'Cliente') + '</p>' +
-      (entregue ? '' : '<div class="codigo-box"><div><div class="xs muted">Código do cliente</div><div class="codigo">' + codigoEntrega(c) + '</div></div>' +
-        '<div class="xs muted">Peça esse código ao cliente na entrega para fechar a corrida.</div></div>') +
+      (entregue ? '' :
+        '<div class="codigo-box">' +
+          '<div><div class="xs muted">Codigo do cliente</div><b class="small">Peca os 4 digitos na porta</b></div>' +
+          (codigo ? '<span class="codigo">' + esc(codigo) + '</span>' : '<span class="xs muted">Aparece ao sair para entrega</span>') +
+        '</div>') +
       '<div class="row between sep"><b>' + brl((c.total_centavos || 0) / 100) + '</b>' + acao + '</div>' +
+      (entregue ? '<div class="xs muted center" style="margin-top:8px">Finalizada. Esta corrida nao volta atras.</div>' : '') +
     '</div>';
   }).join('');
 }
 
 async function mudarStatus(id, status) {
   if (modoVitrine) {
-    const c = MINHAS.find(x => x.id === id);
-    if (c) { c.status = status; pintarMinhas(); pintarKpis(); }
+    var c = MINHAS.find(function (x) { return x.id === id; });
+    if (c) { c.status = status; if (!codigoDoPedido(c)) c.codigo_entrega = '4821'; }
+    pintarMinhas(); pintarKpis();
     return toast('Corrida #' + id + ': ' + status);
   }
   try {
     await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: id, status: status } });
-    toast('Corrida #' + id + ': ' + status);
     await Promise.all([carregarMinhas(), carregarGanhos()]);
+    toast('Corrida #' + id + ': ' + status);
   } catch (e) { toast(e.message); }
 }
 
-/* ---------- código de entrega ---------- */
+/* ---------- entrega por codigo ---------- */
 function abrirEntrega(id) {
-  const c = MINHAS.find(x => x.id === id);
-  if (!c) return;
-  pedidoEntrega = c;
-  $('modal-texto').textContent = 'Pedido #' + c.id + ' · ' + (c.cliente_nome || 'Cliente');
-  $('modal-codigo').textContent = codigoEntrega(c);
-  $('modal-campo').value = '';
-  $('modal').classList.remove('hidden');
-  setTimeout(() => { const el = $('modal-campo'); if (el) el.focus(); }, 60);
+  entregaId = id;
+  var c = MINHAS.find(function (x) { return x.id === id; });
+  $('entrega-info').innerHTML = 'Corrida #' + id + ' - ' + esc((c && c.cliente_nome) || 'Cliente') +
+    '. Peca os 4 digitos que o cliente recebeu no pedido.';
+  ['d1','d2','d3','d4'].forEach(function (x) { $(x).value = ''; });
+  $('entrega-ov').classList.remove('hidden');
+  setTimeout(function () { $('d1').focus(); }, 120);
 }
-
-function fecharModal() { $('modal').classList.add('hidden'); pedidoEntrega = null; }
+function fecharEntrega() { entregaId = null; $('entrega-ov').classList.add('hidden'); }
 
 async function confirmarEntrega() {
-  if (!pedidoEntrega) return;
-  const c = pedidoEntrega;
-  const digitado = String($('modal-campo').value || '').replace(/\D/g, '');
-  if (digitado.length !== 4) return toast('O código tem 4 dígitos.');
-  if (digitado !== codigoEntrega(c)) return toast('Código não confere. Confira com o cliente.');
+  if (!entregaId) return;
+  var digitado = ['d1','d2','d3','d4'].map(function (x) { return ($(x).value || '').trim(); }).join('');
+  if (digitado.length !== 4) return toast('Digite os 4 digitos do codigo.');
 
   if (modoVitrine) {
-    c.status = 'Concluído';
-    fecharModal(); pintarMinhas(); pintarKpis();
-    return toast('Entrega #' + c.id + ' confirmada.');
+    var c = MINHAS.find(function (x) { return x.id === entregaId; });
+    if (c && codigoDoPedido(c) && codigoDoPedido(c) !== digitado) return toast('Codigo incorreto. Confira com o cliente.');
+    if (c) c.status = 'Concluído';
+    fecharEntrega(); pintarMinhas(); pintarKpis();
+    return toast('Entrega confirmada (vitrine).');
   }
+
   try {
-    await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: c.id, status:'Concluído', codigo: digitado } });
-    fecharModal();
+    await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: entregaId, status:'Concluído', codigo: digitado } });
+    fecharEntrega();
+    /* Recarrega do servidor: o status agora vive no banco, nao na tela. */
+    await Promise.all([carregarMinhas(), carregarCorridas(), carregarGanhos()]);
     toast('Entrega confirmada. Bom trabalho!');
-    await Promise.all([carregarMinhas(), carregarGanhos()]);
-  } catch (e) { toast(e.message); }
+  } catch (e) {
+    if (e.status === 409 || /codigo/i.test(e.message || '')) toast('Codigo incorreto. Peca ao cliente para conferir.');
+    else if (semRota(e)) toast('A rota de confirmar entrega ainda nao esta publicada no Worker.');
+    else toast(e.message);
+  }
 }
 
 /* ---------- ganhos ---------- */
 async function carregarGanhos() {
   if (modoVitrine) { pintarGanhos(); return; }
   try {
-    const d = await tremIr('/api/entregador/ganhos');
+    var d = await tremIr('/api/entregador/ganhos');
     GANHOS = {
       hoje_centavos: (d.hoje && d.hoje.centavos) || 0,
       semana_centavos: (d.semana && d.semana.centavos) || 0,
@@ -490,9 +519,9 @@ function pintarGanhos() {
   if (!GANHOS) return;
   $('card-ganhos').innerHTML =
     '<div class="row between"><span class="muted">Hoje</span><b>' + brl((GANHOS.hoje_centavos || 0) / 100) + '</b></div>' +
-    '<div class="row between"><span class="muted">Últimos 7 dias</span><b>' + brl((GANHOS.semana_centavos || 0) / 100) + '</b></div>' +
-    '<div class="row between" style="padding-top:10px;margin-top:4px;border-top:1px solid var(--line)"><span class="muted">Entregas nos últimos 7 dias</span><b>' + (GANHOS.corridas || 0) + '</b></div>' +
-    '<p class="small muted">Soma da taxa de entrega de cada corrida concluída.</p>';
+    '<div class="row between"><span class="muted">Ultimos 7 dias</span><b>' + brl((GANHOS.semana_centavos || 0) / 100) + '</b></div>' +
+    '<div class="row between" style="padding-top:10px;margin-top:4px;border-top:1px solid var(--line)"><span class="muted">Entregas nos ultimos 7 dias</span><b>' + (GANHOS.corridas || 0) + '</b></div>' +
+    '<p class="small muted">Soma da taxa de entrega de cada corrida concluida.</p>';
 }
 </script>
 </body>

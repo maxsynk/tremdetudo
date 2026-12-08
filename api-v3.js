@@ -1,0 +1,148 @@
+/* ======================================================================
+   api.js — ponte HTTP entre as telas e o Worker (v0.3).
+   Só conversa com o servidor. Quem decide entre servidor e banco local
+   é o tremApi, no trem-core.js.
+   Se API_URL estiver vazio, tudo roda no banco local do navegador.
+   ====================================================================== */
+
+const API_URL = ''; // <-- COLE AQUI: 'https://trem-api.SEU-SUBDOMINIO.workers.dev'
+
+const API_ON = !!API_URL;
+const TOKEN_KEY = 'trem-token';
+const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; } };
+const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (_) {} };
+const limparToken = () => { try { localStorage.removeItem(TOKEN_KEY); } catch (_) {} };
+
+/* ---------- chamada base ---------- */
+async function chamar(rota, opcoes = {}) {
+  if (!API_ON) throw new Error('API não configurada (API_URL vazio).');
+  const headers = Object.assign({}, opcoes.headers || {});
+  const token = getToken();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let body = opcoes.body;
+  if (body && !(body instanceof Blob) && !(body instanceof ArrayBuffer)) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(body);
+  }
+  let r;
+  try {
+    r = await fetch(API_URL + rota, { method: opcoes.method || 'GET', headers, body });
+  } catch (_) {
+    const e = new Error('Sem conexão com o servidor.');
+    e.rede = true;
+    throw e;
+  }
+  let dados = null;
+  try { dados = await r.json(); } catch (_) {}
+  if (!r.ok) {
+    const e = new Error((dados && dados.erro) || ('Erro ' + r.status));
+    e.status = r.status;
+    throw e;
+  }
+  return dados || {};
+}
+
+/* ---------- fachada do servidor (mesmos nomes do banco local) ---------- */
+const api = {
+  on: () => API_ON,
+  temToken: () => !!getToken(),
+  sair: () => limparToken(),
+  URL: () => API_URL,
+
+  /* público */
+  ping: () => chamar('/api/ping'),
+  bairros: () => chamar('/api/bairros'),
+  lojas: (bairro_id) => chamar('/api/lojas' + (bairro_id ? '?bairro_id=' + bairro_id : '')),
+  lojaDetalhe: (id) => chamar('/api/lojas/' + id),
+
+  /* sessão */
+  login: async (app, whatsapp, senha) => {
+    const d = await chamar('/api/login', { method: 'POST', body: { app, whatsapp, senha } });
+    setToken(d.token);
+    return d.usuario;
+  },
+  cadastro: (dados) => chamar('/api/cadastro', { method: 'POST', body: dados }),
+  eu: () => chamar('/api/eu'),
+  trocarSenha: (senha_atual, senha_nova) => chamar('/api/senha', { method: 'POST', body: { senha_atual, senha_nova } }),
+
+  /* cliente */
+  criarPedido: (d) => chamar('/api/pedidos', { method: 'POST', body: d }),
+  meusPedidos: () => chamar('/api/pedidos'),
+  marcarAgendamento: (d) => chamar('/api/agendamentos', { method: 'POST', body: d }),
+  meusAgendamentos: () => chamar('/api/agendamentos'),
+
+  /* comerciante */
+  minhaLoja: () => chamar('/api/comerciante/loja'),
+  salvarLoja: (d) => chamar('/api/comerciante/loja', { method: 'POST', body: d }),
+  produtos: () => chamar('/api/comerciante/produtos'),
+  salvarProduto: (d) => chamar('/api/comerciante/produtos', { method: 'POST', body: d }),
+  editarProduto: (d) => chamar('/api/comerciante/produtos/editar', { method: 'POST', body: d }),
+  ativarProduto: (d) => chamar('/api/comerciante/produtos/ativo', { method: 'POST', body: d }),
+  excluirProduto: (d) => chamar('/api/comerciante/produtos/excluir', { method: 'POST', body: d }),
+  servicos: () => chamar('/api/comerciante/servicos'),
+  salvarServico: (d) => chamar('/api/comerciante/servicos', { method: 'POST', body: d }),
+  editarServico: (d) => chamar('/api/comerciante/servicos/editar', { method: 'POST', body: d }),
+  excluirServico: (d) => chamar('/api/comerciante/servicos/excluir', { method: 'POST', body: d }),
+  horarios: () => chamar('/api/comerciante/horarios'),
+  salvarHorarios: (horarios) => chamar('/api/comerciante/horarios', { method: 'POST', body: { horarios } }),
+  pedidosDaLoja: () => chamar('/api/comerciante/pedidos'),
+  statusPedidoLoja: (d) => chamar('/api/comerciante/pedidos/status', { method: 'POST', body: d }),
+  agendamentosDaLoja: () => chamar('/api/comerciante/agendamentos'),
+  statusAgendamento: (d) => chamar('/api/comerciante/agendamentos/status', { method: 'POST', body: d }),
+  equipeDaLoja: () => chamar('/api/comerciante/entregadores'),
+  criarEntregadorLoja: (d) => chamar('/api/comerciante/entregadores', { method: 'POST', body: d }),
+  ativarEntregadorLoja: (d) => chamar('/api/comerciante/entregadores/ativo', { method: 'POST', body: d }),
+
+  /* gestor */
+  resumoGestor: () => chamar('/api/gestor/resumo'),
+  criarBairro: (nome) => chamar('/api/gestor/bairros', { method: 'POST', body: { nome } }),
+  primeiroGestor: (dados, setupKey) =>
+    chamar('/api/gestor/primeiro', { method: 'POST', body: dados, headers: { 'X-Setup-Key': setupKey } }),
+  lojasGestor: () => chamar('/api/gestor/lojas'),
+  criarLoja: (d) => chamar('/api/gestor/lojas', { method: 'POST', body: d }),
+  editarLoja: (d) => chamar('/api/gestor/lojas/editar', { method: 'POST', body: d }),
+  ativaLoja: (d) => chamar('/api/gestor/lojas/ativa', { method: 'POST', body: d }),
+  excluirLoja: (d) => chamar('/api/gestor/lojas/excluir', { method: 'POST', body: d }),
+  senhaLoja: (d) => chamar('/api/gestor/lojas/senha', { method: 'POST', body: d }),
+  logoLoja: (d) => chamar('/api/gestor/lojas/logo', { method: 'POST', body: d }),
+  entregadoresGestor: () => chamar('/api/gestor/entregadores'),
+  criarEntregadorGestor: (d) => chamar('/api/gestor/entregadores', { method: 'POST', body: d }),
+  aprovarEntregador: (d) => chamar('/api/gestor/entregadores/aprovar', { method: 'POST', body: d }),
+  excluirEntregador: (d) => chamar('/api/gestor/entregadores/excluir', { method: 'POST', body: d }),
+
+  /* entregador */
+  definirDisponivel: (disponivel) => chamar('/api/entregador/disponivel', { method: 'POST', body: { disponivel } }),
+  corridas: () => chamar('/api/entregador/corridas'),
+  aceitar: (pedido_id) => chamar('/api/entregador/aceitar', { method: 'POST', body: { pedido_id } }),
+  minhasCorridas: () => chamar('/api/entregador/minhas'),
+  statusCorrida: (d) => chamar('/api/entregador/status', { method: 'POST', body: d }),
+  ganhos: () => chamar('/api/entregador/ganhos'),
+
+  /* foto (comerciante e gestor) */
+  enviarFoto: async (blob, lojaId) => {
+    if (!API_ON) throw new Error('API não configurada.');
+    const url = API_URL + '/api/fotos' + (lojaId ? '?loja_id=' + lojaId : '');
+    let r;
+    try {
+      r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': blob.type || 'image/webp', Authorization: 'Bearer ' + getToken() },
+        body: blob,
+      });
+    } catch (_) {
+      const e = new Error('Sem conexão com o servidor.');
+      e.rede = true;
+      throw e;
+    }
+    let d = null;
+    try { d = await r.json(); } catch (_) {}
+    if (!r.ok || !d || !d.ok) {
+      const e = new Error((d && d.erro) || 'Falha ao enviar a foto');
+      e.status = r.status;
+      throw e;
+    }
+    return d;
+  },
+};
+
+window.api = api;
