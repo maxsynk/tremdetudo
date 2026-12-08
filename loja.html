@@ -3,29 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#4A148C">
+<meta name="theme-color" content="#FFFFFF">
 <title>Painel da Loja | Trem de Tudo</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
 <style>
-/* Complemento local: garante estes componentes mesmo se o trem.css for anterior ao v3. */
+/* Complemento local: garante os componentes mesmo se o trem.css for anterior ao v3. */
 .tile{width:48px;height:48px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:20px;flex:none}
 .tile.ok{background:var(--ok-soft);color:var(--ok)}
 .tile.bad{background:var(--bad-soft);color:var(--bad)}
-.tile.brand{background:var(--brand);color:var(--on-brand)}
 .notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--ink-2)}
 .notice i{color:var(--brand-text);margin-top:2px}
 .switch{position:relative;width:52px;height:30px;border-radius:99px;background:var(--line-strong);flex:none;transition:background .2s;border:0}
 .switch.on{background:var(--ok)}
 .switch b{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:var(--shadow-sm)}
 .switch.on b{left:25px}
-.avatar{width:46px;height:46px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
 .kpis.two{grid-template-columns:repeat(2,1fr)}
 .seg.wrap{grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}
 .linha-prod{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
 .linha-prod:last-child{border-bottom:0}
 .linha-prod.pausado{opacity:.55}
+.logo-box{width:64px;height:64px;border-radius:18px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:26px;flex:none;overflow:hidden;border:1px solid var(--line)}
+.logo-box img{width:100%;height:100%;object-fit:cover}
+.btn-xs{height:32px;padding:0 10px;font-size:12px;border-radius:8px}
+.btn-danger{background:var(--bad-soft);color:var(--bad)}
+.btn-danger:hover{background:var(--bad);color:#fff}
+.codigo-box{display:flex;gap:12px;align-items:center;padding:12px;margin-top:10px;border:1px dashed var(--brand-line);border-radius:12px;background:var(--surface)}
+.codigo{font-size:24px;font-weight:800;letter-spacing:.16em;color:var(--brand-text);line-height:1.1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .2s ease-out}
+.modal-card{width:100%;max-width:440px;max-height:88vh;overflow-y:auto;background:var(--bg);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
 </style>
 <script src="api.js"></script>
 <script src="trem-core.js"></script>
@@ -45,9 +52,9 @@
     <div class="card stack hidden" id="login-card">
       <h2 class="h2">Entrar como comerciante</h2>
       <p class="small muted">Use o WhatsApp e a senha que o gestor cadastrou para a sua loja.</p>
-      <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (só números)">
-      <input id="l-senha" class="field" type="password" placeholder="Senha">
-      <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
+      <input id="l-wa" class="field" inputmode="numeric" autocomplete="username" placeholder="WhatsApp (só números)">
+      <input id="l-senha" class="field" type="password" autocomplete="current-password" placeholder="Senha">
+      <button class="btn btn-primary btn-block" id="btn-entrar" onclick="entrar()">Entrar</button>
       <p class="small muted">Sem acesso? Fale com o gestor do bairro.</p>
     </div>
 
@@ -61,10 +68,10 @@
 
       <div class="row between">
         <div class="row" style="min-width:0">
-          <div class="avatar" id="av-loja">T</div>
+          <div class="logo-box" id="av-loja"><i class="fa-solid fa-store"></i></div>
           <div style="min-width:0">
             <div class="xs muted">Loja</div>
-            <div class="bold ellipsis" id="nome-loja">Carregando…</div>
+            <div class="bold ellipsis" id="nome-loja">Carregando...</div>
           </div>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
@@ -112,7 +119,11 @@
           <p class="small muted" id="foto-info"></p>
           <button class="btn btn-primary btn-block" onclick="salvarProduto()">Salvar no catálogo</button>
         </div>
-        <h2 class="h2" style="margin-top:8px">Itens no ar</h2>
+
+        <div class="row between">
+          <h2 class="h2">Itens no ar</h2>
+          <button class="btn btn-soft btn-sm" onclick="carregarProdutos()"><i class="fa-solid fa-rotate"></i></button>
+        </div>
         <div class="card" id="lista-produtos"></div>
       </section>
 
@@ -138,15 +149,33 @@
           <h2 class="h2">Horários que você atende</h2>
           <p class="small muted">Separe por vírgula. Exemplo: 09:00, 10:00, 14:00</p>
           <input id="h-lista" class="field" placeholder="09:00, 10:00, 14:00">
-          <button class="btn btn-primary btn-block" onclick="salvarHorarios()">Salvar horários</button>
+          <div class="row">
+            <button class="btn btn-ghost btn-block" onclick="carregarHorarios()">Recarregar</button>
+            <button class="btn btn-primary btn-block" onclick="salvarHorarios()">Salvar horários</button>
+          </div>
         </div>
 
-        <h2 class="h2">Meus serviços</h2>
+        <div class="row between"><h2 class="h2">Meus serviços</h2><button class="btn btn-soft btn-sm" onclick="carregarServicos()"><i class="fa-solid fa-rotate"></i></button></div>
         <div class="card stack" id="lista-servicos"></div>
       </section>
 
       <!-- AJUSTES -->
       <section id="tab-ajustes" class="stack hidden">
+
+        <div class="card stack">
+          <h2 class="h2">Logo da loja</h2>
+          <p class="small muted">A logo aparece na sua lista, junto com o nome da loja, para o morador e para o gestor.</p>
+          <div class="row">
+            <div class="logo-box" id="logo-preview"><i class="fa-solid fa-store"></i></div>
+            <div class="grow stack" style="margin-top:0">
+              <input type="file" id="logo-input" accept="image/*" class="hidden" onchange="enviarLogo(event)">
+              <button class="btn btn-ghost btn-block" onclick="document.getElementById('logo-input').click()"><i class="fa-solid fa-image"></i> Enviar / trocar logo</button>
+              <button class="btn btn-danger btn-block hidden" id="btn-remover-logo" onclick="removerLogo()">Remover logo</button>
+            </div>
+          </div>
+          <p class="small muted" id="logo-info"></p>
+        </div>
+
         <div class="card">
           <div class="row between">
             <div class="grow"><b>Aberta para pedidos</b><div class="small muted">O cliente só consegue pedir com a loja aberta.</div></div>
@@ -178,21 +207,29 @@
           <button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador</button>
         </div>
 
-        <h2 class="h2">Equipe</h2>
+        <div class="row between"><h2 class="h2">Equipe</h2><button class="btn btn-soft btn-sm" onclick="carregarEquipe()"><i class="fa-solid fa-rotate"></i></button></div>
         <div class="card stack" id="lista-equipe"></div>
 
         <button class="btn btn-ghost btn-block" onclick="sair()">Sair da conta</button>
       </section>
     </div>
   </div>
+</div>
 
-  <div class="devlinks" id="devlinks"></div>
+<!-- Modal (editar item, editar serviço, confirmar código) -->
+<div class="modal hidden" id="modal" onclick="if(event.target===this) fecharModal()">
+  <div class="modal-card stack">
+    <h2 class="h2" id="modal-titulo">Editar</h2>
+    <div id="modal-conteudo"></div>
+    <div class="row" id="modal-acoes"></div>
+  </div>
 </div>
 
 <script>
 /* =====================================================================
-   Trem de Tudo · Painel da Loja (comerciante)
-   Fala direto com o Worker (D1 + R2), sem depender do formato local.
+   Trem de Tudo · Painel da Loja (comerciante) — v3
+   Sessão por papel, Enter nos formulários, logo da loja, catálogo e
+   serviços com editar/excluir, código de entrega no pedido.
    ===================================================================== */
 
 const CATS = ['Mercado','Mercearia','Padaria','Lanchonete','Restaurante','Pizzaria','Doces e bolos',
@@ -212,14 +249,13 @@ const tremReais = c => (Number(c) || 0) / 100;
 const tremVazio = (icone, titulo, texto) =>
   '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
 const tremSemRota = e => !!e && (e.status === 404 || /n[ãa]o encontrada|not found/i.test(e.message || ''));
-const tremFoto = p => !p ? null : (/^(https?:|blob:|data:)/.test(p) ? p : API_URL + p);
 
 function tremTk() { try { return localStorage.getItem('trem-token') || ''; } catch (_) { return ''; } }
 async function tremIr(caminho, opcoes) {
   opcoes = opcoes || {};
   const cab = Object.assign({}, opcoes.headers || {});
   const t = tremTk();
-  if (t) cab.Authorization = 'Bearer ' + t;
+  if (t && !cab.Authorization) cab.Authorization = 'Bearer ' + t;
   let corpo = opcoes.body;
   if (corpo && !(corpo instanceof Blob) && !(corpo instanceof ArrayBuffer)) {
     cab['Content-Type'] = 'application/json';
@@ -233,18 +269,18 @@ async function tremIr(caminho, opcoes) {
 
 /* ---------- estado ---------- */
 let LOJA = null, USUARIO = null;
-let PEDIDOS = [], PRODUTOS = [], AGENDA = [], SERVICOS = [], EQUIPE = [];
-let tab = 'pedidos', fotoPronta = null, veiculo = 'moto', modoVitrine = false;
+let PEDIDOS = [], PRODUTOS = [], SERVICOS = [], AGENDA = [], EQUIPE = [];
+let tab = 'pedidos', fotoPronta = null, veiculo = 'moto', modoVitrine = false, edicao = null;
 
 /* ---------- dados de exemplo (só no modo vitrine) ---------- */
 const VITRINE = {
-  loja: { id:0, nome:'Mercearia do Zé', categoria:'Mercearia', tipo:'pedido', aberta:1, plano:'destaque',
+  loja: { id:1, nome:'Mercearia do Zé', categoria:'Mercearia', tipo:'pedido', aberta:1, plano:'destaque', logo:null,
     taxa_entrega_centavos:400, pedido_minimo_centavos:1500, bairro:'Boa Vista' },
   pedidos: [
-    { id:1042, status:'Novo Pedido', entrega:'entrega', endereco:'Rua das Flores, 142', pagamento:'Pix na entrega',
+    { id:1042, codigo_entrega:'4317', status:'Novo Pedido', entrega:'entrega', endereco:'Rua das Flores, 142', pagamento:'Pix na entrega',
       total_centavos:4068, cliente_nome:'Mariana Silva',
       itens:[{ nome:'Arroz Tipo 1 5kg', qty:1, preco_centavos:2690 },{ nome:'Leite Integral 1L', qty:2, preco_centavos:489 }] },
-    { id:1041, status:'Em Preparo', entrega:'entrega', endereco:'Av. Boa Vista, 310', pagamento:'Cartão / Dinheiro',
+    { id:1041, codigo_entrega:'8821', status:'Em Preparo', entrega:'retirada', endereco:'', pagamento:'Cartão / Dinheiro',
       total_centavos:5480, cliente_nome:'Carlos Eduardo',
       itens:[{ nome:'Café 500g', qty:2, preco_centavos:1750 }] }
   ],
@@ -252,39 +288,52 @@ const VITRINE = {
     { id:101, nome:'Arroz Tipo 1 5kg', preco_centavos:2690, unidade:'pacote', foto:null, ativo:1 },
     { id:102, nome:'Café Torrado 500g', preco_centavos:1750, unidade:'pacote', foto:null, ativo:1 }
   ],
-  agenda: [], servicos: [], equipe: []
+  servicos: [], agenda: [], equipe: []
 };
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Painel da Loja' });
-  $('devlinks').innerHTML = (typeof devLinks === 'function') ? devLinks('loja.html', ' · <a href="entregador.html">Entregador</a>') : '';
   trocarTab('pedidos');
+  aoEnter(['l-wa','l-senha'], entrar);
+  aoEnter(['p-nome','p-preco','p-unidade'], salvarProduto);
+  aoEnter(['s-nome','s-preco','s-duracao'], salvarServico);
+  aoEnter('h-lista', salvarHorarios);
+  aoEnter(['e-nome','e-wa','e-senha'], criarEntregador);
   window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
 
   if (!window.api || !api.on()) { ligarVitrine(); return; }
-  if (!api.temToken()) { $('login-card').classList.remove('hidden'); return; }
+  const u = await tremSessao('comerciante');
+  if (!u) { $('login-card').classList.remove('hidden'); return; }
+  USUARIO = u;
   await carregarTudo();
 });
 
 function ligarVitrine() {
   modoVitrine = true;
   LOJA = VITRINE.loja; PEDIDOS = VITRINE.pedidos.slice(); PRODUTOS = VITRINE.produtos.slice();
-  AGENDA = []; SERVICOS = []; EQUIPE = [];
+  SERVICOS = VITRINE.servicos.slice(); AGENDA = VITRINE.agenda.slice(); EQUIPE = VITRINE.equipe.slice();
   $('aviso-vitrine').classList.remove('hidden');
   $('login-card').classList.add('hidden');
   $('painel').classList.remove('hidden');
-  pintarLoja(); pintarKpis(); pintarPedidos(); pintarProdutos(); pintarAgenda(); pintarServicos(); pintarEquipe();
+  pintarLoja(); pintarKpis(); pintarPedidos(); pintarProdutos(); pintarServicos(); pintarAgenda(); pintarEquipe();
 }
 
 async function entrar() {
   const wa = $('l-wa').value.trim(), senha = $('l-senha').value;
   if (!wa || !senha) return toast('Informe WhatsApp e senha.');
+  const btn = $('btn-entrar');
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Entrando...';
   try {
     USUARIO = await api.login('comerciante', wa, senha);
     $('login-card').classList.add('hidden');
     await carregarTudo();
-  } catch (e) { toast(e.message || 'Não consegui entrar.'); }
+    toast('Bem-vindo, ' + (LOJA ? LOJA.nome : USUARIO.nome) + '!');
+  } catch (e) {
+    toast(e.message || 'Não consegui entrar.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
 }
 
 function sair() { api.sair(); location.reload(); }
@@ -295,31 +344,35 @@ async function carregarTudo() {
     LOJA = d.loja;
   } catch (e) {
     toast(e.message || 'Falha ao carregar a loja.');
-    if (e.status === 401 || /entre/i.test(e.message || '')) $('login-card').classList.remove('hidden');
+    if (e.status === 401 || e.status === 403) $('login-card').classList.remove('hidden');
     return;
   }
-  try { const d = await tremIr('/api/eu'); USUARIO = d.usuario; } catch (_) {}
   $('painel').classList.remove('hidden');
   pintarLoja();
   await Promise.all([
-    carregarPedidos(), carregarProdutos(), carregarAgenda(),
-    carregarServicos(), carregarHorarios(), carregarEquipe()
+    carregarPedidos(), carregarProdutos(), carregarServicos(),
+    carregarHorarios(), carregarAgenda(), carregarEquipe()
   ]);
   pintarKpis();
 }
 
-/* ---------- aba ---------- */
+/* ---------- abas ---------- */
 function trocarTab(t) {
   tab = t;
   ['pedidos','catalogo','agenda','ajustes'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 
-/* ---------- loja / status ---------- */
+/* ---------- loja, logo e status ---------- */
 function pintarLoja() {
   if (!LOJA) return;
-  $('nome-loja').textContent = LOJA.nome;
-  $('av-loja').textContent = String(LOJA.nome || 'T').trim().charAt(0).toUpperCase();
+  $('nome-loja').textContent = LOJA.nome || 'Minha loja';
+
+  const img = midiaSrc(LOJA.logo);
+  $('av-loja').innerHTML = img ? '<img src="' + img + '" alt="">' : '<i class="fa-solid ' + tremIc(LOJA.categoria) + '"></i>';
+  $('logo-preview').innerHTML = img ? '<img src="' + img + '" alt="">' : '<i class="fa-solid fa-store"></i>';
+  $('btn-remover-logo').classList.toggle('hidden', !img);
+  $('logo-info').textContent = img ? 'Logo atual salva.' : 'Sem logo ainda: a lista mostra o ícone da categoria no lugar.';
 
   const aberta = !!LOJA.aberta;
   $('sw-aberta').classList.toggle('on', aberta);
@@ -338,6 +391,37 @@ function pintarLoja() {
   $('card-servico').classList.toggle('hidden', !agenda);
   $('card-horarios').classList.toggle('hidden', !agenda);
   $('lista-produtos').classList.toggle('hidden', agenda);
+}
+
+async function enviarLogo(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  if (modoVitrine) { toast('No modo vitrine não grava.'); ev.target.value = ''; return; }
+  $('logo-info').textContent = 'Preparando a logo...';
+  try {
+    const mod = await import('./comprimir-foto.js');
+    const blob = await mod.comprimirFoto(f);
+    const up = await tremIr('/api/fotos', { method:'POST', body: blob, headers:{ 'Content-Type': blob.type } });
+    await tremIr('/api/comerciante/logo', { method:'POST', body:{ logo: up.url } });
+    LOJA.logo = up.url;
+    pintarLoja();
+    toast('Logo atualizada.');
+  } catch (e) {
+    $('logo-info').textContent = '';
+    toast(e.message || 'Falha ao enviar a logo.');
+  } finally {
+    ev.target.value = '';
+  }
+}
+
+async function removerLogo() {
+  if (modoVitrine) return toast('No modo vitrine não grava.');
+  try {
+    await tremIr('/api/comerciante/logo', { method:'POST', body:{ logo: null } });
+    LOJA.logo = null;
+    pintarLoja();
+    toast('Logo removida.');
+  } catch (e) { toast(e.message); }
 }
 
 function pintarKpis() {
@@ -377,7 +461,9 @@ async function carregarPedidos() {
     const d = await tremIr('/api/comerciante/pedidos');
     PEDIDOS = d.pedidos || [];
     pintarPedidos(); pintarKpis();
-  } catch (e) { $('lista-pedidos').innerHTML = tremVazio('fa-triangle-exclamation','Não carregou os pedidos', esc(e.message)); }
+  } catch (e) {
+    $('lista-pedidos').innerHTML = tremVazio('fa-triangle-exclamation','Não carregou os pedidos', esc(e.message));
+  }
 }
 
 function pintarPedidos() {
@@ -386,35 +472,80 @@ function pintarPedidos() {
   caixa.innerHTML = PEDIDOS.map(p => {
     const idx = (typeof ORDER_FLOW !== 'undefined') ? ORDER_FLOW.indexOf(p.status) : 0;
     const novo = p.status === 'Novo Pedido';
+    const fim = p.status === 'Concluído';
+    const retirada = p.entrega === 'retirada';
     const itens = (p.itens || []).map(i =>
       '<div class="row between small"><span>' + i.qty + 'x ' + esc(i.nome) + '</span>' +
       '<span class="muted">' + brl(tremReais(i.preco_centavos) * i.qty) + '</span></div>').join('');
     return '<div class="card ' + (novo ? 'new' : '') + '">' +
       '<div class="row between"><b>#' + p.id + ' · ' + esc(p.cliente_nome || 'Cliente') + '</b>' +
-      '<span class="tag ' + (p.status === 'Concluído' ? 'ok' : (novo ? 'brand' : '')) + '">' + esc(p.status) + '</span></div>' +
+      '<span class="tag ' + (fim ? 'ok' : (novo ? 'brand' : '')) + '">' + esc(p.status) + '</span></div>' +
       (itens ? '<div style="margin-top:8px">' + itens + '</div>' : '') +
       '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' +
-        esc(p.entrega === 'retirada' ? 'Retirada na loja' : (p.endereco || '')) + '</p>' +
+        esc(retirada ? 'Retirada na loja' : (p.endereco || '')) + '</p>' +
+      '<div class="codigo-box">' +
+        '<div><div class="xs muted">Código de entrega</div><div class="codigo">' + codigoEntrega(p) + '</div></div>' +
+        '<div class="xs muted">O cliente informa este código ao entregador (ou a você, na retirada) para fechar o pedido.</div>' +
+      '</div>' +
       '<div class="track">' + (typeof ORDER_FLOW !== 'undefined' ? ORDER_FLOW.map((_, i) => '<i class="' + (i <= idx ? 'on' : '') + '"></i>').join('') : '') + '</div>' +
       '<div class="row between sep"><b>' + brl(tremReais(p.total_centavos)) +
         ' <span class="muted small" style="font-weight:500">' + esc(p.pagamento || '') + '</span></b>' +
-        '<button class="btn btn-primary btn-sm" ' + (p.status === 'Concluído' ? 'disabled' : '') + ' onclick="avancar(' + p.id + ')">' +
-        (p.status === 'Concluído' ? 'Finalizado' : 'Avançar') + '</button></div>' +
+        '<button class="btn btn-primary btn-sm" ' + (fim ? 'disabled' : '') + ' onclick="avancar(' + p.id + ')">' +
+        (fim ? 'Finalizado' : 'Avançar') + '</button></div>' +
     '</div>';
   }).join('');
 }
 
 async function avancar(id) {
+  if (typeof ORDER_FLOW === 'undefined') return;
   const p = PEDIDOS.find(x => x.id === id);
-  if (!p || typeof ORDER_FLOW === 'undefined') return;
+  if (!p || p.status === 'Concluído') return;
   const i = ORDER_FLOW.indexOf(p.status);
   if (i < 0 || i >= ORDER_FLOW.length - 1) return;
-  const novo = ORDER_FLOW[i + 1];
-  if (modoVitrine) { p.status = novo; pintarPedidos(); pintarKpis(); return toast('Pedido #' + id + ': ' + novo); }
+  const proximo = ORDER_FLOW[i + 1];
+
+  // Pedido retirado na loja não passa por "Saiu para Entrega": fecha na loja,
+  // com o código do cliente na mão.
+  if (p.entrega === 'retirada' && proximo === 'Saiu para Entrega') {
+    return pedirCodigo(p, 'Confirmar retirada na loja');
+  }
+  await enviarStatus(p, proximo);
+}
+
+async function enviarStatus(p, status) {
+  if (modoVitrine) {
+    p.status = status; pintarPedidos(); pintarKpis();
+    return toast('Pedido #' + p.id + ': ' + status);
+  }
   try {
-    await tremIr('/api/comerciante/pedidos/status', { method:'POST', body:{ pedido_id:id, status:novo } });
-    p.status = novo; pintarPedidos(); pintarKpis(); toast('Pedido #' + id + ': ' + novo);
+    await tremIr('/api/comerciante/pedidos/status', { method:'POST', body:{ pedido_id: p.id, status: status } });
+    p.status = status; pintarPedidos(); pintarKpis();
+    toast('Pedido #' + p.id + ': ' + status);
   } catch (e) { toast(e.message); }
+}
+
+function pedirCodigo(p, titulo) {
+  edicao = { tipo:'codigo', pedido: p };
+  $('modal-titulo').textContent = titulo;
+  $('modal-conteudo').innerHTML =
+    '<p class="small muted">Peça ao cliente o código de 4 dígitos do pedido #' + p.id + '.</p>' +
+    '<input id="cod-campo" class="field" inputmode="numeric" maxlength="4" placeholder="0000" ' +
+      'style="margin-top:10px;text-align:center;letter-spacing:.3em;font-weight:800">';
+  $('modal-acoes').innerHTML =
+    '<button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>' +
+    '<button class="btn btn-primary btn-block" onclick="confirmarCodigo()">Confirmar</button>';
+  abrirModal();
+  const el = $('cod-campo'); if (el) el.focus();
+}
+
+async function confirmarCodigo() {
+  if (!edicao || edicao.tipo !== 'codigo') return;
+  const p = edicao.pedido;
+  const digitado = ($('cod-campo').value || '').replace(/\D/g, '');
+  if (digitado.length !== 4) return toast('O código tem 4 dígitos.');
+  if (digitado !== codigoEntrega(p)) return toast('Código não confere. Confira com o cliente.');
+  fecharModal();
+  await enviarStatus(p, 'Concluído');
 }
 
 /* ---------- catálogo ---------- */
@@ -431,20 +562,29 @@ async function carregarProdutos() {
 }
 
 function pintarProdutos() {
-  if (LOJA && LOJA.tipo === 'agenda') { $('lista-produtos').innerHTML = tremVazio('fa-scissors','Loja de agenda','Esta loja trabalha com serviços, não com itens.'); return; }
-  if (!PRODUTOS.length) { $('lista-produtos').innerHTML = tremVazio('fa-box-open','Nenhum item cadastrado','Cadastre o primeiro item no formulário acima.'); return; }
+  if (LOJA && LOJA.tipo === 'agenda') {
+    $('lista-produtos').innerHTML = tremVazio('fa-scissors','Loja de agenda','Esta loja trabalha com serviços, não com itens.');
+    return;
+  }
+  if (!PRODUTOS.length) {
+    $('lista-produtos').innerHTML = tremVazio('fa-box-open','Nenhum item cadastrado','Cadastre o primeiro item no formulário acima.');
+    return;
+  }
   $('lista-produtos').innerHTML = PRODUTOS.map(it => {
-    const img = tremFoto(it.foto);
+    const img = midiaSrc(it.foto);
     const ativo = it.ativo === undefined || !!it.ativo;
     return '<div class="linha-prod ' + (ativo ? '' : 'pausado') + '">' +
       '<div class="thumb" style="width:52px;height:52px;overflow:hidden">' +
         (img ? '<img src="' + img + '" alt="" style="width:100%;height:100%;object-fit:cover">' : '<i class="fa-solid fa-box-open muted"></i>') +
       '</div>' +
       '<div class="grow" style="min-width:0"><div class="bold small ellipsis">' + esc(it.nome) + '</div>' +
-      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (ativo ? '' : ' · pausado') + '</div></div>' +
+      '<div class="xs muted">' + esc(it.unidade || 'un') + (ativo ? '' : ' · pausado') + '</div></div>' +
       '<div style="text-align:right"><b>' + brl(tremReais(it.preco_centavos)) + '</b>' +
-      '<div><button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' +
-      (ativo ? 'Pausar' : 'Ativar') + '</button></div></div></div>';
+      '<div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px">' +
+        '<button class="btn btn-ghost btn-xs" onclick="abrirEdicaoProduto(' + it.id + ')">Editar</button>' +
+        '<button class="btn btn-ghost btn-xs" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' + (ativo ? 'Pausar' : 'Ativar') + '</button>' +
+        '<button class="btn btn-danger btn-xs" onclick="excluirProduto(' + it.id + ')">Excluir</button>' +
+      '</div></div></div>';
   }).join('');
 }
 
@@ -458,8 +598,121 @@ async function alternarProduto(id, ativo) {
   try {
     await tremIr('/api/comerciante/produtos/ativo', { method:'POST', body:{ produto_id: id, ativo: ativo } });
     await carregarProdutos();
-    toast(ativo ? 'Item voltou para a vitrine.' : 'Item pausado. Ele some da loja para o cliente.');
+    toast(ativo ? 'Item de volta ao catálogo.' : 'Item pausado. Ele some da loja para o cliente.');
   } catch (e) { toast(e.message); }
+}
+
+function abrirEdicaoProduto(id) {
+  const it = PRODUTOS.find(x => x.id === id);
+  if (!it) return;
+  edicao = { tipo:'produto', id: id, foto: it.foto || null, blob: null, remover: false };
+  const img = midiaSrc(it.foto);
+  $('modal-titulo').textContent = 'Editar item';
+  $('modal-conteudo').innerHTML =
+    '<div class="row" style="align-items:flex-start">' +
+      '<div style="width:96px;flex:none">' +
+        '<input type="file" id="ef-foto" accept="image/*" class="hidden" onchange="trocarFotoEdicao(event)">' +
+        '<button class="photo-box ' + (img ? 'has-photo' : '') + '" id="ef-preview" onclick="document.getElementById(\'ef-foto\').click()" aria-label="Trocar foto">' +
+          (img ? '<img src="' + img + '" alt="">' : '<i class="fa-solid fa-camera"></i><span>Trocar foto</span>') +
+        '</button>' +
+      '</div>' +
+      '<div class="grow stack" style="margin-top:0">' +
+        '<input id="ef-nome" class="field" value="' + esc(it.nome) + '" placeholder="Nome">' +
+        '<div class="row">' +
+          '<input id="ef-preco" class="field" type="number" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '" placeholder="Preço (R$)">' +
+          '<input id="ef-unidade" class="field" value="' + esc(it.unidade || 'un') + '" placeholder="Unidade">' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<button class="btn btn-ghost btn-block" onclick="removerFotoEdicao()">Remover foto do item</button>';
+  $('modal-acoes').innerHTML =
+    '<button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>' +
+    '<button class="btn btn-primary btn-block" onclick="salvarEdicaoProduto()">Salvar</button>';
+  abrirModal();
+}
+
+async function trocarFotoEdicao(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f || !edicao || edicao.tipo !== 'produto') return;
+  try {
+    const mod = await import('./comprimir-foto.js');
+    const blob = await mod.comprimirFoto(f);
+    edicao.blob = blob; edicao.remover = false;
+    const box = $('ef-preview');
+    box.classList.add('has-photo');
+    box.innerHTML = '<img src="' + URL.createObjectURL(blob) + '" alt="">';
+  } catch (e) { toast(e.message || 'Falha ao processar a foto.'); }
+}
+
+function removerFotoEdicao() {
+  if (!edicao || edicao.tipo !== 'produto') return;
+  edicao.blob = null; edicao.foto = null; edicao.remover = true;
+  const box = $('ef-preview');
+  box.classList.remove('has-photo');
+  box.innerHTML = '<i class="fa-solid fa-camera"></i><span>Trocar foto</span>';
+}
+
+async function salvarEdicaoProduto() {
+  if (!edicao || edicao.tipo !== 'produto') return;
+  const nome = $('ef-nome').value.trim();
+  const preco = tremCent($('ef-preco').value);
+  const unidade = $('ef-unidade').value.trim() || 'un';
+  if (!nome) return toast('Informe o nome do item.');
+  if (!(preco >= 0) || isNaN(preco)) return toast('Informe o preço.');
+
+  let foto = edicao.remover ? null : (edicao.foto || null);
+  if (edicao.blob && !modoVitrine) {
+    try {
+      const up = await tremIr('/api/fotos', { method:'POST', body: edicao.blob, headers:{ 'Content-Type': edicao.blob.type } });
+      foto = up.url;
+    } catch (e) { return toast('Foto: ' + e.message); }
+  }
+
+  if (modoVitrine) {
+    const it = PRODUTOS.find(x => x.id === edicao.id);
+    if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.foto = foto; }
+    fecharModal(); pintarProdutos();
+    return toast('Item atualizado (vitrine).');
+  }
+  try {
+    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{
+      produto_id: edicao.id, nome: nome, preco_centavos: preco, unidade: unidade, foto: foto
+    } });
+    fecharModal();
+    await carregarProdutos();
+    toast('Item atualizado.');
+  } catch (e) {
+    toast(tremSemRota(e) ? 'A rota /api/comerciante/produtos/editar ainda não está publicada no Worker.' : e.message);
+  }
+}
+
+function excluirProduto(id) {
+  const it = PRODUTOS.find(x => x.id === id);
+  edicao = { tipo:'excluir-produto', id: id };
+  $('modal-titulo').textContent = 'Excluir item';
+  $('modal-conteudo').innerHTML = '<p class="small muted">O item "' + esc(it ? it.nome : '#' + id) + '" sai do catálogo e o morador deixa de ver. O histórico dos pedidos antigos não muda.</p>';
+  $('modal-acoes').innerHTML =
+    '<button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>' +
+    '<button class="btn btn-danger btn-block" onclick="confirmarExcluirProduto()">Excluir</button>';
+  abrirModal();
+}
+
+async function confirmarExcluirProduto() {
+  if (!edicao || edicao.tipo !== 'excluir-produto') return;
+  const id = edicao.id;
+  fecharModal();
+  if (modoVitrine) {
+    PRODUTOS = PRODUTOS.filter(x => x.id !== id);
+    pintarProdutos();
+    return toast('Item excluído (vitrine).');
+  }
+  try {
+    await tremIr('/api/comerciante/produtos/excluir', { method:'POST', body:{ produto_id: id } });
+    await carregarProdutos();
+    toast('Item excluído do catálogo.');
+  } catch (e) {
+    toast(tremSemRota(e) ? 'A rota /api/comerciante/produtos/excluir ainda não está publicada no Worker.' : e.message);
+  }
 }
 
 async function escolherFoto(ev) {
@@ -467,13 +720,13 @@ async function escolherFoto(ev) {
   if (!f) return;
   const caixa = $('photo');
   caixa.classList.add('has-photo');
-  caixa.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Reduzindo…</span>';
+  caixa.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Reduzindo...</span>';
   try {
     const mod = await import('./comprimir-foto.js');
     const blob = await mod.comprimirFoto(f);
     fotoPronta = { blob: blob, url: URL.createObjectURL(blob) };
     caixa.innerHTML = '<img src="' + fotoPronta.url + '" alt="Prévia">';
-    $('foto-info').textContent = 'Foto pronta: ' + Math.round(blob.size / 1024) + ' KB (quadrada 600px, fundo branco).';
+    $('foto-info').textContent = 'Foto pronta: ' + Math.round(blob.size / 1024) + ' KB (quadrada, fundo branco).';
   } catch (e) {
     fotoPronta = null;
     caixa.classList.remove('has-photo');
@@ -542,20 +795,27 @@ function pintarAgenda() {
     return;
   }
   caixa.innerHTML = AGENDA.map(a => {
-    const dataBR = (a.dia && a.dia.indexOf('-') > 0) ? a.dia.split('-').reverse().join('/') : esc(a.dia || '');
     const cancelado = a.status === 'Cancelado';
+    const atendido = a.status === 'Atendido';
     return '<div class="card row between">' +
-      '<div><div class="bold" style="color:var(--brand-text)">' + dataBR + ' · ' + esc(a.horario) + '</div>' +
+      '<div style="min-width:0"><div class="bold" style="color:var(--brand-text)">' + dataBR(a.dia) + ' · ' + esc(a.horario) + '</div>' +
       '<b>' + esc(a.cliente_nome || 'Cliente') + '</b>' +
-      '<div class="small muted">' + esc(a.servico_nome || '') + ' · ' + esc(a.status || '') + '</div></div>' +
+      '<div class="small muted ellipsis">' + esc(a.servico_nome || '') + ' · ' + esc(a.status || '') + '</div></div>' +
       '<div style="text-align:right"><b>' + brl(tremReais(a.preco_centavos)) + '</b>' +
-      (cancelado ? '' : '<div><button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="mudarAgendamento(' + a.id + ', \'Atendido\')">Atendido</button></div>') +
+      ((cancelado || atendido) ? '' :
+        '<div style="margin-top:6px"><button class="btn btn-ghost btn-xs" onclick="mudarAgendamento(' + a.id + ', \'Atendido\')">Atendido</button> ' +
+        '<button class="btn btn-danger btn-xs" onclick="mudarAgendamento(' + a.id + ', \'Cancelado\')">Cancelar</button></div>') +
       '</div></div>';
   }).join('');
 }
 
 async function mudarAgendamento(id, status) {
-  if (modoVitrine) return toast('No modo vitrine não grava.');
+  if (modoVitrine) {
+    const a = AGENDA.find(x => x.id === id);
+    if (a) a.status = status;
+    pintarAgenda();
+    return toast('Agendamento: ' + status);
+  }
   try {
     await tremIr('/api/comerciante/agendamentos/status', { method:'POST', body:{ agendamento_id: id, status: status } });
     await carregarAgenda();
@@ -580,9 +840,12 @@ function pintarServicos() {
   if (!SERVICOS.length) { $('lista-servicos').innerHTML = '<p class="small muted">Nenhum serviço cadastrado ainda.</p>'; return; }
   $('lista-servicos').innerHTML = SERVICOS.map(s =>
     '<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">' +
-      '<div><div class="bold small">' + esc(s.nome) + '</div>' +
-      '<div class="xs muted">' + (s.duracao_min || 30) + ' min</div></div>' +
-      '<b>' + brl(tremReais(s.preco_centavos)) + '</b></div>').join('');
+      '<div style="min-width:0"><div class="bold small ellipsis">' + esc(s.nome) + '</div>' +
+      '<div class="xs muted">' + (s.duracao_min || 30) + ' min · ' + brl(tremReais(s.preco_centavos)) + '</div></div>' +
+      '<div class="row" style="gap:6px">' +
+        '<button class="btn btn-ghost btn-xs" onclick="abrirEdicaoServico(' + s.id + ')">Editar</button>' +
+        '<button class="btn btn-danger btn-xs" onclick="excluirServico(' + s.id + ')">Excluir</button>' +
+      '</div></div>').join('');
 }
 
 async function salvarServico() {
@@ -590,8 +853,9 @@ async function salvarServico() {
   const preco = tremCent($('s-preco').value || 0);
   const duracao = Number($('s-duracao').value) || 30;
   if (!nome) return toast('Informe o nome do serviço.');
-  if (modoVitrine) { SERVICOS.unshift({ id:Date.now(), nome: nome, preco_centavos: preco, duracao_min: duracao }); }
-  else {
+  if (modoVitrine) {
+    SERVICOS.unshift({ id: Date.now(), nome: nome, preco_centavos: preco, duracao_min: duracao });
+  } else {
     try {
       await tremIr('/api/comerciante/servicos', { method:'POST', body:{ nome: nome, preco_centavos: preco, duracao_min: duracao } });
     } catch (e) {
@@ -602,6 +866,76 @@ async function salvarServico() {
   ['s-nome','s-preco','s-duracao'].forEach(i => $(i).value = '');
   pintarServicos();
   toast('Serviço salvo.');
+}
+
+function abrirEdicaoServico(id) {
+  const s = SERVICOS.find(x => x.id === id);
+  if (!s) return;
+  edicao = { tipo:'servico', id: id };
+  $('modal-titulo').textContent = 'Editar serviço';
+  $('modal-conteudo').innerHTML =
+    '<input id="es-nome" class="field" value="' + esc(s.nome) + '" placeholder="Serviço">' +
+    '<div class="row" style="margin-top:10px">' +
+      '<input id="es-preco" class="field" type="number" step="0.01" inputmode="decimal" value="' + tremReais(s.preco_centavos).toFixed(2) + '" placeholder="Preço (R$)">' +
+      '<input id="es-duracao" class="field" type="number" inputmode="numeric" value="' + (s.duracao_min || 30) + '" placeholder="Duração (min)">' +
+    '</div>';
+  $('modal-acoes').innerHTML =
+    '<button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>' +
+    '<button class="btn btn-primary btn-block" onclick="salvarEdicaoServico()">Salvar</button>';
+  abrirModal();
+}
+
+async function salvarEdicaoServico() {
+  if (!edicao || edicao.tipo !== 'servico') return;
+  const nome = $('es-nome').value.trim();
+  const preco = tremCent($('es-preco').value || 0);
+  const duracao = Number($('es-duracao').value) || 30;
+  if (!nome) return toast('Informe o nome do serviço.');
+  if (modoVitrine) {
+    const s = SERVICOS.find(x => x.id === edicao.id);
+    if (s) { s.nome = nome; s.preco_centavos = preco; s.duracao_min = duracao; }
+    fecharModal(); pintarServicos();
+    return toast('Serviço atualizado (vitrine).');
+  }
+  try {
+    await tremIr('/api/comerciante/servicos/editar', { method:'POST', body:{
+      servico_id: edicao.id, nome: nome, preco_centavos: preco, duracao_min: duracao
+    } });
+    fecharModal();
+    await carregarServicos();
+    toast('Serviço atualizado.');
+  } catch (e) {
+    toast(tremSemRota(e) ? 'A rota /api/comerciante/servicos/editar ainda não está publicada no Worker.' : e.message);
+  }
+}
+
+function excluirServico(id) {
+  const s = SERVICOS.find(x => x.id === id);
+  edicao = { tipo:'excluir-servico', id: id };
+  $('modal-titulo').textContent = 'Excluir serviço';
+  $('modal-conteudo').innerHTML = '<p class="small muted">O serviço "' + esc(s ? s.nome : '#' + id) + '" sai da agenda e o morador deixa de agendar. Os horários já marcados seguem na lista.</p>';
+  $('modal-acoes').innerHTML =
+    '<button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>' +
+    '<button class="btn btn-danger btn-block" onclick="confirmarExcluirServico()">Excluir</button>';
+  abrirModal();
+}
+
+async function confirmarExcluirServico() {
+  if (!edicao || edicao.tipo !== 'excluir-servico') return;
+  const id = edicao.id;
+  fecharModal();
+  if (modoVitrine) {
+    SERVICOS = SERVICOS.filter(x => x.id !== id);
+    pintarServicos();
+    return toast('Serviço excluído (vitrine).');
+  }
+  try {
+    await tremIr('/api/comerciante/servicos/excluir', { method:'POST', body:{ servico_id: id } });
+    await carregarServicos();
+    toast('Serviço excluído.');
+  } catch (e) {
+    toast(tremSemRota(e) ? 'A rota /api/comerciante/servicos/excluir ainda não está publicada no Worker.' : e.message);
+  }
 }
 
 async function carregarHorarios() {
@@ -648,7 +982,7 @@ function pintarEquipe() {
   if (!EQUIPE.length) { $('lista-equipe').innerHTML = '<p class="small muted">Nenhum entregador cadastrado pela loja.</p>'; return; }
   $('lista-equipe').innerHTML = EQUIPE.map(e =>
     '<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">' +
-      '<div><div class="bold small">' + esc(e.nome) + '</div>' +
+      '<div style="min-width:0"><div class="bold small ellipsis">' + esc(e.nome) + '</div>' +
       '<div class="xs muted">' + esc(e.veiculo) + ' · ' + esc(e.whatsapp) + '</div></div>' +
       '<span class="tag ' + (e.aprovado ? 'ok' : '') + '">' + (e.aprovado ? 'Ativo' : 'Pendente') + '</span></div>').join('');
 }
@@ -664,6 +998,15 @@ async function criarEntregador() {
     await carregarEquipe();
     toast('Entregador cadastrado.');
   } catch (e) { toast(e.message); }
+}
+
+/* ---------- modal ---------- */
+function abrirModal() { $('modal').classList.remove('hidden'); }
+function fecharModal() {
+  $('modal').classList.add('hidden');
+  $('modal-conteudo').innerHTML = '';
+  $('modal-acoes').innerHTML = '';
+  edicao = null;
 }
 </script>
 </body>

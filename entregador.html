@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#4A148C">
+<meta name="theme-color" content="#FFFFFF">
 <title>App do Entregador | Trem de Tudo</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
 <style>
-.tile{width:40px;height:40px;border-radius:10px;background:var(--surface);color:var(--ink-2);display:grid;place-items:center;font-size:16px;flex:none}
+.tile{width:44px;height:44px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-size:18px;flex:none;overflow:hidden}
 .tile.ok{background:var(--ok-soft);color:var(--ok)}
-.tile.brand{background:var(--brand-soft);color:var(--brand-text)}
+.tile.brand{background:var(--brand);color:var(--on-brand)}
+.tile img{width:100%;height:100%;object-fit:cover}
 .notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--ink-2)}
 .notice i{color:var(--brand-text);margin-top:2px}
 .switch{position:relative;width:52px;height:30px;border-radius:99px;background:var(--line-strong);flex:none;transition:background .2s;border:0}
@@ -20,6 +21,11 @@
 .switch.on b{left:25px}
 .avatar{width:46px;height:46px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
 .kpis.two{grid-template-columns:repeat(2,1fr)}
+.codigo-box{display:flex;gap:12px;align-items:center;padding:12px;margin-top:10px;border:1px dashed var(--brand-line);border-radius:12px;background:var(--surface)}
+.codigo{font-size:22px;font-weight:800;letter-spacing:.16em;color:var(--brand-text);line-height:1.1}
+.codigo.grande{font-size:38px;text-align:center;letter-spacing:.24em}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .2s ease-out}
+.modal-card{width:100%;max-width:420px;background:var(--bg);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
 </style>
 <script src="api.js"></script>
 <script src="trem-core.js"></script>
@@ -39,9 +45,9 @@
     <div id="bloco-entrar" class="stack">
       <div class="card stack">
         <h2 class="h2">Entrar</h2>
-        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (só números)">
-        <input id="l-senha" class="field" type="password" placeholder="Senha">
-        <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
+        <input id="l-wa" class="field" inputmode="numeric" autocomplete="username" placeholder="WhatsApp (só números)">
+        <input id="l-senha" class="field" type="password" autocomplete="current-password" placeholder="Senha">
+        <button class="btn btn-primary btn-block" id="btn-entrar" onclick="entrar()">Entrar</button>
         <button class="btn btn-ghost btn-block" onclick="mostrarCadastro()">Quero ser entregador</button>
       </div>
 
@@ -129,14 +135,32 @@
       </section>
     </div>
   </div>
+</div>
 
-  <div class="devlinks" id="devlinks"></div>
+<!-- Modal do código de entrega -->
+<div class="modal hidden" id="modal" onclick="if(event.target===this) fecharModal()">
+  <div class="modal-card stack">
+    <h2 class="h2">Confirmar entrega</h2>
+    <p class="small muted" id="modal-texto"></p>
+    <div class="codigo-box" style="flex-direction:column;align-items:center">
+      <div class="xs muted">Código do cliente neste pedido</div>
+      <div class="codigo grande" id="modal-codigo">0000</div>
+      <div class="xs muted" style="text-align:center">Este é o código que o cliente recebeu. Confira antes de digitar.</div>
+    </div>
+    <input id="modal-campo" class="field" inputmode="numeric" maxlength="4" placeholder="Digite os 4 dígitos do cliente"
+      style="text-align:center;letter-spacing:.3em;font-weight:800">
+    <div class="row">
+      <button class="btn btn-ghost btn-block" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary btn-block" onclick="confirmarEntrega()">Confirmar entrega</button>
+    </div>
+  </div>
 </div>
 
 <script>
 /* =====================================================================
-   Trem de Tudo · App do Entregador
-   Fica disponível, vê as corridas do bairro, aceita e atualiza o status.
+   Trem de Tudo · App do Entregador — v3
+   Sessão validada por papel, Enter aciona o login, código de entrega
+   para concluir a corrida.
    ===================================================================== */
 
 const tremVazio = (icone, titulo, texto) =>
@@ -148,7 +172,7 @@ async function tremIr(caminho, opcoes) {
   opcoes = opcoes || {};
   const cab = Object.assign({}, opcoes.headers || {});
   const t = tremTk();
-  if (t) cab.Authorization = 'Bearer ' + t;
+  if (t && !cab.Authorization) cab.Authorization = 'Bearer ' + t;
   let corpo = opcoes.body;
   if (corpo && !(corpo instanceof Blob) && !(corpo instanceof ArrayBuffer)) {
     cab['Content-Type'] = 'application/json';
@@ -163,16 +187,17 @@ async function tremIr(caminho, opcoes) {
 /* ---------- estado ---------- */
 let USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null;
 let disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false;
+let pedidoEntrega = null;
 
 /* ---------- dados de exemplo (só modo vitrine) ---------- */
 const VITRINE = {
   usuario: { id:7, nome:'Pedro Alves', veiculo:'moto', aprovado:1, origem:'proprio' },
   corridas: [
-    { id:1051, loja_nome:'Mercearia do Zé', endereco:'Rua das Flores, 142', total_centavos:4068, cliente_nome:'Mariana Silva', status:'Em Preparo' },
-    { id:1052, loja_nome:'Lanchonete Trem Bão', endereco:'Av. Boa Vista, 310', total_centavos:5480, cliente_nome:'Carlos Eduardo', status:'Em Preparo' }
+    { id:1051, codigo_entrega:'4317', loja_nome:'Mercearia do Zé', endereco:'Rua das Flores, 142', total_centavos:4068, cliente_nome:'Mariana Silva', status:'Em Preparo' },
+    { id:1052, codigo_entrega:'8821', loja_nome:'Lanchonete Trem Bão', endereco:'Av. Boa Vista, 310', total_centavos:5480, cliente_nome:'Carlos Eduardo', status:'Em Preparo' }
   ],
   minhas: [
-    { id:1049, loja_nome:'Padaria Boa Vista', endereco:'Rua Goiás, 90', total_centavos:2350, cliente_nome:'Rita Souza', status:'Saiu para Entrega' }
+    { id:1049, codigo_entrega:'5508', loja_nome:'Padaria Boa Vista', endereco:'Rua Goiás, 90', total_centavos:2350, cliente_nome:'Rita Souza', status:'Saiu para Entrega' }
   ],
   ganhos: { hoje_centavos:1850, semana_centavos:9640, corridas:6 }
 };
@@ -180,19 +205,23 @@ const VITRINE = {
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Entregador' });
-  $('devlinks').innerHTML = (typeof devLinks === 'function') ? devLinks('entregador.html', ' · <a href="index.html">Morador</a> · <a href="loja.html">Loja</a> · <a href="gestor.html">Gestor</a>') : '';
   trocarTab('disponiveis');
+  aoEnter(['l-wa','l-senha'], entrar);
+  aoEnter(['c-nome','c-wa','c-senha'], cadastrar);
+  aoEnter('modal-campo', confirmarEntrega);
   window.addEventListener('scroll', () => $('topbar').classList.toggle('scrolled', window.scrollY > 8), { passive:true });
 
   if (!window.api || !api.on()) { ligarVitrine(); return; }
   await carregarBairros();
-  if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
+  const u = await tremSessao('entregador');
+  if (!u) { $('bloco-entrar').classList.remove('hidden'); return; }
+  USUARIO = u;
   await carregarTudo();
 });
 
 async function carregarBairros() {
   try {
-    const d = await tremIr('/api/bairros');
+    const d = await api.bairros();
     $('c-bairro').innerHTML = (d.bairros || []).map(b => '<option value="' + b.id + '">' + esc(b.nome) + '</option>').join('');
   } catch (_) {}
 }
@@ -223,12 +252,18 @@ function setVeiculo(v, el) {
 async function entrar() {
   const wa = $('l-wa').value.trim(), senha = $('l-senha').value;
   if (!wa || !senha) return toast('Informe WhatsApp e senha.');
+  const btn = $('btn-entrar');
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Entrando...';
   try {
     USUARIO = await api.login('entregador', wa, senha);
     $('bloco-entrar').classList.add('hidden');
     await carregarTudo();
     toast('Bem-vindo, ' + USUARIO.nome + '!');
-  } catch (e) { toast(e.message || 'Não consegui entrar.'); }
+  } catch (e) {
+    toast(e.message || 'Não consegui entrar.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
 }
 
 async function cadastrar() {
@@ -371,13 +406,15 @@ function pintarMinhas() {
     const saiu = c.status === 'Saiu para Entrega';
     const acao = entregue
       ? '<span class="small muted">Entrega concluída</span>'
-      : '<button class="btn btn-primary btn-sm" onclick="mudarStatus(' + c.id + ', \'' + (saiu ? 'Concluído' : 'Saiu para Entrega') + '\')">' +
+      : '<button class="btn btn-primary btn-sm" onclick="' + (saiu ? 'abrirEntrega(' + c.id + ')' : 'mudarStatus(' + c.id + ', \'Saiu para Entrega\')') + '">' +
         (saiu ? 'Confirmar entrega' : 'Saí para entrega') + '</button>';
     return '<div class="card">' +
       '<div class="row between"><b>#' + c.id + ' · ' + esc(c.loja_nome || 'Loja') + '</b>' +
       '<span class="tag ' + (entregue ? 'ok' : 'brand') + '">' + esc(c.status) + '</span></div>' +
       '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + esc(c.endereco || '') + '</p>' +
       '<p class="small muted"><i class="fa-solid fa-user"></i> ' + esc(c.cliente_nome || 'Cliente') + '</p>' +
+      (entregue ? '' : '<div class="codigo-box"><div><div class="xs muted">Código do cliente</div><div class="codigo">' + codigoEntrega(c) + '</div></div>' +
+        '<div class="xs muted">Peça esse código ao cliente na entrega para fechar a corrida.</div></div>') +
       '<div class="row between sep"><b>' + brl((c.total_centavos || 0) / 100) + '</b>' + acao + '</div>' +
     '</div>';
   }).join('');
@@ -392,6 +429,40 @@ async function mudarStatus(id, status) {
   try {
     await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: id, status: status } });
     toast('Corrida #' + id + ': ' + status);
+    await Promise.all([carregarMinhas(), carregarGanhos()]);
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- código de entrega ---------- */
+function abrirEntrega(id) {
+  const c = MINHAS.find(x => x.id === id);
+  if (!c) return;
+  pedidoEntrega = c;
+  $('modal-texto').textContent = 'Pedido #' + c.id + ' · ' + (c.cliente_nome || 'Cliente');
+  $('modal-codigo').textContent = codigoEntrega(c);
+  $('modal-campo').value = '';
+  $('modal').classList.remove('hidden');
+  setTimeout(() => { const el = $('modal-campo'); if (el) el.focus(); }, 60);
+}
+
+function fecharModal() { $('modal').classList.add('hidden'); pedidoEntrega = null; }
+
+async function confirmarEntrega() {
+  if (!pedidoEntrega) return;
+  const c = pedidoEntrega;
+  const digitado = String($('modal-campo').value || '').replace(/\D/g, '');
+  if (digitado.length !== 4) return toast('O código tem 4 dígitos.');
+  if (digitado !== codigoEntrega(c)) return toast('Código não confere. Confira com o cliente.');
+
+  if (modoVitrine) {
+    c.status = 'Concluído';
+    fecharModal(); pintarMinhas(); pintarKpis();
+    return toast('Entrega #' + c.id + ' confirmada.');
+  }
+  try {
+    await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: c.id, status:'Concluído', codigo: digitado } });
+    fecharModal();
+    toast('Entrega confirmada. Bom trabalho!');
     await Promise.all([carregarMinhas(), carregarGanhos()]);
   } catch (e) { toast(e.message); }
 }
