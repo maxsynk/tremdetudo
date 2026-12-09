@@ -8,9 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
-<link rel="icon" type="image/svg+xml" href="logo-trem.svg">
+<link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
+<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}</style>
 </head>
 <body>
 
@@ -269,7 +270,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = marcaHTML({ sub:'Painel da Loja' });
+  $('brand').innerHTML = '<img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Painel da Loja"><span class="brand-sub-v6">Painel da Loja</span>';
   trocarTab('pedidos');
   ligarEnter('l-wa', entrar);
   ligarEnter('l-senha', entrar);

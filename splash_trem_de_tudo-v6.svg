@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg {
+        fill: #000000;
+      }
+      .t-orange {
+        fill: none;
+        stroke: #FF5500;
+        stroke-width: 10.5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .t-white {
+        fill: none;
+        stroke: #FFFFFF;
+        stroke-width: 10.5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .txt-orange {
+        fill: #FF5500;
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        font-weight: 800;
+        font-style: italic;
+        font-size: 74px;
+        letter-spacing: -1px;
+      }
+      .txt-white {
+        fill: #FFFFFF;
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        font-weight: 800;
+        font-style: italic;
+        font-size: 74px;
+        letter-spacing: -1px;
+      }
+
+      /* Animação do T Laranja: aparece no centro, vai para esquerda */
+      #group-t-orange {
+        transform-origin: center;
+        animation: moveLeft 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      /* Animação do T Branco: aparece no centro colado ao T laranja, vai para direita */
+      #group-t-white {
+        transform-origin: center;
+        animation: moveRight 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      /* Transição da forma do T Branco: começa encaixado como no anexo e vira o T inteiro (idêntico ao laranja) ao separar */
+      #t-white-merged {
+        animation: fadeOutMerged 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      #t-white-full {
+        opacity: 0;
+        animation: fadeInFull 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      /* Revelação das palavras */
+      #reveal-trem {
+        animation: clipTrem 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      #reveal-de {
+        opacity: 0;
+        animation: fadeInDe 2.8s ease-out forwards;
+      }
+      #reveal-tudo {
+        animation: clipTudo 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      @keyframes moveLeft {
+        0% {
+          opacity: 0;
+          transform: translate(318px, 46px) scale(0.75);
+        }
+        15% {
+          opacity: 1;
+          transform: translate(318px, 46px) scale(1.06);
+        }
+        30% {
+          opacity: 1;
+          transform: translate(318px, 46px) scale(1);
+        }
+        65%, 100% {
+          opacity: 1;
+          transform: translate(78px, 46px) scale(1);
+        }
+      }
+
+      @keyframes moveRight {
+        0% {
+          opacity: 0;
+          transform: translate(396px, 46px) scale(0.75);
+        }
+        15% {
+          opacity: 1;
+          transform: translate(396px, 46px) scale(1.06);
+        }
+        30% {
+          opacity: 1;
+          transform: translate(396px, 46px) scale(1);
+        }
+        65%, 100% {
+          opacity: 1;
+          transform: translate(450px, 46px) scale(1);
+        }
+      }
+
+      @keyframes fadeOutMerged {
+        0%, 30% {
+          opacity: 1;
+        }
+        46%, 100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes fadeInFull {
+        0%, 30% {
+          opacity: 0;
+        }
+        46%, 100% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes clipTrem {
+        0%, 32% {
+          opacity: 0;
+          transform: translateX(-20px);
+        }
+        45% {
+          opacity: 1;
+        }
+        65%, 100% {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      @keyframes fadeInDe {
+        0%, 48% {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+        68%, 100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes clipTudo {
+        0%, 32% {
+          opacity: 0;
+          transform: translateX(-20px);
+        }
+        45% {
+          opacity: 1;
+        }
+        65%, 100% {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+    </style>
+
+    <!-- Máscaras para revelar as letras conforme os T's se afastam -->
+    <clipPath id="mask-trem">
+      <rect x="160" y="40" width="185" height="160">
+        <animate attributeName="width" from="0" to="185" begin="0.85s" dur="0.9s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+      </rect>
+    </clipPath>
+
+    <clipPath id="mask-tudo">
+      <rect x="532" y="40" width="210" height="160">
+        <animate attributeName="width" from="0" to="210" begin="0.85s" dur="0.9s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+      </rect>
+    </clipPath>
+  </defs>
+
+  <!-- Fundo escuro da tela de abertura -->
+  <rect class="bg" width="800" height="240" rx="28" />
+
+  <!-- Palavra "rem" (colada no T laranja) -->
+  <g clip-path="url(#mask-trem)">
+    <text id="reveal-trem" class="txt-orange" x="163" y="150">rem</text>
+  </g>
+
+  <!-- Palavra "de" no meio -->
+  <g id="reveal-de" style="transform-origin: 392px 130px;">
+    <text class="txt-white" x="348" y="150">de</text>
+  </g>
+
+  <!-- Palavra "udo" (colada no T branco inteiro) -->
+  <g clip-path="url(#mask-tudo)">
+    <text id="reveal-tudo" class="txt-white" x="535" y="150">udo</text>
+  </g>
+
+  <!-- T Laranja fiel ao anexo -->
+  <g id="group-t-orange">
+    <path class="t-orange" d="M 32 14 L 116 14 L 110 40 L 75 40 L 58 134 L 28 134 L 45 40 L 8 40 C 8 22, 18 14, 32 14 Z" />
+  </g>
+
+  <!-- T Branco: começa encaixado como no anexo e vira o T inteiro (sem cortes) ao separar -->
+  <g id="group-t-white">
+    <path id="t-white-merged" class="t-white" d="M 32 14 L 94 14 C 94 31, 84 40, 70 40 L 57 40 L 40 134 L 10 134 L 32 14 Z" />
+    <path id="t-white-full" class="t-white" d="M 32 14 L 116 14 L 110 40 L 75 40 L 58 134 L 28 134 L 45 40 L 8 40 C 8 22, 18 14, 32 14 Z" />
+  </g>
+</svg>
