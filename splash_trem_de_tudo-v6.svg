@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240" width="100%" height="100%">
   <defs>
     <style>
-      .bg {
-        fill: #000000;
-      }
       .t-orange {
         fill: none;
         stroke: #FF5500;
@@ -177,9 +174,6 @@
       </rect>
     </clipPath>
   </defs>
-
-  <!-- Fundo escuro da tela de abertura -->
-  <rect class="bg" width="800" height="240" rx="28" />
 
   <!-- Palavra "rem" (colada no T laranja) -->
   <g clip-path="url(#mask-trem)">

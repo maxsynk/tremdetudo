@@ -11,7 +11,13 @@
 <link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
-<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}</style>
+<link rel="manifest" href="manifest-gestor.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">\n<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gestor | Trem de Tudo">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}</style>
 </head>
 <body>
 
@@ -19,6 +25,7 @@
 
   <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
+    <button class="iconbtn install-btn hidden" id="btn-instalar-gestor" onclick="__instalarApp()" aria-label="Instalar o Gestor"><i class="fa-solid fa-download"></i></button>
     <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
   </header>
 
@@ -276,6 +283,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     return;
   }
   await carregarTudo();
+  liberarInstalacaoGestor();
 });
 
 async function conferirPapel() {
@@ -289,6 +297,7 @@ async function conferirPapel() {
 }
 
 function ligarVitrine() {
+  liberarInstalacaoGestor();
   modoVitrine = true;
   LOJAS = VITRINE.lojas.slice(); BAIRROS = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
   $('aviso-vitrine').classList.remove('hidden');
@@ -315,6 +324,7 @@ async function entrar() {
     if (p && p !== 'gestor') { api.sair(); return toast('Este acesso nao e de gestor.'); }
     $('bloco-entrar').classList.add('hidden');
     await carregarTudo();
+    liberarInstalacaoGestor();
   } catch (e) { toast(e.message || 'Nao consegui entrar.'); }
 }
 
@@ -341,6 +351,7 @@ function trocarTab(t) {
 }
 
 async function carregarTudo() {
+  liberarInstalacaoGestor();
   mostrarErro('');
   try {
     var d = await tremIr('/api/eu');
@@ -860,6 +871,53 @@ function exportarEntregadores() {
   });
   baixarCSV('entregadores.csv', linhas);
   toast('CSV dos entregadores baixado.');
+}
+</script>
+<script>
+(function () {
+  var deferred = null;
+  window.__installLiberado = false;
+  function mostrarbotao() {
+    if (!window.__installLiberado) return;
+    var btn = document.getElementById('btn-instalar-gestor');
+    if (btn) btn.classList.remove('hidden');
+  }
+  window.__mostrarBotaoInstall = mostrarbotao;
+  function registrarSW() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('sw.js?v=6').catch(function (e) { console.warn('SW nao registrado', e); });
+  }
+  window.addEventListener('load', registrarSW);
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    mostrarbotao();
+  });
+  window.addEventListener('appinstalled', function () {
+    deferred = null;
+    var b = document.getElementById('btn-instalar-gestor');
+    if (b) b.remove();
+    if (window.toast) toast('App instalado. Abra pelo icone na tela inicial.');
+  });
+  window.__instalarApp = function () {
+    if (!window.__installLiberado) { if (window.toast) toast('A instalacao do Gestor e liberada somente para o administrador.'); return; }
+    var b = document.getElementById('btn-instalar-gestor');
+    if (deferred && deferred.prompt) {
+      deferred.prompt();
+      deferred.userChoice.then(function (r) {
+        if (r && r.outcome === 'accepted') { if (b) b.remove(); }
+        deferred = null;
+      });
+      return;
+    }
+    if (b) b.classList.remove('hidden');
+    if (window.toast) toast('Para instalar: abra o menu do navegador e toque em "Instalar app" ou "Adicionar a tela inicial".');
+  };
+})();
+
+function liberarInstalacaoGestor() {
+  window.__installLiberado = true;
+  if (window.__mostrarBotaoInstall) window.__mostrarBotaoInstall();
 }
 </script>
 </body>

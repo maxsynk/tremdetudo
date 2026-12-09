@@ -11,7 +11,13 @@
 <link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
-<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}</style>
+<link rel="manifest" href="manifest-loja.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Loja | Trem de Tudo">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}</style>
 </head>
 <body>
 
@@ -19,6 +25,7 @@
 
   <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
+    <button class="iconbtn install-btn hidden" id="btn-instalar-loja" onclick="__instalarApp()" aria-label="Instalar app"><i class="fa-solid fa-download"></i></button>
     <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
   </header>
 
@@ -945,6 +952,48 @@ async function excluirEntregador(id) {
     toast('Entregador removido.');
   } catch (e) { toast(semRota(e) ? 'A rota de excluir entregador ainda nao esta publicada no Worker.' : e.message); }
 }
+</script>
+<script>
+(function () {
+  var deferred = null;
+  window.__installLiberado = true;
+  function mostrarbotao() {
+    if (!window.__installLiberado) return;
+    var btn = document.getElementById('btn-instalar-loja');
+    if (btn) btn.classList.remove('hidden');
+  }
+  window.__mostrarBotaoInstall = mostrarbotao;
+  function registrarSW() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('sw.js?v=6').catch(function (e) { console.warn('SW nao registrado', e); });
+  }
+  window.addEventListener('load', registrarSW);
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    mostrarbotao();
+  });
+  window.addEventListener('appinstalled', function () {
+    deferred = null;
+    var b = document.getElementById('btn-instalar-loja');
+    if (b) b.remove();
+    if (window.toast) toast('App instalado. Abra pelo icone na tela inicial.');
+  });
+  window.__instalarApp = function () {
+    if (!window.__installLiberado) { if (window.toast) toast('Para instalar, use o menu do navegador.'); return; }
+    var b = document.getElementById('btn-instalar-loja');
+    if (deferred && deferred.prompt) {
+      deferred.prompt();
+      deferred.userChoice.then(function (r) {
+        if (r && r.outcome === 'accepted') { if (b) b.remove(); }
+        deferred = null;
+      });
+      return;
+    }
+    if (b) b.classList.remove('hidden');
+    if (window.toast) toast('Para instalar: abra o menu do navegador e toque em "Instalar app" ou "Adicionar a tela inicial".');
+  };
+})();
 </script>
 </body>
 </html>
