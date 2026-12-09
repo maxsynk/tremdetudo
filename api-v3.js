@@ -5,7 +5,7 @@
    Se API_URL estiver vazio, tudo roda no banco local do navegador.
    ====================================================================== */
 
-const API_URL = ''; // <-- COLE AQUI: 'https://trem-api.SEU-SUBDOMINIO.workers.dev'
+const API_URL = ''; tremdetudo.maxsynksistemas.workers.dev
 
 const API_ON = !!API_URL;
 const TOKEN_KEY = 'trem-token';
