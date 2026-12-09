@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
-<link rel="icon" type="image/png" href="logo-trem.png">
-<script src="api.js"></script>
+<link rel="icon" type="image/svg+xml" href="logo-trem.svg">
+<script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@
 
       <div class="notice hidden" id="aviso-vitrine">
         <i class="fa-solid fa-circle-info"></i>
-        <div><b>Modo vitrine.</b> Sem o endereco do Worker no <code>api.js</code>, o painel mostra dados de exemplo e nao grava nada.</div>
+        <div><b>Modo vitrine.</b> Sem o endereco do Worker no <code>api-v3.js</code>, o painel mostra dados de exemplo e nao grava nada.</div>
       </div>
     </div>
 
@@ -257,7 +257,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Painel do Gestor' });
+  $('brand').innerHTML = marcaHTML({ sub:'Painel do Gestor' });
   $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('');
   pintarFiltros(); pintarFiltrosEnt(); trocarTab('lojas');
   ligarEnter('l-wa', entrar);

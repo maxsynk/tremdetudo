@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
-<link rel="icon" type="image/png" href="logo-trem.png">
-<script src="api.js"></script>
+<link rel="icon" type="image/svg+xml" href="logo-trem.svg">
+<script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
 
       <div class="notice hidden" id="aviso-vitrine">
         <i class="fa-solid fa-circle-info"></i>
-        <div><b>Modo vitrine.</b> O endereco do Worker ainda nao esta no <code>api.js</code>, entao esta tela mostra dados de exemplo. Nada e enviado.</div>
+        <div><b>Modo vitrine.</b> O endereco do Worker ainda nao esta no <code>api-v3.js</code>, entao esta tela mostra dados de exemplo. Nada e enviado.</div>
       </div>
 
       <div class="notice erro hidden" id="aviso-erro"><i class="fa-solid fa-triangle-exclamation"></i><div id="aviso-erro-texto"></div></div>
@@ -269,7 +269,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ sub:'Painel da Loja' });
+  $('brand').innerHTML = marcaHTML({ sub:'Painel da Loja' });
   trocarTab('pedidos');
   ligarEnter('l-wa', entrar);
   ligarEnter('l-senha', entrar);

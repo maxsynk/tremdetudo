@@ -9,9 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
-<link rel="icon" type="image/png" href="logo-trem.png">
-<link rel="apple-touch-icon" href="logo-trem.png">
-<script src="api.js"></script>
+<link rel="icon" type="image/svg+xml" href="logo-trem.svg">
+<link rel="apple-touch-icon" href="logo-trem.svg">
+<script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
 </head>
 <body>
@@ -164,8 +164,8 @@ function lojaApi(l) {
     fee: (l.taxa_entrega_centavos || 0) / 100,
     min: (l.pedido_minimo_centavos || 0) / 100,
     logo: l.logo || null, bairro: l.bairro || '',
-    rating: l.nota || 4.8, reviews: l.avaliacoes || 0,
-    dist: l.distancia || '-', time: l.tempo || '30 min', paid: true,
+    rating: l.nota || l.avaliacao || 4.8, reviews: l.avaliacoes || 0,
+    dist: l.distancia || '-', time: l.tempo || l.tempo_estimado || '30 min', paid: true,
     sections: [], services: [], slots: []
   };
 }
@@ -180,9 +180,41 @@ var MEUS_PEDIDOS = [];
 
 var DESTAQUES = [], destaqueIdx = 0, destaqueTimer = null, destaquePausa = 0;
 
+/* ---------- modo sem servidor ----------
+   Quando o api-v3.js esta sem endereco, a tela usa o mesmo banco local do
+   trem-core (localStorage), com as mesmas lojas e produtos. Sem isso a
+   lista de comercios abria vazia. */
+var BAIRROS = ['Boa Vista'];
+function isHighlight(s) { return !!s && s.plan === 'destaque'; }
+function allItems(s) {
+  var itens = [];
+  (s.sections || []).forEach(function (sec) { itens = itens.concat(sec.items || []); });
+  return itens;
+}
+function normalizarProdutos(lojaId, produtos) {
+  var secao = { title: 'Itens da loja', items: [] };
+  (produtos || []).forEach(function (p) {
+    secao.items.push({ id: p.id, name: p.nome, desc: p.descricao || '', price: (p.preco_centavos || 0) / 100, unit: p.unidade || 'un', foto: p.foto || null });
+  });
+  return [secao];
+}
+async function cairParaPrototipo() {
+  /* Vitrine local do trem-core: mesmas lojas e itens, sem servidor. */
+  var fonte = (typeof local !== 'undefined') ? local : tremApi;
+  try {
+    var d = await fonte.lojas();
+    LOJAS = (d.lojas || []).map(lojaApi);
+    var bairros = await fonte.bairros();
+    BAIRROS = (bairros.bairros || []).map(function (b) { return b.nome; });
+  } catch (_) { LOJAS = []; BAIRROS = ['Boa Vista']; }
+  $('bairro').innerHTML = BAIRROS.map(function (b, i) { return '<option value="' + (i + 1) + '">' + esc(b) + '</option>'; }).join('') || '<option value="1">Boa Vista</option>';
+  $('bairro-label').textContent = BAIRROS[0] || 'Boa Vista';
+  render(); updateCart();
+}
+
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  if (typeof brandHTML === 'function') $('brand').innerHTML = brandHTML({ tagline:true });
+  $('brand').innerHTML = marcaHTML({ tagline:true });
   renderCats(); renderChips();
 
   window.addEventListener('scroll', function () {
@@ -190,15 +222,15 @@ document.addEventListener('DOMContentLoaded', async function () {
   }, { passive:true });
 
   MODO_API = !!(window.api && api.on());
+  await atualizarConta();
 
   if (MODO_API) {
     try {
-      var d = await api.bairros();
+      var d = await tremApi.bairros();
       BAIRROS_API = d.bairros || [];
       if (!BAIRROS_API.length) throw new Error('Nenhum bairro cadastrado.');
       $('bairro').innerHTML = BAIRROS_API.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
       $('bairro-label').textContent = BAIRROS_API[0].nome;
-      await atualizarConta();
       await carregarLojas();
     } catch (e) {
       toast('Nao consegui falar com o servidor. Modo de teste.');
@@ -211,13 +243,6 @@ document.addEventListener('DOMContentLoaded', async function () {
   iniciarDestaque();
   updateCart();
 });
-
-function cairParaPrototipo() {
-  $('bairro').innerHTML = BAIRROS.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('');
-  $('bairro-label').textContent = BAIRROS[0] || 'Boa Vista';
-  LOJAS = DB.stores;
-  render(); updateCart();
-}
 
 async function trocarBairro() {
   if (MODO_API) {
@@ -232,7 +257,7 @@ async function trocarBairro() {
 async function carregarLojas() {
   var bairroId = Number($('bairro').value);
   try {
-    var d = await api.lojas(bairroId);
+    var d = await tremApi.lojas(MODO_API ? bairroId : 0);
     LOJAS = (d.lojas || []).map(lojaApi);
     render(); updateCart();
   } catch (e) {
@@ -240,24 +265,23 @@ async function carregarLojas() {
   }
 }
 
-window.onDbChange = function () { if (!MODO_API) { LOJAS = DB.stores; render(); } };
+window.onDbChange = function () { if (!MODO_API) cairParaPrototipo(); };
 
 /* ---------- conta ---------- */
 async function atualizarConta() {
   USUARIO = null;
-  if (MODO_API && api.temToken()) {
+  if (tremApi.temSessao()) {
     try {
-      var d = await api.eu();
+      var d = await tremApi.eu();
       var u = (d && d.usuario) || null;
       var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
-      if (p && p !== 'cliente' && p !== 'morador') { api.sair(); USUARIO = null; }
+      if (p && p !== 'cliente' && p !== 'morador') { tremApi.sair(); USUARIO = null; }
       else USUARIO = u;
     } catch (_) { USUARIO = null; }
   }
 }
 
 function abrirConta() {
-  if (!MODO_API) { toast('Conta disponivel quando o servidor estiver ligado.'); return; }
   if (!USUARIO) { openAuth('login'); return; }
   $('conta-body').innerHTML =
     '<div class="card row">' +
@@ -272,7 +296,7 @@ function abrirConta() {
   $('conta-ov').classList.remove('hidden');
 }
 function closeConta() { $('conta-ov').classList.add('hidden'); }
-function sairConta() { api.sair(); USUARIO = null; closeConta(); toast('Voce saiu da conta.'); }
+function sairConta() { tremApi.sair(); USUARIO = null; closeConta(); toast('Voce saiu da conta.'); }
 
 function openAuth(modo) { authModo = modo || 'login'; renderAuth(); $('auth-ov').classList.remove('hidden'); }
 function closeAuth() { $('auth-ov').classList.add('hidden'); }
@@ -300,13 +324,13 @@ async function enviarAuth() {
   if (senha.length < 6) { toast('A senha precisa de 6 caracteres ou mais.'); return; }
   try {
     if (authModo === 'login') {
-      await api.login('cliente', wa, senha);
+      await tremApi.entrar('cliente', wa, senha);
     } else {
       var nome = (($('a-nome') || {}).value || '').trim();
       if (!nome) { toast('Informe seu nome.'); return; }
-      var bairro_id = Number($('bairro').value) || (BAIRROS_API[0] && BAIRROS_API[0].id);
-      await api.cadastro({ papel:'cliente', nome:nome, whatsapp:wa, senha:senha, bairro_id:bairro_id });
-      await api.login('cliente', wa, senha);
+      var bairro_id = Number($('bairro').value) || (BAIRROS_API[0] && BAIRROS_API[0].id) || 1;
+      await tremApi.cadastro({ papel:'cliente', nome:nome, whatsapp:wa, senha:senha, bairro_id:bairro_id });
+      await tremApi.entrar('cliente', wa, senha);
     }
     await atualizarConta();
     closeAuth();
@@ -462,21 +486,19 @@ async function openStore(id) {
   var s = LOJAS.find(function (x) { return x.id === id; });
   if (!s) return;
 
-  if (MODO_API) {
-    try {
-      var d = await api.loja(id);
-      var det = lojaApi(Object.assign({}, d.loja, { bairro: d.loja.bairro }));
-      if (det.type === 'produtos') det.sections = normalizarProdutos(id, d.produtos || []);
-      if (det.type === 'agenda') det.services = (d.servicos || []).map(function (v) {
-        return { id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min' };
-      });
-      if (det.type === 'agenda' && !det.services.length) det.services = s.services || [];
-      if (det.type === 'agenda') det.slots = d.horarios || [];
-      s = Object.assign(s, det);
-    } catch (e) {
-      toast('Nao consegui abrir a loja: ' + e.message);
-      return;
-    }
+  try {
+    var d = await tremApi.lojaDetalhe(id);
+    var det = lojaApi(Object.assign({}, d.loja, { bairro: d.loja.bairro }));
+    if (det.type === 'produtos') det.sections = normalizarProdutos(id, d.produtos || []);
+    if (det.type === 'agenda') det.services = (d.servicos || []).map(function (v) {
+      return { id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min' };
+    });
+    if (det.type === 'agenda' && !det.services.length) det.services = s.services || [];
+    if (det.type === 'agenda') det.slots = (d.horarios || []).map(function (h) { return h.horario || h; });
+    s = Object.assign(s, det);
+  } catch (e) {
+    toast('Nao consegui abrir a loja: ' + e.message);
+    return;
   }
 
   active = s;
@@ -563,23 +585,15 @@ function dataDoDia(rotulo) {
 
 async function confirmBooking() {
   if (!active || !svc || !slot) { toast('Escolha servico e horario.'); return; }
-  if (MODO_API) {
-    if (!USUARIO) { closeStore(); openAuth('login'); toast('Entre para marcar o horario.'); return; }
-    try {
-      await api.agendamentos.criar({ loja_id: active.id, servico_id: svc.id, dia: dataDoDia(day), horario: slot });
-      closeStore();
-      $('orders-dot').classList.remove('hidden');
-      toast('Horario marcado: ' + day + ' as ' + slot);
-    } catch (e) {
-      toast(e.message || 'Nao consegui marcar o horario.');
-    }
-    return;
+  if (!USUARIO) { closeStore(); openAuth('login'); toast('Entre para marcar o horario.'); return; }
+  try {
+    await tremApi.marcarAgendamento({ loja_id:active.id, servico_id:svc.id, dia:dataDoDia(day), horario:slot });
+    closeStore();
+    $('orders-dot').classList.remove('hidden');
+    toast('Horario marcado: ' + day + ' as ' + slot);
+  } catch (e) {
+    toast(e.message || 'Nao consegui marcar o horario.');
   }
-  DB.bookings.unshift({ id:'#AG-' + Math.floor(10 + Math.random() * 89), storeId:active.id, storeName:active.name, customer:'Voce', mine:true, service:svc.name, day:day, slot:slot, price:svc.price });
-  saveDB();
-  closeStore();
-  $('orders-dot').classList.remove('hidden');
-  toast('Horario marcado: ' + day + ' as ' + slot);
 }
 
 /* ---------- sacola ---------- */
@@ -667,46 +681,19 @@ async function sendOrder() {
   var endereco = delivery === 'entrega' ? (addrEl ? addrEl.value.trim() : '') : 'Retirada na loja';
   if (delivery === 'entrega' && !endereco) { toast('Informe o endereco de entrega.'); return; }
 
-  if (MODO_API) {
-    if (!USUARIO) { closeCart(); openAuth('login'); toast('Entre para enviar o pedido.'); return; }
-    var itens = cart.map(function (c) { return { produto_id: c.item.id, qty: c.qty }; });
-    var aberto = pedidoAbertoDa(cart[0].storeId);
-    try {
-      var feito = null;
-      if (aberto) {
-        try {
-          feito = await api.pedidos.adicionar({ pedido_id: aberto.id, itens: itens, endereco: endereco, pagamento: pay, entrega: delivery });
-        } catch (e2) {
-          if (e2.status !== 404) throw e2;
-          feito = null;
-        }
-      }
-      if (!feito) {
-        feito = await api.pedidos.criar({
-          loja_id: cart[0].storeId, entrega: delivery, endereco: endereco, pagamento: pay, itens: itens
-        });
-      }
-      var cod = feito && (feito.codigo_entrega || feito.codigo);
-      toast(cod ? ('Pedido enviado. Seu codigo de entrega: ' + cod) : 'Pedido enviado para a loja!');
-      cart = []; updateCart(); closeCart(); closeStore();
-      setTimeout(openOrders, 500);
-    } catch (e) {
-      toast(e.message || 'Nao consegui enviar o pedido.');
-    }
-    return;
+  if (!USUARIO) { closeCart(); openAuth('login'); toast('Entre para enviar o pedido.'); return; }
+  var itens = cart.map(function (c) { return { produto_id: c.item.id, qty: c.qty }; });
+  try {
+    var feito = await tremApi.criarPedido({
+      loja_id:cart[0].storeId, entrega:delivery, endereco:endereco, pagamento:pay, itens:itens
+    });
+    var cod = feito && (feito.codigo_entrega || feito.codigo);
+    toast(cod ? ('Pedido enviado. Seu codigo de entrega: ' + cod) : 'Pedido enviado para a loja!');
+    cart = []; updateCart(); closeCart(); closeStore();
+    setTimeout(openOrders, 500);
+  } catch (e) {
+    toast(e.message || 'Nao consegui enviar o pedido.');
   }
-
-  DB.orders.unshift({
-    id:'#' + Math.floor(1100 + Math.random() * 8900),
-    storeId: cart[0].storeId, storeName: cart[0].storeName, customer:'Voce', mine:true,
-    address: endereco, itemsText: cart.map(function (c) { return c.qty + 'x ' + c.item.name; }).join(', '),
-    total: sub + fee, payment: pay, status:'Novo Pedido',
-    codigo:'0000'
-  });
-  saveDB();
-  cart = []; updateCart(); closeCart(); closeStore();
-  toast('Pedido enviado para a loja!');
-  setTimeout(openOrders, 600);
 }
 
 /* ---------- meus pedidos ---------- */
@@ -740,39 +727,26 @@ async function renderOrders() {
   var box = $('orders-body');
   box.innerHTML = '<p class="small muted">Carregando...</p>';
 
-  if (MODO_API) {
-    if (!USUARIO) {
-      box.innerHTML = '<div class="card stack"><b>Entre para ver seus pedidos</b><p class="small muted">Assim conseguimos mostrar o andamento de cada compra.</p><button class="btn btn-primary btn-block" onclick="closeOrders(); openAuth(\'login\')">Entrar</button></div>';
-      return;
-    }
-    try {
-      var pd = await api.pedidos.listar();
-      MEUS_PEDIDOS = pd.pedidos || [];
-      var ag = await api.agendamentos.listar();
-      var marcados = ag.agendamentos || [];
-      var dataBR = function (iso) { return (iso && iso.indexOf('-') > 0) ? iso.split('-').reverse().join('/') : esc(iso || ''); };
-      box.innerHTML =
-        '<div class="h2">Compras</div>' +
-        (MEUS_PEDIDOS.length ? MEUS_PEDIDOS.map(cartaoPedido).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
-        '<div class="h2" style="margin-top:8px">Horarios marcados</div>' +
-        (marcados.length ? marcados.map(function (a) {
-          return '<div class="card row between"><div><b>' + esc(a.loja_nome) + '</b><div class="small muted">' + esc(a.servico_nome || '') + '</div><div class="small bold">' + dataBR(a.dia) + ' as ' + esc(a.horario) + '</div></div><span class="tag ok">' + esc(a.status) + '</span></div>';
-        }).join('') : '<p class="small muted">Nenhum horario marcado.</p>');
-    } catch (e) {
-      box.innerHTML = '<div class="card"><b>Nao consegui carregar.</b><p class="small muted">' + esc(e.message || '') + '</p></div>';
-    }
+  if (!USUARIO) {
+    box.innerHTML = '<div class="card stack"><b>Entre para ver seus pedidos</b><p class="small muted">Assim conseguimos mostrar o andamento de cada compra.</p><button class="btn btn-primary btn-block" onclick="closeOrders(); openAuth(\'login\')">Entrar</button></div>';
     return;
   }
-
-  var mineO = DB.orders.filter(function (o) { return o.mine; });
-  var mineB = DB.bookings.filter(function (b) { return b.mine; });
-  box.innerHTML =
-    '<div class="h2">Compras</div>' +
-    (mineO.length ? mineO.map(cartaoPedido).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
-    '<div class="h2" style="margin-top:8px">Horarios marcados</div>' +
-    (mineB.length ? mineB.map(function (b) {
-      return '<div class="card row between"><div><b>' + esc(b.storeName) + '</b><div class="small muted">' + esc(b.service) + '</div><div class="small bold">' + esc(b.day) + ' as ' + esc(b.slot) + '</div></div><span class="tag ok">Confirmado</span></div>';
-    }).join('') : '<p class="small muted">Nenhum horario marcado.</p>');
+  try {
+    var pd = await tremApi.meusPedidos();
+    MEUS_PEDIDOS = pd.pedidos || [];
+    var ag = await tremApi.meusAgendamentos();
+    var marcados = ag.agendamentos || [];
+    var dataBR = function (iso) { return (iso && iso.indexOf('-') > 0) ? iso.split('-').reverse().join('/') : esc(iso || ''); };
+    box.innerHTML =
+      '<div class="h2">Compras</div>' +
+      (MEUS_PEDIDOS.length ? MEUS_PEDIDOS.map(cartaoPedido).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
+      '<div class="h2" style="margin-top:8px">Horarios marcados</div>' +
+      (marcados.length ? marcados.map(function (a) {
+        return '<div class="card row between"><div><b>' + esc(a.loja_nome) + '</b><div class="small muted">' + esc(a.servico_nome || '') + '</div><div class="small bold">' + dataBR(a.dia) + ' as ' + esc(a.horario) + '</div></div><span class="tag ok">' + esc(a.status) + '</span></div>';
+      }).join('') : '<p class="small muted">Nenhum horario marcado.</p>');
+  } catch (e) {
+    box.innerHTML = '<div class="card"><b>Nao consegui carregar.</b><p class="small muted">' + esc(e.message || '') + '</p></div>';
+  }
 }
 </script>
 </body>

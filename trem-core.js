@@ -110,35 +110,29 @@ function confirmar(titulo, textoAviso, rotulo) {
 }
 
 /* ---------- MARCA ----------
-   A logo do app é o arquivo logo-trem.png. Se ele não estiver na pasta,
-   o desenho do trem entra no lugar, sem quebrar o layout. */
-const LOGO_APP = 'logo-trem.png';
+   A marca usa um trem vetorial inline para nao depender de um PNG externo. */
 function svgMarca(px) {
-  const t = px || 44;
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="' + t + '" height="' + t + '">' +
-    '<rect width="64" height="64" rx="16" fill="#4A148C"/>' +
-    '<rect x="26" y="10" width="12" height="8" rx="2" fill="#F4EFE2"/>' +
-    '<circle cx="32" cy="31" r="15" fill="#F4EFE2"/>' +
-    '<path d="M32 22 L40.5 37 H23.5 Z" fill="#C62828"/>' +
-    '<rect x="18" y="44" width="28" height="7" rx="2" fill="#F4EFE2"/>' +
-    '<path d="M21 51 L16 58 H48 L43 51 Z" fill="#F4EFE2"/>' +
+  const t = px || 48;
+  return '<svg class="brand-train" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="' + t + '" height="' + t + '" role="img" aria-label="Trem de Tudo">' +
+    '<rect width="64" height="64" rx="16" fill="currentColor"/>' +
+    '<path d="M17 15h25a7 7 0 0 1 7 7v19H13V19a4 4 0 0 1 4-4Z" fill="#fff"/>' +
+    '<path d="M19 20h9v10h-9zm13 0h11v10H32z" fill="#EA5A0E"/>' +
+    '<path d="M13 36h36v5H13zm5 5h26l-4 8H22z" fill="#fff"/>' +
+    '<circle cx="23" cy="51" r="5" fill="#27221f"/><circle cx="40" cy="51" r="5" fill="#27221f"/>' +
+    '<path d="M25 57h13" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>' +
     '</svg>';
-}
-function logoReserva(img) {
-  try {
-    img.onerror = null;
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarca(img.width || 44));
-  } catch (_) { img.style.display = 'none'; }
 }
 function marcaHTML(opt) {
   const o = opt || {};
-  const px = o.size || 44;
   const linha = o.sub ? '<div class="tagline">' + esc(o.sub) + '</div>'
     : (o.tagline ? '<div class="tagline">Tem de tudo no seu bairro, uai!</div>' : '');
-  return '<img class="brand-logo" src="' + LOGO_APP + '" width="' + px + '" height="' + px +
-    '" alt="Trem de Tudo" onerror="logoReserva(this)">' +
-    '<div><div class="wordmark">Trem<span class="de">de</span><span class="tudo">Tudo</span></div>' + linha + '</div>';
+  return '<span class="brand-arrival" aria-label="Trem de Tudo">' +
+    '<span class="brand-engine" aria-hidden="true">' + svgMarca(48) + '</span>' +
+    '<span class="brand-copy"><span class="wordmark"><span class="word-car">Trem</span><span class="de">de</span><span class="word-car tudo">Tudo</span></span>' + linha + '</span>' +
+    '</span>';
 }
+// Mantem compatibilidade com as paginas que chamam brandHTML.
+function brandHTML(opt) { return marcaHTML(opt); }
 // Foto da loja na lista. Sem logo, mostra o ícone da categoria.
 function marcaLoja(loja, px) {
   const t = px || 48;
