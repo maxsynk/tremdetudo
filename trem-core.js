@@ -1,5 +1,5 @@
 /* ======================================================================
-   trem-core.js v3 — compartilhado pelas telas
+   trem-core.js v3.1 — compartilhado pelas telas
    Tema · utilidades · marca · Enter nos formulários · sessão por papel ·
    e a camada tremApi, que fala com o Worker quando o api.js está
    configurado e, quando não está, roda o mesmo sistema no banco local
@@ -23,8 +23,11 @@ function applyTheme() {
   try { escuroNoSistema = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) {}
   const dark = themeMode === 'dark' || (themeMode === 'auto' && escuroNoSistema);
   document.documentElement.setAttribute('data-tema', dark ? 'dark' : 'light');
-  const meta = metaTema();
-  if (meta) meta.setAttribute('content', dark ? '#0F0F0F' : '#FFFFFF');
+  // atualiza todas as metas theme-color (as paginas tem mais de uma)
+  const metas = document.getElementsByTagName('meta');
+  for (let i = 0; i < metas.length; i++) {
+    if (metas[i].getAttribute('name') === 'theme-color') metas[i].setAttribute('content', dark ? '#0F0F0F' : '#FFFFFF');
+  }
   const el = document.getElementById('theme-btn');
   const icon = el ? el.querySelector('i') : null;
   if (icon) icon.className = 'fa-solid ' + THEME_ICON[themeMode];

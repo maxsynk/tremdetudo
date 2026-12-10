@@ -14,20 +14,9 @@
 
   var doc = document.documentElement;
 
-  function escuro() {
-    var v = '';
-    try { // tema salvo pelo app (qualquer chave com "tema" ou "theme")
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        if (/tema|theme/i.test(k)) {
-          var x = String(localStorage.getItem(k) || '').toLowerCase();
-          if (/dark|escuro|claro|light/.test(x)) { v = x; break; }
-        }
-      }
-    } catch (e) {}
-    if (!v) v = (doc.getAttribute('data-tema') || doc.getAttribute('data-theme') || '').toLowerCase();
-    if (/dark|escuro/.test(v)) return true;
-    if (/light|claro/.test(v)) return false;
+  function escuro() { // o trem-core.js ja resolve "automatico" e grava data-tema="dark" ou "light"
+    var v = (doc.getAttribute('data-tema') || doc.getAttribute('data-theme') || '').toLowerCase();
+    if (v) return v === 'dark';
     return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   }
 
@@ -58,7 +47,7 @@
   window.TremSplash = { sync: syncSplash, config: CFG };
 
   try {
-    new MutationObserver(syncSplash).observe(doc, { attributes: true, attributeFilter: ['data-tema', 'data-theme', 'class'] });
+    new MutationObserver(syncSplash).observe(doc, { attributes: true, attributeFilter: ['data-tema', 'data-theme'] });
   } catch (e) {}
   document.addEventListener('DOMContentLoaded', function () { setTimeout(syncSplash, 0); });
   window.addEventListener('load', syncSplash);
