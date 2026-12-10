@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Entregador | Trem de Tudo">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}</style>
+<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -199,7 +199,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Entregador"><span class="brand-sub-v6">Entregador</span>';
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Entregador"><span class="brand-sub-v6">Entregador</span></span>';
   trocarTab('disponiveis');
   ligarEnter('l-wa', entrar);
   ligarEnter('l-senha', entrar);

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#FFFFFF">
-<title>Trem de Tudo | Tem de tudo quanto é trem, uai!</title>
+<title>Trem de Tudo | Tem de tudo no seu bairro, uai!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Trem de Tudo">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}</style>
+<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -223,7 +223,7 @@ async function cairParaPrototipo() {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6">Tem de tudo quanto é trem, uai!<</span>';
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
   renderCats(); renderChips();
 
   window.addEventListener('scroll', function () {
