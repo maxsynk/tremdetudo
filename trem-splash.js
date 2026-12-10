@@ -3,9 +3,9 @@
 (function () {
   /* ====== CONFIG: mude aqui ====== */
   var CFG = {
-    tempo: 5200,          // ms que o splash fica na tela (depois do load). A animacao do SVG dura 2800
-    tempoReduzido: 2400,  // ms para quem usa "reduzir movimento"
-    limite: 5200,          // ms maximo, mesmo se a pagina demorar a carregar
+    tempo: 6000,          // ms que o splash fica na tela (depois do load). A animacao do SVG dura 2800
+    tempoReduzido: 3500,  // ms para quem usa "reduzir movimento"
+    limite: 7000,          // ms maximo, mesmo se a pagina demorar a carregar
     tagline: 'Tem de tudo quanto é trem, UAI!',
     svgEscuro: 'splash_trem_de_tudo-v6.svg',        // para fundo preto
     svgClaro: 'splash_trem_de_tudo-v6-claro.svg'    // para fundo branco
