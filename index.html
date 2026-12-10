@@ -74,6 +74,7 @@
   <nav class="tabbar">
     <button class="tab on" onclick="goHome()"><i class="fa-solid fa-house"></i>Inicio</button>
     <button class="tab" onclick="openOrders()"><i class="fa-solid fa-receipt"></i>Pedidos<span class="dot-new hidden" id="orders-dot"></span></button>
+    <button class="tab" onclick="openParceiros()"><i class="fa-solid fa-store"></i>Parceiros</button>
   </nav>
 
   <div class="cartbar hidden" id="cartbar" onclick="openCart()">
@@ -119,6 +120,25 @@
 </div>
 
 <!-- Conta -->
+<!-- Acesso de parceiros: loja e entregador -->
+<div class="overlay top hidden" id="parceiros-ov">
+  <div class="sheet">
+    <div class="sheet-head"><b class="h2">Area de parceiros</b><button class="iconbtn" onclick="closeParceiros()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack">
+      <a class="card row" href="loja.html" style="text-decoration:none;color:inherit">
+        <div class="tile brand"><i class="fa-solid fa-store"></i></div>
+        <div class="grow"><div class="bold">Sou lojista</div><div class="small muted">Acessar o painel da minha loja</div></div>
+        <i class="fa-solid fa-chevron-right muted"></i>
+      </a>
+      <a class="card row" href="entregador.html" style="text-decoration:none;color:inherit">
+        <div class="tile brand"><i class="fa-solid fa-motorcycle"></i></div>
+        <div class="grow"><div class="bold">Sou entregador</div><div class="small muted">Acessar o app de entregas</div></div>
+        <i class="fa-solid fa-chevron-right muted"></i>
+      </a>
+    </div>
+  </div>
+</div>
+
 <div class="overlay top hidden" id="conta-ov">
   <div class="sheet">
     <div class="sheet-head"><b class="h2">Sua conta</b><button class="iconbtn" onclick="closeConta()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
@@ -304,6 +324,8 @@ function abrirConta() {
     '<p class="small muted center">Enderecos salvos entram na proxima etapa.</p>';
   $('conta-ov').classList.remove('hidden');
 }
+function openParceiros() { $('parceiros-ov').classList.remove('hidden'); }
+function closeParceiros() { $('parceiros-ov').classList.add('hidden'); }
 function closeConta() { $('conta-ov').classList.add('hidden'); }
 function sairConta() { tremApi.sair(); USUARIO = null; closeConta(); toast('Voce saiu da conta.'); }
 

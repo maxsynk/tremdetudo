@@ -3,7 +3,7 @@
 (function () {
   /* ====== CONFIG: mude aqui ====== */
   var CFG = {
-    tempo: 3600,          // ms que o splash fica na tela (depois do load). A animacao do SVG dura 2800
+    tempo: 4200,          // ms que o splash fica na tela (depois do load). A animacao do SVG dura 2800
     tempoReduzido: 1200,  // ms para quem usa "reduzir movimento"
     limite: 5200,          // ms maximo, mesmo se a pagina demorar a carregar
     tagline: 'Tem de tudo quanto é trem, UAI!',
