@@ -17,7 +17,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Entregador | Trem de Tudo">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}</style>
+<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}
+.hero-ent{padding:6px 2px 2px}.hero-ent h1{font-size:22px;line-height:1.2;font-weight:800;margin:0 0 4px;color:var(--ink)}.hero-ent p{margin:0;font-size:13px;color:var(--muted)}
+.perks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perk{border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:11px;font-weight:600;color:var(--ink)}.perk i{display:block;font-size:17px;margin-bottom:5px;color:var(--brand,#F57C00)}
+.steps{display:flex;align-items:center;gap:6px}.steps .st{flex:1;height:5px;border-radius:9px;background:var(--line)}.steps .st.on{background:var(--brand,#F57C00)}
+.step-head{display:flex;justify-content:space-between;align-items:baseline}.step-head b{font-size:15px}.step-head span{font-size:12px;color:var(--muted)}
+.etapa{display:none}.etapa.on{display:flex;flex-direction:column;gap:12px}
+.fgrp{display:flex;flex-direction:column;gap:5px}.fgrp>label{font-size:12px;font-weight:600;color:var(--muted)}.fgrp .opt{font-weight:500;opacity:.8}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pw{position:relative}.pw .field{padding-right:44px}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);width:40px;height:40px;font-size:15px}
+.vcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vcard{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:14px 8px;text-align:center;font-weight:700;font-size:14px}.vcard i{display:block;font-size:24px;margin-bottom:6px}.vcard small{display:block;font-weight:500;font-size:11px;color:var(--muted);margin-top:2px}.vcard.on{border-color:var(--brand,#F57C00);box-shadow:0 0 0 3px rgba(245,124,0,.15)}.vcard.on i{color:var(--brand,#F57C00)}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.doc{position:relative;border:1.5px dashed var(--line);border-radius:14px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px;font-size:12px;font-weight:600;color:var(--ink);overflow:hidden;cursor:pointer}.doc i{font-size:20px;color:var(--muted)}.doc small{font-weight:500;color:var(--muted);font-size:10.5px}.doc input{display:none}.doc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.doc.ok{border-style:solid;border-color:#2e9e5b}.doc .rm{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;z-index:2}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--muted);line-height:1.4}.ck input{margin-top:2px;width:18px;height:18px;flex:none}
+.resumo{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:13px}.resumo div{display:flex;justify-content:space-between;gap:10px}.resumo span{color:var(--muted)}.resumo b{text-align:right;word-break:break-word}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.35}.fgrp.err .field{border-color:#d93025}.fgrp .msg{display:none;font-size:11.5px;color:#d93025}.fgrp.err .msg{display:block}
+.nav2{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.stbox{display:flex;gap:10px;align-items:flex-start}.stbox i{margin-top:2px}
+.prow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.prow:last-child{border:0}.prow span{color:var(--muted)}.prow b{text-align:right;word-break:break-word}
+</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -34,28 +51,94 @@
 
     <!-- ENTRAR / CADASTRAR -->
     <div id="bloco-entrar" class="stack">
-      <div class="card stack">
+      <div class="hero-ent" id="hero-ent">
+        <h1>Entregue no seu bairro.<br>Ganhe por corrida.</h1>
+        <p>Cadastro gratuito, de moto ou de bicicleta.</p>
+      </div>
+      <div class="perks" id="perks">
+        <div class="perk"><i class="fa-solid fa-bolt"></i>Corridas perto de você</div>
+        <div class="perk"><i class="fa-solid fa-clock"></i>Você faz seu horário</div>
+        <div class="perk"><i class="fa-solid fa-wallet"></i>Ganhos na tela</div>
+      </div>
+      <div class="card stack" id="card-login">
         <h2 class="h2">Entrar</h2>
         <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
-        <input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go">
+        <div class="pw"><input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go"><button type="button" onclick="verSenha('l-senha',this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button></div>
         <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
         <button class="btn btn-ghost btn-block" onclick="mostrarCadastro()">Quero ser entregador</button>
       </div>
 
       <div class="card stack hidden" id="card-cadastro">
-        <h2 class="h2">Cadastro de entregador</h2>
-        <p class="small muted">Depois de se cadastrar, o gestor do bairro precisa aprovar. Voce recebe o aviso quando liberar.</p>
-        <input id="c-nome" class="field" placeholder="Seu nome" enterkeyhint="next">
-        <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
-        <input id="c-senha" class="field" type="password" placeholder="Senha (min. 6)" enterkeyhint="next">
-        <select id="c-bairro" class="field"></select>
-        <div class="label">Como voce entrega?</div>
-        <div class="choices">
-          <button class="choice on" id="ch-moto" onclick="setVeiculo('moto', this)">Moto</button>
-          <button class="choice" id="ch-bike" onclick="setVeiculo('bicicleta', this)">Bicicleta</button>
+        <h2 class="h2">Quero ser entregador</h2>
+        <div class="steps" id="steps"><span class="st on"></span><span class="st"></span><span class="st"></span></div>
+        <div class="step-head"><b id="etapa-titulo">Seus dados</b><span id="etapa-num">Passo 1 de 3</span></div>
+
+        <!-- PASSO 1 -->
+        <div class="etapa on" id="etapa-1">
+          <div class="fgrp" id="g-nome"><label>Nome completo</label><input id="c-nome" class="field" autocomplete="name" placeholder="Como está no seu documento"><span class="msg">Informe nome e sobrenome.</span></div>
+          <div class="f2">
+            <div class="fgrp" id="g-cpf"><label>CPF</label><input id="c-cpf" class="field" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"><span class="msg">CPF inválido.</span></div>
+            <div class="fgrp" id="g-nasc"><label>Nascimento</label><input id="c-nasc" class="field" type="date"><span class="msg">Precisa ter 18 anos ou mais.</span></div>
+          </div>
+          <div class="fgrp" id="g-wa"><label>WhatsApp</label><input id="c-wa" class="field" inputmode="numeric" placeholder="DDD + número" maxlength="11" autocomplete="tel"><span class="msg">Digite DDD + número (10 ou 11 dígitos).</span></div>
+          <div class="fgrp" id="g-email"><label>E-mail <span class="opt">(opcional)</span></label><input id="c-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email"><span class="msg">E-mail inválido.</span></div>
+          <div class="fgrp" id="g-bairro"><label>Bairro onde vai rodar</label><select id="c-bairro" class="field"></select><span class="msg">Escolha o bairro.</span></div>
+          <div class="fgrp" id="g-senha"><label>Senha</label><div class="pw"><input id="c-senha" class="field" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"><button type="button" onclick="verSenha('c-senha',this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button></div><span class="msg">A senha precisa ter 6 caracteres ou mais.</span></div>
+          <div class="fgrp" id="g-senha2"><label>Repita a senha</label><input id="c-senha2" class="field" type="password" placeholder="Digite de novo" autocomplete="new-password"><span class="msg">As senhas não conferem.</span></div>
         </div>
-        <button class="btn btn-primary btn-block" onclick="cadastrar()">Criar meu cadastro</button>
-        <button class="btn btn-ghost btn-block" onclick="document.getElementById('card-cadastro').classList.add('hidden')">Voltar</button>
+
+        <!-- PASSO 2 -->
+        <div class="etapa" id="etapa-2">
+          <div class="label">Como você entrega?</div>
+          <div class="vcards">
+            <button type="button" class="vcard on" id="ch-moto" onclick="setVeiculo('moto', this)"><i class="fa-solid fa-motorcycle"></i>Moto<small>Precisa de CNH A</small></button>
+            <button type="button" class="vcard" id="ch-bike" onclick="setVeiculo('bicicleta', this)"><i class="fa-solid fa-bicycle"></i>Bicicleta<small>Sem CNH e sem placa</small></button>
+          </div>
+
+          <div class="etapa-sub stack" id="bloco-moto">
+            <div class="f2">
+              <div class="fgrp" id="g-placa"><label>Placa</label><input id="c-placa" class="field" placeholder="ABC1D23" maxlength="8" autocapitalize="characters"><span class="msg">Placa inválida.</span></div>
+              <div class="fgrp" id="g-modelo"><label>Modelo e cor</label><input id="c-modelo" class="field" placeholder="Ex.: CG 160 preta"><span class="msg">Informe o modelo.</span></div>
+            </div>
+            <div class="f2">
+              <div class="fgrp" id="g-cnh"><label>CNH</label><select id="c-cnh" class="field"><option value="">Selecione</option><option value="A">Categoria A</option><option value="AB">Categoria AB</option><option value="outra">Outra / em andamento</option></select><span class="msg">Informe sua CNH.</span></div>
+              <div class="fgrp"><label>Atividade remunerada (EAR)</label><select id="c-ear" class="field"><option value="">Não sei</option><option value="sim">Tem EAR</option><option value="nao">Não tem</option></select></div>
+            </div>
+            <p class="hint">A CNH precisa estar válida. Se ainda não tem EAR, você pode se cadastrar e o gestor orienta o que falta.</p>
+          </div>
+
+          <div class="etapa-sub stack hidden" id="bloco-bike">
+            <div class="fgrp"><label>Tipo de bicicleta</label><select id="c-biketipo" class="field"><option value="comum">Comum</option><option value="eletrica">Elétrica</option></select></div>
+            <div class="fgrp"><label>Mochila ou bag para entregas?</label><select id="c-bag" class="field"><option value="sim">Tenho</option><option value="nao">Ainda não</option></select></div>
+            <p class="hint">De bicicleta basta um documento com foto. Sem CNH e sem placa.</p>
+          </div>
+        </div>
+
+        <!-- PASSO 3 -->
+        <div class="etapa" id="etapa-3">
+          <div class="label">Documentos <span class="hint">(pode enviar depois, mas agiliza a aprovação)</span></div>
+          <div class="docs" id="docs">
+            <label class="doc" id="doc-selfie"><i class="fa-solid fa-face-smile"></i>Selfie<small>Rosto visível, com luz</small><input type="file" accept="image/*" capture="user" onchange="pegarDoc('selfie',this)"></label>
+            <label class="doc" id="doc-rg"><i class="fa-solid fa-id-card"></i>Documento com foto<small>RG ou CNH, frente</small><input type="file" accept="image/*" onchange="pegarDoc('rg',this)"></label>
+            <label class="doc" id="doc-cnh"><i class="fa-solid fa-address-card"></i>CNH<small>Só para moto</small><input type="file" accept="image/*" onchange="pegarDoc('cnh',this)"></label>
+            <label class="doc" id="doc-crlv"><i class="fa-solid fa-file-lines"></i>Documento da moto<small>CRLV, só para moto</small><input type="file" accept="image/*" onchange="pegarDoc('crlv',this)"></label>
+          </div>
+          <div class="fgrp" style="margin-top:4px"><label>Chave Pix para receber <span class="opt">(opcional agora)</span></label>
+            <div class="f2" style="grid-template-columns:1fr 2fr">
+              <select id="c-pixtipo" class="field"><option value="cpf">CPF</option><option value="telefone">Celular</option><option value="email">E-mail</option><option value="aleatoria">Aleatória</option></select>
+              <input id="c-pix" class="field" placeholder="Sua chave">
+            </div>
+            <span class="hint">A chave precisa estar no seu próprio nome (mesmo CPF do cadastro).</span>
+          </div>
+          <div class="resumo" id="resumo"></div>
+          <label class="ck"><input type="checkbox" id="c-aceite"><span>Confirmo que os dados são verdadeiros e que o gestor do bairro pode analisar meu cadastro.</span></label>
+        </div>
+
+        <div class="nav2">
+          <button class="btn btn-ghost" id="btn-voltar" onclick="voltarEtapa()">Cancelar</button>
+          <button class="btn btn-primary" id="btn-avancar" onclick="avancarEtapa()">Continuar</button>
+        </div>
+        <p class="small muted center">Depois do cadastro, o gestor do bairro analisa e libera seu acesso.</p>
       </div>
 
       <div class="notice hidden" id="aviso-vitrine">
@@ -92,7 +175,7 @@
 
       <div class="notice hidden" id="aviso-aprovacao">
         <i class="fa-solid fa-hourglass-half"></i>
-        <div><b>Cadastro em analise.</b> O gestor do bairro precisa aprovar o seu cadastro antes de voce aceitar corridas.</div>
+        <div><b>Cadastro em análise.</b> O gestor do bairro vai conferir seus dados e liberar o acesso. Você será avisado. Enquanto isso, já pode explorar o app.</div>
       </div>
 
       <div class="kpis two" id="kpis"></div>
@@ -101,6 +184,7 @@
         <button data-tab="disponiveis" onclick="trocarTab('disponiveis')">Disponiveis</button>
         <button data-tab="minhas" onclick="trocarTab('minhas')">Minhas</button>
         <button data-tab="ganhos" onclick="trocarTab('ganhos')">Ganhos</button>
+        <button data-tab="perfil" onclick="trocarTab('perfil')">Perfil</button>
       </div>
 
       <section id="tab-disponiveis" class="stack">
@@ -123,6 +207,11 @@
       <section id="tab-ganhos" class="stack hidden">
         <h2 class="h2">Meus ganhos</h2>
         <div class="card stack" id="card-ganhos"></div>
+      </section>
+
+      <section id="tab-perfil" class="stack hidden">
+        <h2 class="h2">Meu perfil</h2>
+        <div class="card" id="card-perfil"></div>
       </section>
     </div>
   </div>
@@ -201,6 +290,11 @@ var VITRINE = {
 document.addEventListener('DOMContentLoaded', async function () {
   $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Entregador"><span class="brand-sub-v6">Entregador</span></span>';
   trocarTab('disponiveis');
+  $('c-cpf').addEventListener('input', function () { var d = soDigitos(this.value).slice(0, 11); this.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); });
+  ['c-wa','l-wa'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = soDigitos(this.value).slice(0, 11); }); });
+  $('c-placa').addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7); });
+  $('c-nasc').max = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('.fgrp .field').forEach(function (el) { el.addEventListener('input', function () { var g = el.closest('.fgrp'); if (g) g.classList.remove('err'); }); });
   ligarEnter('l-wa', entrar);
   ligarEnter('l-senha', entrar);
   var digitos = ['d1','d2','d3','d4'];
@@ -259,15 +353,137 @@ function ligarVitrine() {
   $('nome-user').textContent = USUARIO.nome;
   $('av-user').textContent = String(USUARIO.nome).charAt(0).toUpperCase();
   $('painel').classList.remove('hidden');
-  pintarDisponivel(); pintarKpis(); pintarCorridas(); pintarMinhas(); pintarGanhos();
+  pintarDisponivel(); pintarKpis(); pintarCorridas(); pintarMinhas(); pintarGanhos(); pintarPerfil();
 }
 
-function mostrarCadastro() { $('card-cadastro').classList.remove('hidden'); }
+var etapa = 1, DOCS = {}, ETAPAS = ['Seus dados','Seu veículo','Documentos e Pix'];
 
+function mostrarCadastro() {
+  $('card-login').classList.add('hidden');
+  $('hero-ent').classList.add('hidden'); $('perks').classList.add('hidden');
+  $('card-cadastro').classList.remove('hidden');
+  irEtapa(1);
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function fecharCadastro() {
+  $('card-cadastro').classList.add('hidden');
+  $('card-login').classList.remove('hidden');
+  $('hero-ent').classList.remove('hidden'); $('perks').classList.remove('hidden');
+}
 function setVeiculo(v, el) {
   veiculo = v;
   ['ch-moto','ch-bike'].forEach(function (i) { $(i).classList.remove('on'); });
   el.classList.add('on');
+  $('bloco-moto').classList.toggle('hidden', v !== 'moto');
+  $('bloco-bike').classList.toggle('hidden', v === 'moto');
+  $('doc-cnh').style.display = $('doc-crlv').style.display = (v === 'moto') ? '' : 'none';
+}
+function verSenha(id, btn) {
+  var el = $(id); var ver = el.type === 'password';
+  el.type = ver ? 'text' : 'password';
+  btn.innerHTML = '<i class="fa-solid fa-eye' + (ver ? '-slash' : '') + '"></i>';
+}
+function irEtapa(n) {
+  etapa = n;
+  [1,2,3].forEach(function (i) { $('etapa-' + i).classList.toggle('on', i === n); });
+  document.querySelectorAll('#steps .st').forEach(function (b, i) { b.classList.toggle('on', i < n); });
+  $('etapa-titulo').textContent = ETAPAS[n - 1];
+  $('etapa-num').textContent = 'Passo ' + n + ' de 3';
+  $('btn-voltar').textContent = n === 1 ? 'Cancelar' : 'Voltar';
+  $('btn-avancar').textContent = n === 3 ? 'Enviar cadastro' : 'Continuar';
+  if (n === 3) pintarResumo();
+  setVeiculo(veiculo, $(veiculo === 'moto' ? 'ch-moto' : 'ch-bike'));
+}
+function voltarEtapa() { if (etapa === 1) fecharCadastro(); else irEtapa(etapa - 1); }
+function avancarEtapa() {
+  if (!validarEtapa(etapa)) return;
+  if (etapa < 3) { irEtapa(etapa + 1); window.scrollTo({ top:0, behavior:'smooth' }); } else cadastrar();
+}
+
+function marcar(id, ok) { $(id).classList.toggle('err', !ok); return ok; }
+function soDigitos(v) { return String(v || '').replace(/\D/g, ''); }
+function cpfValido(c) {
+  c = soDigitos(c);
+  if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  for (var t = 9; t < 11; t++) {
+    var soma = 0;
+    for (var i = 0; i < t; i++) soma += Number(c[i]) * (t + 1 - i);
+    var dv = ((soma * 10) % 11) % 10;
+    if (dv !== Number(c[t])) return false;
+  }
+  return true;
+}
+function idadeDe(iso) {
+  if (!iso) return 0;
+  var n = new Date(iso + 'T00:00:00'), h = new Date();
+  var i = h.getFullYear() - n.getFullYear();
+  if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) i--;
+  return i;
+}
+function placaValida(p) { return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); }
+
+function validarEtapa(n) {
+  var ok = true, primeiro = null;
+  function chk(id, cond) { if (!marcar(id, cond)) { ok = false; if (!primeiro) primeiro = id; } }
+  if (n === 1) {
+    chk('g-nome', $('c-nome').value.trim().split(/\s+/).filter(Boolean).length >= 2);
+    chk('g-cpf', cpfValido($('c-cpf').value));
+    var idade = idadeDe($('c-nasc').value);
+    chk('g-nasc', idade >= 18 && idade < 100);
+    var wa = soDigitos($('c-wa').value);
+    chk('g-wa', wa.length === 10 || wa.length === 11);
+    var em = $('c-email').value.trim();
+    chk('g-email', !em || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em));
+    chk('g-bairro', !!Number($('c-bairro').value));
+    chk('g-senha', $('c-senha').value.length >= 6);
+    chk('g-senha2', $('c-senha2').value === $('c-senha').value && !!$('c-senha2').value);
+  }
+  if (n === 2 && veiculo === 'moto') {
+    chk('g-placa', placaValida($('c-placa').value));
+    chk('g-modelo', $('c-modelo').value.trim().length >= 2);
+    chk('g-cnh', !!$('c-cnh').value);
+  }
+  if (n === 3 && !$('c-aceite').checked) { ok = false; toast('Marque a confirmação para enviar.'); }
+  if (!ok && primeiro) { var el = $(primeiro); el.scrollIntoView({ behavior:'smooth', block:'center' }); if (!$(primeiro).querySelector('select')) { var f = el.querySelector('input'); if (f) f.focus(); } }
+  return ok;
+}
+
+function pintarResumo() {
+  var l = [['Nome', $('c-nome').value.trim()], ['WhatsApp', soDigitos($('c-wa').value)], ['Veículo', veiculo === 'moto' ? ('Moto ' + $('c-placa').value.toUpperCase()) : 'Bicicleta'],
+           ['Documentos enviados', Object.keys(DOCS).length + ' de ' + (veiculo === 'moto' ? 4 : 2)]];
+  $('resumo').innerHTML = l.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('');
+}
+
+/* fotos: reduz antes de enviar (celular grande = arquivo pesado) */
+function pegarDoc(chave, input) {
+  var f = input.files && input.files[0];
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var max = 1000, r = Math.min(1, max / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * r); cv.height = Math.round(img.height * r);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      DOCS[chave] = cv.toDataURL('image/jpeg', 0.7);
+      pintarDoc(chave);
+    };
+    img.onerror = function () { toast('Não consegui ler essa imagem.'); };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function pintarDoc(chave) {
+  var box = $('doc-' + chave);
+  var velho = box.querySelector('img'); if (velho) velho.remove();
+  var rm = box.querySelector('.rm'); if (rm) rm.remove();
+  box.classList.toggle('ok', !!DOCS[chave]);
+  if (!DOCS[chave]) return;
+  var im = document.createElement('img'); im.src = DOCS[chave]; im.alt = chave; box.appendChild(im);
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'rm'; b.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+  b.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); delete DOCS[chave]; box.querySelector('input').value = ''; pintarDoc(chave); };
+  box.appendChild(b);
 }
 
 function mostrarErro(msg) {
@@ -292,23 +508,36 @@ async function entrar() {
 }
 
 async function cadastrar() {
+  var moto = veiculo === 'moto';
   var dados = {
     papel: 'entregador',
     nome: $('c-nome').value.trim(),
-    whatsapp: $('c-wa').value.trim(),
+    whatsapp: soDigitos($('c-wa').value),
     senha: $('c-senha').value,
     bairro_id: Number($('c-bairro').value),
-    veiculo: veiculo
+    veiculo: veiculo,
+    cpf: soDigitos($('c-cpf').value),
+    nascimento: $('c-nasc').value,
+    email: $('c-email').value.trim() || null,
+    placa: moto ? $('c-placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '') : null,
+    modelo_veiculo: moto ? $('c-modelo').value.trim() : null,
+    cnh_categoria: moto ? $('c-cnh').value : null,
+    cnh_ear: moto ? ($('c-ear').value || null) : null,
+    bike_tipo: moto ? null : $('c-biketipo').value,
+    bike_bag: moto ? null : $('c-bag').value,
+    pix_tipo: $('c-pix').value.trim() ? $('c-pixtipo').value : null,
+    pix_chave: $('c-pix').value.trim() || null,
+    documentos: DOCS
   };
-  if (!dados.nome || !dados.whatsapp || !dados.senha) return toast('Preencha nome, WhatsApp e senha.');
-  if (dados.senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
-  if (!dados.bairro_id) return toast('Escolha o bairro.');
+  var btn = $('btn-avancar'); btn.disabled = true; btn.textContent = 'Enviando...';
   try {
     await tremIr('/api/cadastro', { method:'POST', body: dados });
-    toast('Cadastro enviado. Agora entre com o WhatsApp e a senha.');
-    $('card-cadastro').classList.add('hidden');
+    toast('Cadastro enviado! Agora entre com seu WhatsApp e senha.');
     $('l-wa').value = dados.whatsapp;
-  } catch (e) { toast(e.message); }
+    DOCS = {}; ['selfie','rg','cnh','crlv'].forEach(pintarDoc);
+    fecharCadastro();
+  } catch (e) { toast(e.message || 'Não consegui enviar o cadastro.'); }
+  btn.disabled = false; btn.textContent = 'Enviar cadastro';
 }
 
 function sair() { api.sair(); location.reload(); }
@@ -328,14 +557,14 @@ async function carregarTudo() {
   }
   $('painel').classList.remove('hidden');
   $('aviso-aprovacao').classList.toggle('hidden', !!USUARIO.aprovado);
-  pintarDisponivel();
+  pintarDisponivel(); pintarPerfil();
   await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
   pintarKpis();
 }
 
 function trocarTab(t) {
   tab = t;
-  ['disponiveis','minhas','ganhos'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+  ['disponiveis','minhas','ganhos','perfil'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
 }
 
@@ -503,6 +732,18 @@ async function confirmarEntrega() {
     else if (semRota(e)) toast('A rota de confirmar entrega ainda nao esta publicada no Worker.');
     else toast(e.message);
   }
+}
+
+/* ---------- perfil ---------- */
+function pintarPerfil() {
+  var u = USUARIO || {}, l = [];
+  function add(r, v) { if (v) l.push('<div class="prow"><span>' + r + '</span><b>' + esc(String(v)) + '</b></div>'); }
+  add('Nome', u.nome); add('WhatsApp', u.whatsapp);
+  add('Veículo', u.veiculo === 'bicicleta' ? 'Bicicleta' : (u.veiculo ? 'Moto' : ''));
+  add('Placa', u.placa); add('Bairro', u.bairro);
+  add('Pix', u.pix_chave ? ((u.pix_tipo || 'Chave') + ': ' + u.pix_chave) : '');
+  l.push('<div class="prow"><span>Situação</span><span class="tag ' + (u.aprovado ? 'ok' : 'brand') + '">' + (u.aprovado ? 'Ativo' : 'Em análise') + '</span></div>');
+  $('card-perfil').innerHTML = l.join('');
 }
 
 /* ---------- ganhos ---------- */
