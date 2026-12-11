@@ -138,6 +138,20 @@
   white-space:nowrap;transition:transform .15s ease}
 .parceiro-card .btn-parceiro:active{transform:scale(.95)}
 
+/* Link secundário "Não tem acesso" dentro do card */
+.link-acesso{background:none;border:0;padding:4px 0 0;color:#FFD84D;font-size:11px;
+  font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+  text-align:left;line-height:1.3}
+.link-acesso:hover{text-decoration:underline}
+.link-acesso i{font-size:10px}
+
+/* Opção card no painel de parceiros */
+.card-opcao{display:flex;align-items:center;gap:12px;padding:12px;
+  background:var(--card,#fff);border:1px solid var(--line,#e5e5e5);
+  border-radius:14px;cursor:pointer;width:100%;text-align:left;
+  color:inherit;font:inherit;transition:background .15s ease}
+.card-opcao:hover{background:var(--bg,#fafafa)}
+
 /* Micro-animação de entrada */
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .fade-up{animation:fadeUp .38s cubic-bezier(.2,.8,.2,1) both}
@@ -284,6 +298,14 @@
         <div class="grow"><div class="bold">Sou entregador</div><div class="small muted">Acessar o app de entregas</div></div>
         <i class="fa-solid fa-chevron-right muted"></i>
       </a>
+      <button class="card-opcao" onclick="closeParceiros();abrirSolicitarAcesso()">
+        <div class="tile brand"><i class="fa-solid fa-headset"></i></div>
+        <div class="grow">
+          <div class="bold">Não tenho acesso</div>
+          <div class="small muted">Pedir cadastro ou liberação ao gestor do bairro</div>
+        </div>
+        <i class="fa-solid fa-chevron-right muted"></i>
+      </button>
     </div>
   </div>
 </div>
@@ -295,14 +317,25 @@
   </div>
 </div>
 
+<!-- Solicitar acesso / cadastro ao gestor -->
+<div class="overlay top hidden" id="solicitar-ov">
+  <div class="sheet">
+    <div class="sheet-head">
+      <b class="h2">Solicitar acesso</b>
+      <button class="iconbtn" onclick="fecharSolicitarAcesso()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="sheet-body stack" id="sa-body"></div>
+  </div>
+</div>
+
 <script>
 /* =====================================================================
-   Trem de Tudo - Morador (index.html) v5
+   Trem de Tudo - Morador (index.html) v6
    - Destaques divididos em 2 banners (rotacao 4s)
    - Banner promocional rotativo
    - Trilha "Mais pedidos" com produtos
    - Favoritos (localStorage)
-   - CTA "Seja parceiro" no rodape
+   - CTA "Seja parceiro" no rodape + canal de solicitacao ao gestor
    Base original 100% preservada.
    ===================================================================== */
 
@@ -903,7 +936,7 @@ function renderTrails() {
   }).join('');
 }
 
-/* ===================== SEJA PARCEIRO ===================== */
+/* ===================== SEJA PARCEIRO (com link "não tenho acesso") ===================== */
 function renderSejaParceiro() {
   var box = $('seja-parceiro'); if (!box) return;
   if (isFiltroAtivo()) { box.innerHTML = ''; return; }
@@ -913,12 +946,140 @@ function renderSejaParceiro() {
       '<div class="grow" style="min-width:0">' +
         '<b>Tem um comércio?</b>' +
         '<div class="small">Coloque no Trem de Tudo e venda pro bairro todo.</div>' +
+        '<button class="link-acesso" onclick="abrirSolicitarAcesso()">' +
+          '<i class="fa-solid fa-headset"></i> Já é parceiro ou não tem acesso? Falar com o gestor' +
+        '</button>' +
       '</div>' +
       '<a href="loja.html" class="btn-parceiro">Cadastrar</a>' +
     '</div>';
 }
 
 function goHome() { closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
+
+/* ===================== SOLICITAR ACESSO AO GESTOR ===================== */
+function abrirSolicitarAcesso() {
+  var ov = $('solicitar-ov');
+  if (!ov) return;
+
+  var cats = CATS.filter(function (c) { return c !== 'Todos'; });
+  var bairros = BAIRROS_API.length
+    ? BAIRROS_API.map(function (b) { return { id: b.id, nome: b.nome }; })
+    : BAIRROS.map(function (b, i) { return { id: i + 1, nome: b }; });
+  var bairroAtual = Number($('bairro').value) || (bairros[0] && bairros[0].id);
+
+  $('sa-body').innerHTML =
+    '<div class="notice" style="background:#EFF6FF;border-color:#BFDBFE;color:#1E3A8A">' +
+      '<i class="fa-solid fa-circle-info"></i>' +
+      '<div>Preencha seus dados. O gestor do bairro vai te chamar no WhatsApp para liberar o acesso.</div>' +
+    '</div>' +
+    '<div><label class="label" for="sa-nome">Seu nome *</label>' +
+      '<input class="field" id="sa-nome" placeholder="Nome completo" autocomplete="name"></div>' +
+    '<div><label class="label" for="sa-wa">WhatsApp *</label>' +
+      '<input class="field" id="sa-wa" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel"></div>' +
+    '<div><label class="label" for="sa-loja">Nome do comercio *</label>' +
+      '<input class="field" id="sa-loja" placeholder="Ex.: Padaria Pao Quente"></div>' +
+    '<div><label class="label" for="sa-cat">Tipo de comercio *</label>' +
+      '<select class="field" id="sa-cat"><option value="">Selecione...</option>' +
+      cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') +
+      '</select></div>' +
+    '<div><label class="label" for="sa-bairro">Bairro *</label>' +
+      '<select class="field" id="sa-bairro">' +
+      bairros.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('') +
+      '</select></div>' +
+    '<div><label class="label" for="sa-msg">Mensagem (opcional)</label>' +
+      '<textarea class="field" id="sa-msg" rows="2" placeholder="Conte o que voce precisa"></textarea></div>' +
+    '<button class="btn btn-primary btn-block" id="sa-enviar" onclick="enviarSolicitacao()">' +
+      '<i class="fa-solid fa-paper-plane"></i> Enviar para o gestor</button>' +
+    '<button class="btn btn-ghost btn-block" onclick="fecharSolicitarAcesso()">Cancelar</button>';
+
+  var sel = $('sa-bairro');
+  if (sel && bairroAtual) sel.value = String(bairroAtual);
+
+  // Pré-preenche se o morador estiver logado
+  if (USUARIO) {
+    if ($('sa-nome')) $('sa-nome').value = USUARIO.nome || '';
+    if ($('sa-wa'))   $('sa-wa').value   = USUARIO.whatsapp || '';
+  }
+
+  ov.classList.remove('hidden');
+  setTimeout(function () { var el = $('sa-nome'); if (el) el.focus(); }, 100);
+}
+
+function fecharSolicitarAcesso() {
+  var ov = $('solicitar-ov');
+  if (ov) ov.classList.add('hidden');
+}
+
+async function enviarSolicitacao() {
+  var nome = (($('sa-nome') || {}).value || '').trim();
+  var wa   = (($('sa-wa')   || {}).value || '').replace(/\D/g, '');
+  var loja = (($('sa-loja') || {}).value || '').trim();
+  var cat  = ($('sa-cat') || {}).value || '';
+  var bairroId = Number(($('sa-bairro') || {}).value) || null;
+  var msg  = (($('sa-msg')  || {}).value || '').trim();
+  var bairroNome = ($('sa-bairro') && $('sa-bairro').selectedOptions[0])
+    ? $('sa-bairro').selectedOptions[0].textContent : '';
+
+  if (!nome) { toast('Informe seu nome.'); return; }
+  if (wa.length < 10) { toast('WhatsApp invalido. Use DDD + numero.'); return; }
+  if (!loja) { toast('Informe o nome do comercio.'); return; }
+  if (!cat)  { toast('Escolha o tipo de comercio.'); return; }
+
+  var dados = {
+    nome: nome, whatsapp: wa, loja_nome: loja,
+    categoria: cat, bairro_id: bairroId, mensagem: msg,
+    criado_em: new Date().toISOString()
+  };
+
+  var btn = $('sa-enviar');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...'; }
+
+  // 1) Tenta enviar pela API (backend precisa do endpoint)
+  try {
+    if (tremApi && typeof tremApi.solicitarAcesso === 'function') {
+      await tremApi.solicitarAcesso(dados);
+      fecharSolicitarAcesso();
+      toast('Pedido enviado! O gestor vai te chamar no WhatsApp.');
+      return;
+    }
+  } catch (e) {
+    console.warn('Falha na API, usando fallback:', e);
+  }
+
+  // 2) Fallback: fila local + WhatsApp do gestor
+  try {
+    var fila = JSON.parse(localStorage.getItem('tt:solicitacoes') || '[]');
+    fila.push(dados);
+    localStorage.setItem('tt:solicitacoes', JSON.stringify(fila));
+  } catch (_) {}
+
+  var gestorWa = String(
+    window.GESTOR_WHATSAPP || (tremApi && tremApi.gestorWhatsapp) || ''
+  ).replace(/\D/g, '');
+
+  var texto =
+    'Ola! Quero cadastrar/acessar meu comercio no Trem de Tudo.\n\n' +
+    'Nome: ' + nome + '\n' +
+    'WhatsApp: ' + wa + '\n' +
+    'Comercio: ' + loja + '\n' +
+    'Tipo: ' + cat + '\n' +
+    (bairroNome ? 'Bairro: ' + bairroNome + '\n' : '') +
+    (msg ? 'Mensagem: ' + msg + '\n' : '');
+
+  if (gestorWa) {
+    var url = 'https://wa.me/' + (gestorWa.length <= 11 ? '55' + gestorWa : gestorWa) +
+              '?text=' + encodeURIComponent(texto);
+    window.open(url, '_blank');
+    fecharSolicitarAcesso();
+    toast('Abrindo WhatsApp do gestor...');
+    return;
+  }
+
+  // 3) Sem numero do gestor: copia texto + salva local
+  try { await navigator.clipboard.writeText(texto); } catch (_) {}
+  fecharSolicitarAcesso();
+  toast('Pedido salvo. Copie a mensagem e envie ao gestor do bairro.');
+}
 
 /* ===================== PAGINA DA LOJA ===================== */
 async function openStore(id) {
