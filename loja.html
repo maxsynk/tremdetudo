@@ -69,6 +69,7 @@
         <button data-tab="pedidos" onclick="trocarTab('pedidos')">Pedidos</button>
         <button data-tab="catalogo" onclick="trocarTab('catalogo')">Catalogo</button>
         <button data-tab="agenda" onclick="trocarTab('agenda')">Agenda</button>
+        <button data-tab="repasses" onclick="trocarTab('repasses')">Repasses</button>
         <button data-tab="ajustes" onclick="trocarTab('ajustes')">Ajustes</button>
       </div>
 
@@ -144,6 +145,23 @@
       </section>
 
       <!-- AJUSTES -->
+      <div id="pag-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.8);align-items:center;justify-content:center;padding:20px">
+        <div class="card stack" style="max-width:420px;width:100%;text-align:center;padding:26px">
+          <div style="font-size:44px">&#128176;</div>
+          <h2 class="h2" style="font-size:22px">PAGAMENTO INFORMADO</h2>
+          <div id="pag-modal-info"></div>
+          <p class="small muted">Confira o valor no seu Pix ou no app da maquininha antes de confirmar.</p>
+          <button class="btn btn-primary btn-block" id="pag-modal-ok">Confirmar pagamento</button>
+          <button class="btn btn-ghost btn-block" id="pag-modal-no">Ainda nao caiu</button>
+        </div>
+      </div>
+
+      <section id="tab-repasses" class="stack hidden">
+        <h2 class="h2">Repasses aos entregadores</h2>
+        <p class="small muted">Taxa de entrega das corridas concluidas. Pague o entregador por Pix e marque como pago.</p>
+        <div class="stack" id="lista-repasses"></div>
+      </section>
+
       <section id="tab-ajustes" class="stack hidden">
         <div class="card">
           <div class="row between">
@@ -165,6 +183,16 @@
               <button class="btn btn-ghost btn-sm" onclick="removerLogo()">Remover logo</button>
             </div>
           </div>
+        </div>
+
+        <div class="card stack">
+          <h2 class="h2">Recebimento dos pedidos</h2>
+          <p class="small muted">O cliente paga direto para voce. Cadastre como quer receber.</p>
+          <input id="r-pix" class="field" placeholder="Sua chave Pix" enterkeyhint="next">
+          <input id="r-link" class="field" inputmode="url" placeholder="Link de pagamento (cartao) - https://..." enterkeyhint="next">
+          <label class="row small"><input type="checkbox" id="r-dinheiro"> Aceitar dinheiro na entrega</label>
+          <input id="r-dmax" class="field" type="number" step="0.01" inputmode="decimal" placeholder="Dinheiro so ate este valor (R$, opcional)">
+          <button class="btn btn-primary btn-block" onclick="salvarRecebimento()">Salvar recebimento</button>
         </div>
 
         <div class="card stack">
@@ -262,12 +290,15 @@ var VITRINE = {
   loja: { id:0, nome:'Mercearia do Ze', categoria:'Mercearia', tipo:'pedido', aberta:1, plano:'destaque',
     logo:null, taxa_entrega_centavos:400, pedido_minimo_centavos:1500, bairro:'Boa Vista' },
   pedidos: [
-    { id:1042, status:'Novo Pedido', entrega:'entrega', endereco:'Rua das Flores, 142', pagamento:'Pix na entrega',
+    { id:1042, status:'Novo Pedido', entrega:'entrega', endereco:'Rua das Flores, 142', pagamento:'Pix', pagamento_status:'informado',
       codigo_entrega:'4821', total_centavos:4068, cliente_nome:'Mariana Silva', cliente_id:9,
       itens:[{ nome:'Arroz Tipo 1 5kg', qty:1, preco_centavos:2690 },{ nome:'Leite Integral 1L', qty:2, preco_centavos:489 }] },
-    { id:1041, status:'Em Preparo', entrega:'entrega', endereco:'Av. Boa Vista, 310', pagamento:'Cartao / Dinheiro',
+    { id:1041, status:'Em Preparo', entrega:'entrega', endereco:'Av. Boa Vista, 310', pagamento:'Dinheiro', pagamento_status:'dinheiro_na_entrega',
       codigo_entrega:'7735', total_centavos:5480, cliente_nome:'Carlos Eduardo', cliente_id:11,
       itens:[{ nome:'Cafe 500g', qty:2, preco_centavos:1750 }] }
+  ],
+  pedidos_extra: [
+    { id:1039, status:'Concluído', entrega:'entrega', endereco:'Rua A, 10', pagamento:'Pix', pagamento_status:'confirmado', codigo_entrega:'1200', total_centavos:3200, taxa_entregador_centavos:400, entregador_nome:'Joao Moto', repasse_pago:0, cliente_nome:'Ana', cliente_id:5, itens:[{ nome:'Cafe 500g', qty:1, preco_centavos:2800 }] }
   ],
   produtos: [
     { id:101, nome:'Arroz Tipo 1 5kg', preco_centavos:2690, unidade:'pacote', foto:null, ativo:1 },
@@ -291,7 +322,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 function ligarVitrine() {
   modoVitrine = true;
-  LOJA = VITRINE.loja; PEDIDOS = VITRINE.pedidos.slice(); PRODUTOS = VITRINE.produtos.slice();
+  LOJA = VITRINE.loja; PEDIDOS = VITRINE.pedidos.concat(VITRINE.pedidos_extra || []); PRODUTOS = VITRINE.produtos.slice();
   AGENDA = []; SERVICOS = []; EQUIPE = [];
   $('aviso-vitrine').classList.remove('hidden');
   $('login-card').classList.add('hidden');
@@ -353,7 +384,7 @@ async function carregarTudo() {
 
 function trocarTab(t) {
   tab = t;
-  ['pedidos','catalogo','agenda','ajustes'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+  ['pedidos','catalogo','agenda','repasses','ajustes'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
 }
 
@@ -377,6 +408,8 @@ function pintarLoja() {
 
   $('r-taxa').value = tremReais(LOJA.taxa_entrega_centavos).toFixed(2);
   $('r-minimo').value = tremReais(LOJA.pedido_minimo_centavos).toFixed(2);
+  $('r-pix').value = LOJA.chave_pix || ''; $('r-link').value = LOJA.link_pagamento || '';
+  $('r-dinheiro').checked = !!LOJA.aceita_dinheiro; $('r-dmax').value = LOJA.dinheiro_max_centavos ? tremReais(LOJA.dinheiro_max_centavos).toFixed(2) : '';
 
   var caixaL = $('logo-box');
   if (LOJA.logo) {
@@ -409,6 +442,17 @@ async function alternarAberta() {
   try {
     await tremIr('/api/comerciante/abrir', { method:'POST', body:{ aberta: novo } });
     LOJA.aberta = novo; pintarLoja(); toast(novo ? 'Loja aberta' : 'Loja fechada');
+  } catch (e) { toast(e.message); }
+}
+
+async function salvarRecebimento() {
+  var link = $('r-link').value.trim();
+  if (link && !/^https:\/\//i.test(link)) return toast('O link precisa comecar com https://');
+  var d = { chave_pix: $('r-pix').value.trim(), link_pagamento: link, aceita_dinheiro: $('r-dinheiro').checked ? 1 : 0, dinheiro_max_centavos: tremCent($('r-dmax').value || 0) };
+  if (modoVitrine) { Object.assign(LOJA, d); return toast('Recebimento salvo (vitrine).'); }
+  try {
+    await tremIr('/api/comerciante/regras', { method:'POST', body:Object.assign({ taxa_entrega_centavos: LOJA.taxa_entrega_centavos, pedido_minimo_centavos: LOJA.pedido_minimo_centavos }, d) });
+    Object.assign(LOJA, d); toast('Recebimento salvo.');
   } catch (e) { toast(e.message); }
 }
 
@@ -505,7 +549,7 @@ function agrupar(lista) {
     var dono = String(p.cliente_id || p.cliente_whatsapp || p.cliente_nome || '');
     var chave = fim ? ('f' + p.id) : ('a' + dono);
     if (!mapa[chave]) {
-      mapa[chave] = { base:p, itens:[], ids:[], total:0, status:p.status, codigo:codigoDoPedido(p), endereco:p.endereco, pagamento:p.pagamento, entrega:p.entrega, cliente:p.cliente_nome };
+      mapa[chave] = { base:p, itens:[], ids:[], total:0, status:p.status, codigo:codigoDoPedido(p), endereco:p.endereco, pagamento:p.pagamento, entrega:p.entrega, cliente:p.cliente_nome, pag_status:p.pagamento_status };
       grupos.push(mapa[chave]);
     }
     var g = mapa[chave];
@@ -519,7 +563,16 @@ function agrupar(lista) {
   return grupos;
 }
 
+function pagTxt(g) {
+  var st = g.pag_status, p = g.pagamento || '';
+  if (st === 'confirmado') return p + ' - pago';
+  if (st === 'informado') return p + ' - AGUARDANDO CONFIRMACAO';
+  if (st === 'dinheiro_na_entrega') return 'Dinheiro na entrega';
+  return p;
+}
+
 function pintarPedidos() {
+  pintarRepasses();
   var caixa = $('lista-pedidos');
   if (!PEDIDOS.length) { caixa.innerHTML = tremVazio('fa-receipt','Nenhum pedido ainda','Quando um cliente pedir, aparece aqui.'); return; }
   var grupos = agrupar(PEDIDOS);
@@ -540,17 +593,71 @@ function pintarPedidos() {
       '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
       (g.codigo && !fim ? '<div class="codigo-box"><div><div class="xs muted">Codigo de entrega</div><b class="small">O entregador confirma com este numero</b></div><span class="codigo">' + esc(g.codigo) + '</span></div>' : '') +
       '<div class="row between sep"><b>' + brl(tremReais(g.total)) +
-        ' <span class="muted small" style="font-weight:500">' + esc(g.pagamento || '') + '</span></b>' +
+        ' <span class="muted small" style="font-weight:500">' + esc(pagTxt(g)) + '</span></b>' +
+        (g.pag_status === 'informado' ? '<button class="btn btn-soft btn-sm" onclick="confirmarPag(\'' + g.ids.join(',') + '\')">Confirmar pagamento</button>' : '') +
         '<button class="btn btn-primary btn-sm" ' + (fim ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
         (fim ? 'Finalizado' : 'Avancar') + '</button></div>' +
       (fim ? '<div class="xs muted center" style="margin-top:8px">Finalizado. Este pedido nao muda mais.</div>' : '') +
     '</div>';
   }).join('');
+  avisarPagamento(grupos);
+}
+
+var PAG_VISTOS = {};
+function avisarPagamento(grupos) {
+  var g = grupos.find(function (x) { return x.pag_status === 'informado' && !PAG_VISTOS[x.ids.join(',')]; });
+  if (!g) return;
+  var k = g.ids.join(',');
+  var m = $('pag-modal');
+  $('pag-modal-info').innerHTML = '<b>Pedido #' + g.ids.join(' + #') + '</b><br>' + esc(g.cliente || 'Cliente') + '<br><span style="font-size:28px;font-weight:800">' + brl(tremReais(g.total)) + '</span><br><span class="small muted">' + esc(g.pagamento || '') + '</span>';
+  $('pag-modal-ok').onclick = function () { PAG_VISTOS[k] = 1; m.style.display = 'none'; confirmarPag(k); };
+  $('pag-modal-no').onclick = function () { PAG_VISTOS[k] = 1; m.style.display = 'none'; };
+  m.style.display = 'flex';
+  try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (e) {}
+}
+
+async function confirmarPag(idsTxt) {
+  var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
+  if (modoVitrine) {
+    PEDIDOS.forEach(function (p) { if (ids.indexOf(p.id) >= 0) p.pagamento_status = 'confirmado'; });
+    pintarPedidos(); return toast('Pagamento confirmado (vitrine).');
+  }
+  try {
+    for (var i = 0; i < ids.length; i++) await tremIr('/api/comerciante/pedidos/pagamento', { method:'POST', body:{ pedido_id: ids[i], pagamento_status:'confirmado' } });
+    await carregarPedidos(); toast('Pagamento confirmado. Pode preparar!');
+  } catch (e) { toast(e.message); }
+}
+
+function pintarRepasses() {
+  var box = $('lista-repasses'); if (!box) return;
+  var por = {};
+  PEDIDOS.forEach(function (p) {
+    if (p.status !== 'Concluído' || p.entrega === 'retirada' || p.repasse_pago) return;
+    var n = p.entregador_nome || 'Entregador', t = p.taxa_entregador_centavos || 0;
+    if (!por[n]) por[n] = { total:0, ids:[] };
+    por[n].total += t; por[n].ids.push(p.id);
+  });
+  var nomes = Object.keys(por);
+  if (!nomes.length) { box.innerHTML = tremVazio('fa-wallet', 'Nada a repassar', 'As taxas das entregas concluidas aparecem aqui.'); return; }
+  box.innerHTML = nomes.map(function (n) {
+    return '<div class="card"><div class="row between"><div><b>' + esc(n) + '</b><div class="small muted">' + por[n].ids.length + ' corrida(s) a pagar</div></div>' +
+      '<b>' + brl(tremReais(por[n].total)) + '</b></div>' +
+      '<button class="btn btn-primary btn-block btn-sm" style="margin-top:10px" onclick="marcarRepasse(\'' + por[n].ids.join(',') + '\')">Marcar como pago</button></div>';
+  }).join('');
+}
+
+async function marcarRepasse(idsTxt) {
+  var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
+  if (modoVitrine) { PEDIDOS.forEach(function (p) { if (ids.indexOf(p.id) >= 0) p.repasse_pago = 1; }); pintarRepasses(); return toast('Repasse marcado como pago (vitrine).'); }
+  try { await tremIr('/api/comerciante/repasses/pagar', { method:'POST', body:{ pedido_ids: ids } }); await carregarPedidos(); toast('Repasse marcado como pago.'); }
+  catch (e) { toast(e.message); }
 }
 
 async function avancarGrupo(idsTxt) {
   var ids = String(idsTxt).split(',').map(function (x) { return Number(x); }).filter(Boolean);
   if (!ids.length) return;
+  var pend = ids.some(function (id) { var p = PEDIDOS.find(function (x) { return x.id === id; }); return p && p.pagamento_status === 'informado'; });
+  if (pend) { toast('Confirme o pagamento antes de avancar.'); return; }
   if (modoVitrine) {
     ids.forEach(function (id) {
       var p = PEDIDOS.find(function (x) { return x.id === id; });
@@ -996,5 +1103,7 @@ async function excluirEntregador(id) {
   };
 })();
 </script>
+<script src="trem-loja-extras.js"></script>
+<script src="trem-loja-pagamento.js"></script>
 </body>
 </html>

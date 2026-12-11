@@ -196,6 +196,7 @@ function lojaApi(l) {
     logo: l.logo || null, bairro: l.bairro || '',
     rating: l.nota || l.avaliacao || 4.8, reviews: l.avaliacoes || 0,
     dist: l.distancia || '-', time: l.tempo || l.tempo_estimado || '30 min', paid: true,
+    pix: l.chave_pix || '', link: l.link_pagamento || '', cash: !!l.aceita_dinheiro, cashMax: (l.dinheiro_max_centavos || 0) / 100,
     sections: [], services: [], slots: []
   };
 }
@@ -203,7 +204,7 @@ function lojaApi(l) {
 /* ---------- estado ---------- */
 var cat = 'Todos';
 var flt = { open:false, agenda:false, top:false };
-var cart = [], delivery = 'entrega', pay = 'Pix na entrega';
+var cart = [], delivery = 'entrega', pay = 'Pix', troco = '';
 var active = null, svc = null, slot = null, day = 'Hoje';
 var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
 var MEUS_PEDIDOS = [];
@@ -645,7 +646,7 @@ function addToCart(storeId, itemId) {
     cart = [];
   }
   var ex = cart.find(function (c) { return c.item.id === itemId; });
-  if (ex) ex.qty++; else cart.push({ storeId:storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, item:it, qty:1 });
+  if (ex) ex.qty++; else cart.push({ storeId:storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, pix:s.pix || '', link:s.link || '', cash:!!s.cash, cashMax:s.cashMax || 0, item:it, qty:1 });
   updateCart();
   var aberto = pedidoAbertoDa(storeId);
   toast(aberto ? (it.name + ' entra no seu pedido em aberto, com o mesmo codigo de entrega') : (it.name + ' na sacola'));
@@ -686,16 +687,12 @@ function renderCart() {
         '<button class="choice ' + (delivery === 'retirada' ? 'on' : '') + '" onclick="setDelivery(\'retirada\')">Retirar na loja</button>' +
       '</div>' +
       (delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="" placeholder="Rua, numero e complemento" enterkeyhint="done">' : '') + '</div>' +
-    '<div><div class="label">Pagamento direto com a loja</div>' +
-      '<div class="choices">' +
-        '<button class="choice ' + (pay === 'Pix na entrega' ? 'on' : '') + '" onclick="setPay(\'Pix na entrega\')">Pix</button>' +
-        '<button class="choice ' + (pay !== 'Pix na entrega' ? 'on' : '') + '" onclick="setPay(\'Cartao / Dinheiro\')">Cartao / Dinheiro</button>' +
-      '</div></div>' +
+    payHtml(cart[0], sub + fee) +
     '<div class="summary">' +
       '<div class="row between muted"><span>Subtotal</span><span>' + brl(sub) + '</span></div>' +
       '<div class="row between muted"><span>Entrega</span><span>' + (fee === 0 ? 'Gratis' : brl(fee)) + '</span></div>' +
       '<div class="row between total"><span>Total</span><span>' + brl(sub + fee) + '</span></div></div>' +
-    '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : 'Enviar pedido para a loja') + '</button>' +
+    '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : (pay === 'Dinheiro' ? 'Enviar pedido para a loja' : 'Ja paguei - enviar pedido')) + '</button>' +
     '<p class="small muted center">Voce recebe um codigo de 4 digitos. Informe esse codigo na entrega.</p>';
   var a = $('addr');
   if (a) ligarEnter('addr', sendOrder);
@@ -703,6 +700,40 @@ function renderCart() {
 function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); updateCart(); renderCart(); }
 function setDelivery(m) { delivery = m; renderCart(); }
 function setPay(m) { pay = m; renderCart(); }
+function payHtml(c, total) {
+  var cashOk = c.cash && (!c.cashMax || total <= c.cashMax);
+  var op = [['Pix', 'Pix'], ['Cartao', 'Cartao (link)']];
+  if (cashOk) op.push(['Dinheiro', 'Dinheiro']);
+  if (!op.some(function (o) { return o[0] === pay; })) pay = 'Pix';
+  var h = '<div><div class="label">Pagamento direto com a loja</div><div class="choices">' +
+    op.map(function (o) { return '<button class="choice ' + (pay === o[0] ? 'on' : '') + '" onclick="setPay(\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</div>';
+  var cx = '<div class="card" style="margin-top:8px">', fx = '</div>';
+  if (pay === 'Pix') {
+    h += c.pix ? cx + '<div class="small muted">Chave Pix da loja</div><b style="word-break:break-all">' + esc(c.pix) + '</b>' +
+      '<div style="margin-top:8px"><button class="btn btn-soft btn-sm" onclick="copiarPix()">Copiar chave</button></div>' +
+      '<p class="small muted" style="margin-top:8px">Pague <b>' + brl(total) + '</b> e toque em "Ja paguei". A loja confirma em ate 5 minutos.</p>' + fx
+      : '<p class="small muted" style="margin-top:8px">Esta loja ainda nao cadastrou a chave Pix. Escolha outra forma.</p>';
+  } else if (pay === 'Cartao') {
+    h += /^https:\/\//i.test(c.link || '') ? cx + '<a class="btn btn-soft btn-sm" href="' + esc(c.link) + '" target="_blank" rel="noopener">Abrir link de pagamento</a>' +
+      '<p class="small muted" style="margin-top:8px">Pague <b>' + brl(total) + '</b> no link e volte aqui para tocar em "Ja paguei". A loja confirma em ate 5 minutos.</p>' + fx
+      : '<p class="small muted" style="margin-top:8px">Esta loja nao tem link de pagamento. Escolha outra forma.</p>';
+  } else {
+    h += cx + '<input class="field" id="troco" inputmode="decimal" placeholder="Troco para quanto? (opcional)" value="' + esc(troco) + '" oninput="troco=this.value">' +
+      '<p class="small muted" style="margin-top:8px">Pague ao entregador na entrega. O valor da entrega e do entregador, separado do pedido.</p>' + fx;
+  }
+  return h + '</div>';
+}
+function copiarPix() {
+  var c = cart[0] && cart[0].pix; if (!c) return;
+  try { navigator.clipboard.writeText(c).then(function () { toast('Chave Pix copiada.'); }, function () { toast(c); }); } catch (e) { toast(c); }
+}
+function pagTxt(o) {
+  var st = o.pagamento_status, p = o.pagamento || '';
+  if (st === 'confirmado') return p + ' - pago';
+  if (st === 'informado') return p + ' - aguardando confirmacao (ate 5 min)';
+  if (st === 'dinheiro_na_entrega') return 'Dinheiro na entrega';
+  return p;
+}
 
 async function sendOrder() {
   if (!cart.length) return;
@@ -714,13 +745,19 @@ async function sendOrder() {
   if (delivery === 'entrega' && !endereco) { toast('Informe o endereco de entrega.'); return; }
 
   if (!USUARIO) { closeCart(); openAuth('login'); toast('Entre para enviar o pedido.'); return; }
+  var c0 = cart[0];
+  if (pay === 'Pix' && !c0.pix) { toast('Esta loja nao tem Pix cadastrado.'); return; }
+  if (pay === 'Cartao' && !/^https:\/\//i.test(c0.link || '')) { toast('Esta loja nao tem link de pagamento.'); return; }
   var itens = cart.map(function (c) { return { produto_id: c.item.id, qty: c.qty }; });
+  var trocoC = pay === 'Dinheiro' ? Math.round((parseFloat(String(troco).replace(',', '.')) || 0) * 100) : 0;
   try {
     var feito = await tremApi.criarPedido({
-      loja_id:cart[0].storeId, entrega:delivery, endereco:endereco, pagamento:pay, itens:itens
+      loja_id:cart[0].storeId, entrega:delivery, endereco:endereco, pagamento:pay, itens:itens,
+      pagamento_status: pay === 'Dinheiro' ? 'dinheiro_na_entrega' : 'informado',
+      troco_para_centavos: trocoC, taxa_entregador_centavos: Math.round(fee * 100)
     });
     var cod = feito && (feito.codigo_entrega || feito.codigo);
-    toast(cod ? ('Pedido enviado. Seu codigo de entrega: ' + cod) : 'Pedido enviado para a loja!');
+    toast((pay === 'Dinheiro' ? '' : 'Pagamento informado, a loja confirma em ate 5 min. ') + (cod ? ('Codigo de entrega: ' + cod) : 'Pedido enviado!'));
     cart = []; updateCart(); closeCart(); closeStore();
     setTimeout(openOrders, 500);
   } catch (e) {
@@ -749,7 +786,7 @@ function cartaoPedido(o) {
     '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
     '<div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>' +
     (codigo ? '<div class="codigo-box"><div><div class="xs">Codigo de entrega</div><b class="small">Informe este numero na entrega</b></div><span class="codigo">' + esc(codigo) + '</span></div>' : '') +
-    '<div class="row between sep"><span class="muted small">' + esc(o.pagamento || '') + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
+    '<div class="row between sep"><span class="muted small">' + esc(pagTxt(o)) + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
     (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div>'
          : '<button class="btn btn-soft btn-block btn-sm" style="margin-top:10px" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>') +
   '</div>';
@@ -823,5 +860,6 @@ async function renderOrders() {
   };
 })();
 </script>
+<script src="trem-index-extras.js"></script>
 </body>
 </html>
