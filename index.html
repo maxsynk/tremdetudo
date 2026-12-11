@@ -1402,7 +1402,7 @@ async function renderOrders() {
   window.__mostrarBotaoInstall = mostrarbotao;
   function registrarSW() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js?v=6').catch(function (e) { console.warn('SW nao registrado', e); });
+    navigator.serviceWorker.register('sw.js?v=7', { updateViaCache: 'none' }).catch(function (e) { console.warn('SW nao registrado', e); });
   }
   window.addEventListener('load', registrarSW);
   window.addEventListener('beforeinstallprompt', function (e) {
