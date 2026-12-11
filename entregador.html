@@ -34,6 +34,10 @@
 .nav2{display:grid;grid-template-columns:1fr 2fr;gap:10px}
 .stbox{display:flex;gap:10px;align-items:flex-start}.stbox i{margin-top:2px}
 .prow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.prow:last-child{border:0}.prow span{color:var(--muted)}.prow b{text-align:right;word-break:break-word}
+/* ---- NOVO: mensagem inline de login ---- */
+.login-msg{display:none;padding:10px 12px;border-radius:10px;background:#fdecea;color:#b3261e;font-size:12.5px;line-height:1.4;border:1px solid #f5c2c0;font-weight:600}
+.login-msg.on{display:block}
+[data-theme="dark"] .login-msg,[data-tema="dark"] .login-msg{background:rgba(220,53,69,.15);color:#ff8a80;border-color:rgba(220,53,69,.3)}
 </style>
 </head>
 <body>
@@ -62,9 +66,10 @@
       </div>
       <div class="card stack" id="card-login">
         <h2 class="h2">Entrar</h2>
-        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
-        <div class="pw"><input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go"><button type="button" onclick="verSenha('l-senha',this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button></div>
-        <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
+        <div class="login-msg" id="login-msg" role="alert"></div>
+        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next" autocomplete="tel">
+        <div class="pw"><input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go" autocomplete="current-password"><button type="button" onclick="verSenha('l-senha',this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button></div>
+        <button class="btn btn-primary btn-block" id="btn-entrar" onclick="entrar()">Entrar</button>
         <button class="btn btn-ghost btn-block" onclick="mostrarCadastro()">Quero ser entregador</button>
       </div>
 
@@ -286,38 +291,80 @@ var VITRINE = {
   ganhos: { hoje_centavos:1850, semana_centavos:9640, corridas:6 }
 };
 
+/* ---------- helpers de UI/login ---------- */
+function mostrarMsgLogin(msg) {
+  var el = document.getElementById('login-msg');
+  if (!el) return;
+  if (!msg) { el.textContent = ''; el.classList.remove('on'); return; }
+  el.textContent = String(msg);
+  el.classList.add('on');
+}
+function comTimeout(p, ms, msg) {
+  return Promise.race([
+    Promise.resolve(p),
+    new Promise(function (_, rej) {
+      setTimeout(function () { rej(new Error(msg || 'Tempo esgotado.')); }, ms);
+    })
+  ]);
+}
+function mensagemDeErro(e) {
+  if (!e) return 'Não consegui entrar.';
+  if (e.status === 401) return 'WhatsApp ou senha incorretos.';
+  if (e.status === 403) return 'Acesso bloqueado. Fale com o gestor.';
+  if (e.status === 404) return 'Serviço de login não encontrado no servidor.';
+  if (e.status >= 500) return 'Servidor indisponível. Tente de novo em instantes.';
+  return (e && (e.message || e.erro || e.error)) || 'Não consegui entrar.';
+}
+
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Entregador"><span class="brand-sub-v6">Entregador</span></span>';
-  trocarTab('disponiveis');
-  $('c-cpf').addEventListener('input', function () { var d = soDigitos(this.value).slice(0, 11); this.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); });
-  ['c-wa','l-wa'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = soDigitos(this.value).slice(0, 11); }); });
-  $('c-placa').addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7); });
-  $('c-nasc').max = new Date().toISOString().slice(0, 10);
-  document.querySelectorAll('.fgrp .field').forEach(function (el) { el.addEventListener('input', function () { var g = el.closest('.fgrp'); if (g) g.classList.remove('err'); }); });
-  ligarEnter('l-wa', entrar);
-  ligarEnter('l-senha', entrar);
-  var digitos = ['d1','d2','d3','d4'];
-  digitos.forEach(function (id, i) {
-    var el = $(id);
-    if (!el) return;
-    el.addEventListener('input', function () {
-      el.value = String(el.value).replace(/\D/g, '').slice(0, 1);
-      if (el.value && i < 3) $(digitos[i + 1]).focus();
-      if (i === 3 && el.value) confirmarEntrega();
+  try {
+    $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Entregador"><span class="brand-sub-v6">Entregador</span></span>';
+    trocarTab('disponiveis');
+
+    // limpa mensagem de login ao digitar
+    ['l-wa','l-senha'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', function () { mostrarMsgLogin(''); });
     });
-    el.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Backspace' && !el.value && i > 0) $(digitos[i - 1]).focus();
-      if (ev.key === 'Enter') confirmarEntrega();
+
+    $('c-cpf').addEventListener('input', function () { var d = soDigitos(this.value).slice(0, 11); this.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); });
+    ['c-wa','l-wa'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = soDigitos(this.value).slice(0, 11); }); });
+    $('c-placa').addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7); });
+    $('c-nasc').max = new Date().toISOString().slice(0, 10);
+    document.querySelectorAll('.fgrp .field').forEach(function (el) { el.addEventListener('input', function () { var g = el.closest('.fgrp'); if (g) g.classList.remove('err'); }); });
+    ligarEnter('l-wa', entrar);
+    ligarEnter('l-senha', entrar);
+
+    var digitos = ['d1','d2','d3','d4'];
+    digitos.forEach(function (id, i) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        el.value = String(el.value).replace(/\D/g, '').slice(0, 1);
+        if (el.value && i < 3) $(digitos[i + 1]).focus();
+        if (i === 3 && el.value) confirmarEntrega();
+      });
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Backspace' && !el.value && i > 0) $(digitos[i - 1]).focus();
+        if (ev.key === 'Enter') confirmarEntrega();
+      });
     });
-  });
-  window.addEventListener('scroll', function () { $('topbar').classList.toggle('scrolled', window.scrollY > 8); }, { passive:true });
+    window.addEventListener('scroll', function () { $('topbar').classList.toggle('scrolled', window.scrollY > 8); }, { passive:true });
+  } catch (e) {
+    console.error('[boot] falha ao montar UI:', e);
+  }
 
   if (!window.api || !api.on()) { await carregarBairros(); ligarVitrine(); return; }
   await carregarBairros();
   if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
-  if (!(await conferirPapel())) {
-    api.sair();
+
+  // tenta reaproveitar sessão existente
+  var ok = false;
+  try { ok = await conferirPapel(); } catch (e) { console.error('[boot] conferirPapel:', e); }
+  if (!ok) {
+    try { api.sair(); } catch (_) {}
+    mostrarMsgLogin('Sessão expirada. Entre novamente.');
     $('bloco-entrar').classList.remove('hidden');
     return;
   }
@@ -326,12 +373,16 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 async function conferirPapel() {
   try {
-    var d = await tremIr('/api/eu');
-    USUARIO = d.usuario || null;
-    var p = String((USUARIO && (USUARIO.papel || USUARIO.tipo)) || '').toLowerCase();
+    var d = await comTimeout(tremIr('/api/eu'), 10000, 'Servidor demorou.');
+    USUARIO = d && d.usuario || null;
+    if (!USUARIO) return false;
+    var p = String((USUARIO.papel || USUARIO.tipo) || '').toLowerCase();
     if (p && p !== 'entregador') return false;
     return true;
-  } catch (_) { return false; }
+  } catch (e) {
+    console.warn('[conferirPapel] falhou:', e);
+    return false;
+  }
 }
 
 /* ---------- bairros (fallback quando a API nao responde) ---------- */
@@ -362,9 +413,12 @@ async function carregarBairros() {
   var lista = null;
   if (window.api && api.on()) {
     try {
-      var d = await tremIr('/api/bairros');
+      var d = await comTimeout(tremIr('/api/bairros'), 10000, 'Timeout bairros');
       lista = (d && (d.bairros || d.data)) || null;
-    } catch (_) { lista = null; }
+    } catch (e) {
+      console.warn('[carregarBairros] falhou, usando fallback:', e);
+      lista = null;
+    }
   }
   if (!lista || !lista.length) lista = BAIRROS_PADRAO;
   pintarBairros(lista);
@@ -537,17 +591,72 @@ function mostrarErro(msg) {
   cx.classList.remove('hidden');
 }
 
+/* ---------- LOGIN (reescrito) ---------- */
 async function entrar() {
-  var wa = $('l-wa').value.trim(), senha = $('l-senha').value;
-  if (!wa || !senha) return toast('Informe WhatsApp e senha.');
+  console.log('[entrar] chamada');
+  mostrarMsgLogin('');
+
+  var waEl = document.getElementById('l-wa');
+  var senhaEl = document.getElementById('l-senha');
+  var btn = document.getElementById('btn-entrar');
+  var wa = (waEl && waEl.value || '').trim();
+  var senha = (senhaEl && senhaEl.value || '');
+
   try {
-    var u = await api.login('entregador', wa, senha);
+    if (!wa || !senha) {
+      mostrarMsgLogin('Informe WhatsApp e senha.');
+      if (typeof toast === 'function') toast('Informe WhatsApp e senha.');
+      return;
+    }
+    if (!window.api || typeof api.login !== 'function') {
+      mostrarMsgLogin('Sistema de login não carregado. Recarregue a página.');
+      console.error('[entrar] api.login indisponível. window.api =', window.api);
+      return;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = 'Entrando...'; }
+
+    var u = await comTimeout(api.login('entregador', wa, senha), 20000, 'Login demorou demais. Tente de novo.');
+    console.log('[entrar] resposta api.login:', u);
+
+    // Se api.login não retornou usuário mas setou token, pede /api/eu
+    if (!u) {
+      var temTok = (typeof api.temToken === 'function') ? api.temToken() : !!tremTk();
+      if (temTok) {
+        try {
+          var me = await comTimeout(tremIr('/api/eu'), 10000, 'Timeout /api/eu');
+          u = me && me.usuario;
+        } catch (err) {
+          console.warn('[entrar] /api/eu após login falhou:', err);
+        }
+      }
+    }
+    if (!u) throw new Error('Login falhou. Verifique WhatsApp e senha.');
+
     var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
-    if (p && p !== 'entregador') { api.sair(); return toast('Este acesso nao e de entregador.'); }
+    if (p && p !== 'entregador') {
+      try { api.sair(); } catch (_) {}
+      throw new Error('Este acesso não é de entregador.');
+    }
+
+    // esconde login e carrega painel
     $('bloco-entrar').classList.add('hidden');
     await carregarTudo();
-    toast('Bem-vindo, ' + (u && u.nome ? u.nome : 'entregador') + '!');
-  } catch (e) { toast(e.message || 'Nao consegui entrar.'); }
+    if (typeof toast === 'function') toast('Bem-vindo, ' + (u.nome || 'entregador') + '!');
+  } catch (e) {
+    console.error('[entrar] erro:', e);
+    var msg = mensagemDeErro(e);
+    mostrarMsgLogin(msg);
+    if (typeof toast === 'function') toast(msg);
+    // garante que o formulário volte visível se o painel não abriu
+    var painelEl = document.getElementById('painel');
+    if (!painelEl || painelEl.classList.contains('hidden')) {
+      var bloco = document.getElementById('bloco-entrar');
+      if (bloco) bloco.classList.remove('hidden');
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Entrar'; }
+  }
 }
 
 async function cadastrar() {
@@ -583,26 +692,50 @@ async function cadastrar() {
   btn.disabled = false; btn.textContent = 'Enviar cadastro';
 }
 
-function sair() { api.sair(); location.reload(); }
+function sair() { try { api.sair(); } catch (_) {} location.reload(); }
 
+/* ---------- carregarTudo (robusto) ---------- */
 async function carregarTudo() {
   mostrarErro('');
   try {
-    var d = await tremIr('/api/eu');
-    USUARIO = d.usuario;
-    $('nome-user').textContent = USUARIO.nome || 'Entregador';
-    $('av-user').textContent = String(USUARIO.nome || 'E').charAt(0).toUpperCase();
+    var d = await comTimeout(tremIr('/api/eu'), 15000, 'Servidor demorou.');
+    USUARIO = d && d.usuario || null;
+    if (!USUARIO) throw new Error('Sessão inválida. Entre de novo.');
+
+    var p = String((USUARIO.papel || USUARIO.tipo) || '').toLowerCase();
+    if (p && p !== 'entregador') {
+      try { api.sair(); } catch (_) {}
+      throw new Error('Este acesso não é de entregador.');
+    }
+
+    document.getElementById('nome-user').textContent = USUARIO.nome || 'Entregador';
+    document.getElementById('av-user').textContent = String(USUARIO.nome || 'E').charAt(0).toUpperCase();
     disponivel = !!USUARIO.disponivel;
   } catch (e) {
-    toast(e.message);
-    $('bloco-entrar').classList.remove('hidden');
+    console.error('[carregarTudo] erro:', e);
+    var msg = mensagemDeErro(e);
+    mostrarMsgLogin(msg);
+    if (typeof toast === 'function') toast(msg);
+    var bloco = document.getElementById('bloco-entrar');
+    if (bloco) bloco.classList.remove('hidden');
+    var pa = document.getElementById('painel');
+    if (pa) pa.classList.add('hidden');
     return;
   }
-  $('painel').classList.remove('hidden');
-  $('aviso-aprovacao').classList.toggle('hidden', !!USUARIO.aprovado);
-  pintarDisponivel(); pintarPerfil();
-  await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
-  pintarKpis();
+
+  var pa2 = document.getElementById('painel');
+  if (pa2) pa2.classList.remove('hidden');
+
+  try {
+    var av = document.getElementById('aviso-aprovacao');
+    if (av) av.classList.toggle('hidden', !!USUARIO.aprovado);
+    pintarDisponivel(); pintarPerfil();
+    await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
+    pintarKpis();
+  } catch (e) {
+    console.error('[carregarTudo] erro ao renderizar:', e);
+    if (typeof toast === 'function') toast('Erro ao carregar dados. Recarregue.');
+  }
 }
 
 function trocarTab(t) {
@@ -767,7 +900,6 @@ async function confirmarEntrega() {
   try {
     await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: entregaId, status:'Concluído', codigo: digitado } });
     fecharEntrega();
-    /* Recarrega do servidor: o status agora vive no banco, nao na tela. */
     await Promise.all([carregarMinhas(), carregarCorridas(), carregarGanhos()]);
     toast('Entrega confirmada. Bom trabalho!');
   } catch (e) {
