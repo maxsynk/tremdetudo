@@ -5,9 +5,9 @@
   try { console.info('[splash] v9 iniciando'); } catch (e) {}
 
   var CFG = {
-    tempo: 1800,           // ms após load para sumir
-    tempoReduzido: 900,
-    limite: 3500,          // timeout absoluto — nunca prende mais que isso
+    tempo: 3600,           // ms após load para sumir
+    tempoReduzido: 2500,
+    limite: 7000,          // timeout absoluto — nunca prende mais que isso
     tagline: 'Tem de tudo quanto é trem, UAI!',
     svgEscuro: 'splash_trem_de_tudo-v6.svg',
     svgClaro:  'splash_trem_de_tudo-v6-claro.svg',
