@@ -1,19 +1,17 @@
-/* trem-splash.js v9 - abertura animada robusta (anti-loop de SW)
-   Incluir logo depois de <body>: <script src="trem-splash.js"></script> */
+/* trem-splash.js v9 — anti-loop de SW, some em ~1.8s, chave nova */
 (function () {
   'use strict';
-  try { console.info('[splash] v9 iniciando'); } catch (e) {}
+  try { console.info('[splash] v9 iniciando'); } catch (_) {}
 
   var CFG = {
-    tempo: 3600,           // ms após load para sumir
-    tempoReduzido: 2500,
-    limite: 7000,          // timeout absoluto — nunca prende mais que isso
+    tempo: 1800,           // ms após load para sumir
+    tempoReduzido: 900,    // quem usa "reduzir movimento"
+    limite: 3500,          // timeout absoluto — nunca prende mais que isso
     tagline: 'Tem de tudo quanto é trem, UAI!',
     svgEscuro: 'splash_trem_de_tudo-v6.svg',
-    svgClaro:  'splash_trem_de_tudo-v6-claro.svg',
+    svgClaro: 'splash_trem_de_tudo-v6-claro.svg',
     mostrarLogo: false,
     mostrarSpinner: true,
-    // Anti-loop: se houver >2 recargas em <8s, NÃO mostra splash e marca como visto
     antiLoopJanelaMs: 8000,
     antiLoopMaxReloads: 2
   };
@@ -27,7 +25,7 @@
   }
   function svg() { return escuro() ? CFG.svgEscuro : CFG.svgClaro; }
 
-  /* ===== Anti-loop de reload (protege o splash e o usuário) ===== */
+  /* ===== Anti-loop de reload ===== */
   var reloadInfo = (function () {
     try {
       var raw = sessionStorage.getItem('tt:reloadInfo');
@@ -42,7 +40,7 @@
 
   var suspeitaLoop = reloadInfo.count > CFG.antiLoopMaxReloads;
   if (suspeitaLoop) {
-    try { console.warn('[splash] Loop de reload detectado (' + reloadInfo.count + ' em <8s). Splash NAO sera exibido.'); } catch (e) {}
+    try { console.warn('[splash] Loop de reload detectado (' + reloadInfo.count + ' em <8s). Splash oculto.'); } catch (_) {}
   }
 
   /* ===== CSS ===== */
@@ -74,7 +72,7 @@
   }
   window.TremSplash = { sync: syncSplash, config: CFG, _reloadInfo: reloadInfo };
 
-  try { new MutationObserver(syncSplash).observe(doc, { attributes: true, attributeFilter: ['data-tema', 'data-theme'] }); } catch (e) {}
+  try { new MutationObserver(syncSplash).observe(doc, { attributes: true, attributeFilter: ['data-tema', 'data-theme'] }); } catch (_) {}
   if (document.readyState !== 'loading') { setTimeout(syncSplash, 0); }
   else { document.addEventListener('DOMContentLoaded', function () { setTimeout(syncSplash, 0); }); }
   window.addEventListener('load', syncSplash);
@@ -82,17 +80,16 @@
   /* ===== Decide se mostra ===== */
   var chave = 'splash-v9-' + ((location.pathname.split('/').pop().replace(/\?.*$/, '')) || 'index');
   var visto = false;
-  try { visto = sessionStorage.getItem(chave) === '1'; } catch (e) {}
-
+  try { visto = sessionStorage.getItem(chave) === '1'; } catch (_) {}
   if (visto) {
-    try { console.info('[splash] ja exibido nesta sessao, pulando'); } catch (e) {}
+    try { console.info('[splash] ja exibido nesta sessao, pulando'); } catch (_) {}
     return;
   }
   if (suspeitaLoop) {
-    try { sessionStorage.setItem(chave, '1'); } catch (e) {}
+    try { sessionStorage.setItem(chave, '1'); } catch (_) {}
     return;
   }
-  try { sessionStorage.setItem(chave, '1'); } catch (e) {}
+  try { sessionStorage.setItem(chave, '1'); } catch (_) {}
 
   /* ===== Monta ===== */
   function montar() {
@@ -117,13 +114,12 @@
     function fim() {
       if (jaSaiu) return;
       jaSaiu = true;
-      try { s.classList.add('hide'); } catch (e) {}
-      setTimeout(function () { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (e) {} }, 500);
+      try { s.classList.add('hide'); } catch (_) {}
+      setTimeout(function () { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (_) {} }, 500);
     }
     s.addEventListener('click', fim);
     s.addEventListener('touchstart', fim, { passive: true });
 
-    // Sai após load OU após limite absoluto (o que vier primeiro)
     if (document.readyState === 'complete') {
       setTimeout(fim, reduz ? CFG.tempoReduzido : CFG.tempo);
     } else {
@@ -132,8 +128,7 @@
       }, { once: true });
     }
     setTimeout(fim, reduz ? CFG.tempoReduzido : CFG.limite);
-    // Rede de segurança final: 12s
-    setTimeout(fim, 12000);
+    setTimeout(fim, 12000); // rede de segurança final
   }
 
   if (document.body) montar();

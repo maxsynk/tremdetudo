@@ -936,7 +936,7 @@ function renderTrails() {
   }).join('');
 }
 
-/* ===================== SEJA PARCEIRO (com link "não tenho acesso") ===================== */
+/* ===================== SEJA PARCEIRO ===================== */
 function renderSejaParceiro() {
   var box = $('seja-parceiro'); if (!box) return;
   if (isFiltroAtivo()) { box.innerHTML = ''; return; }
@@ -995,7 +995,6 @@ function abrirSolicitarAcesso() {
   var sel = $('sa-bairro');
   if (sel && bairroAtual) sel.value = String(bairroAtual);
 
-  // Pré-preenche se o morador estiver logado
   if (USUARIO) {
     if ($('sa-nome')) $('sa-nome').value = USUARIO.nome || '';
     if ($('sa-wa'))   $('sa-wa').value   = USUARIO.whatsapp || '';
@@ -1034,7 +1033,6 @@ async function enviarSolicitacao() {
   var btn = $('sa-enviar');
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...'; }
 
-  // 1) Tenta enviar pela API (backend precisa do endpoint)
   try {
     if (tremApi && typeof tremApi.solicitarAcesso === 'function') {
       await tremApi.solicitarAcesso(dados);
@@ -1046,7 +1044,6 @@ async function enviarSolicitacao() {
     console.warn('Falha na API, usando fallback:', e);
   }
 
-  // 2) Fallback: fila local + WhatsApp do gestor
   try {
     var fila = JSON.parse(localStorage.getItem('tt:solicitacoes') || '[]');
     fila.push(dados);
@@ -1075,7 +1072,6 @@ async function enviarSolicitacao() {
     return;
   }
 
-  // 3) Sem numero do gestor: copia texto + salva local
   try { await navigator.clipboard.writeText(texto); } catch (_) {}
   fecharSolicitarAcesso();
   toast('Pedido salvo. Copie a mensagem e envie ao gestor do bairro.');
@@ -1400,11 +1396,19 @@ async function renderOrders() {
     if (btn) btn.classList.remove('hidden');
   }
   window.__mostrarBotaoInstall = mostrarbotao;
+
   function registrarSW() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js?v=7', { updateViaCache: 'none' }).catch(function (e) { console.warn('SW nao registrado', e); });
+    navigator.serviceWorker
+      .register('sw.js?v=7', { updateViaCache: 'none' })
+      .then(function (reg) { reg.update().catch(function () {}); })
+      .catch(function (e) { console.warn('SW nao registrado', e); });
+    // ⚠️ NÃO adicionamos controllerchange → location.reload().
+    // O SW v7 NÃO chama clients.claim(), então controllerchange
+    // não dispara em página ativa — não há por que recarregar.
   }
   window.addEventListener('load', registrarSW);
+
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
