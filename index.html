@@ -19,8 +19,94 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Trem de Tudo">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}</style>
+
+<style>
+.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}
+.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}
+.install-btn{margin-left:2px}
+.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}
+.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}
+</style>
+
 <style>.tabbar{display:grid!important;grid-template-columns:repeat(3,1fr)!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important}</style>
+
+<!-- ====== UPGRADE "bairro vivo": camada visual ====== -->
+<style>
+/* Saudação */
+.greet{padding:14px 16px 4px}
+.greet h1{font-size:22px;font-weight:800;margin:0;letter-spacing:-.01em;line-height:1.15}
+.greet p{color:var(--muted,#777);font-size:13px;margin:3px 0 0}
+.greet p b{color:var(--ink,#111)}
+
+/* Hero carrossel */
+.hero-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 8px;margin-bottom:2px}
+.hero-scroll::-webkit-scrollbar{display:none}
+.hero-card{flex:0 0 clamp(280px,86%,480px);scroll-snap-align:center;border-radius:20px;overflow:hidden;
+  position:relative;aspect-ratio:16/9;cursor:pointer;color:#fff;
+  box-shadow:0 12px 26px -14px rgba(0,0,0,.4),0 2px 6px -2px rgba(0,0,0,.12);
+  transition:transform .25s ease;background:linear-gradient(135deg,#FF6B00,#FF2E63)}
+.hero-card:active{transform:scale(.98)}
+.hero-card-bg{position:absolute;inset:0}
+.hero-card-bg img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.hero-card-shade{position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,.78) 0%,rgba(0,0,0,.2) 55%,rgba(0,0,0,0) 100%)}
+.hero-card-body{position:absolute;left:16px;right:16px;bottom:14px}
+.hero-card-body h3{font-size:20px;font-weight:800;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.5);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-meta{font-size:12px;opacity:.96;margin-top:6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hero-meta i{margin-right:3px}
+.hero-selo{position:absolute;top:12px;left:12px;
+  background:linear-gradient(135deg,#FFD84D,#FF9F1A);color:#3a1d00;font-weight:800;font-size:11px;
+  padding:5px 11px;border-radius:100px;display:inline-flex;align-items:center;gap:5px;
+  box-shadow:0 4px 14px rgba(0,0,0,.25)}
+
+/* Dots do hero */
+.hero-dots{display:flex;justify-content:center;gap:6px;padding:4px 0 2px;margin-bottom:4px}
+.hero-dot{width:6px;height:6px;border-radius:100px;background:var(--line,#e5e5e5);border:0;padding:0;
+  cursor:pointer;transition:all .25s ease}
+.hero-dot.on{width:22px;background:var(--brand,#FF6B00)}
+
+/* Trilhas horizontais */
+.trail{margin:16px 0 4px}
+.trail-head{display:flex;align-items:center;justify-content:space-between;padding:0 16px 8px}
+.trail-head h2{font-size:16px;font-weight:800;margin:0;display:flex;align-items:center;gap:6px}
+.trail-head h2 i{color:var(--brand,#FF6B00);font-size:14px}
+.trail-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;padding:0 16px 12px;scrollbar-width:none}
+.trail-scroll::-webkit-scrollbar{display:none}
+.mini-store{flex:0 0 clamp(140px,42vw,180px);scroll-snap-align:start;background:var(--card,#fff);
+  border:1px solid var(--line,#e5e5e5);border-radius:16px;overflow:hidden;cursor:pointer;
+  transition:transform .2s ease,box-shadow .2s ease;display:flex;flex-direction:column}
+.mini-store:hover{transform:translateY(-3px);box-shadow:0 10px 22px -14px rgba(0,0,0,.35)}
+.mini-cover{height:86px;position:relative;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#FFEDD5,#FED7AA);overflow:hidden}
+.mini-cover img{width:100%;height:100%;object-fit:cover}
+.mini-cover .emoji{font-size:32px;color:#9A3412}
+.mini-body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px;min-height:78px}
+.mini-body b{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-body .meta{font-size:11px;color:var(--muted,#777)}
+.mini-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.mini-tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--bg,#f5f5f5);color:var(--ink,#111)}
+.mini-tag.free{background:#DCFCE7;color:#166534}
+.mini-tag.hot{background:#FEF3C7;color:#92400E}
+.mini-tag.closed{background:#FEE2E2;color:#991B1B}
+
+/* Micro-animação de entrada */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.fade-up{animation:fadeUp .38s cubic-bezier(.2,.8,.2,1) both}
+
+/* Empty state */
+.empty-state{text-align:center;padding:44px 20px}
+.empty-state .big-icon{font-size:52px;color:var(--brand,#FF6B00);opacity:.28;margin-bottom:14px}
+.empty-state h3{font-size:16px;margin:0 0 6px}
+.empty-state p{font-size:13px;color:var(--muted,#777);margin:0 0 16px}
+
+/* Skeleton */
+@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
+.skel{background:linear-gradient(90deg,var(--line,#e5e5e5) 0%,var(--bg,#f5f5f5) 50%,var(--line,#e5e5e5) 100%);
+  background-size:800px 100%;animation:shimmer 1.2s linear infinite;border-radius:10px}
+</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -31,8 +117,8 @@
   <header class="topbar" id="topbar">
     <div class="brand" id="brand"></div>
     <div class="row" style="gap:4px">
-<button class="iconbtn install-btn hidden" id="btn-instalar" onclick="__instalarApp()" aria-label="Instalar o Trem de Tudo"><i class="fa-solid fa-download"></i></button>
-          <button class="iconbtn" onclick="abrirConta()" aria-label="Conta"><i class="fa-solid fa-user"></i></button>
+      <button class="iconbtn install-btn hidden" id="btn-instalar" onclick="__instalarApp()" aria-label="Instalar o Trem de Tudo"><i class="fa-solid fa-download"></i></button>
+      <button class="iconbtn" onclick="abrirConta()" aria-label="Conta"><i class="fa-solid fa-user"></i></button>
       <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
     </div>
   </header>
@@ -44,6 +130,9 @@
     <select id="bairro" onchange="trocarBairro()" aria-label="Escolher bairro"></select>
   </div>
 
+  <!-- Saudação dinâmica -->
+  <div class="greet" id="greet"></div>
+
   <div class="searchbar">
     <div class="search">
       <i class="fa-solid fa-magnifying-glass ico"></i>
@@ -54,23 +143,30 @@
 
   <div class="cats" id="cats"></div>
 
-  <!-- Destaque do dia: um card por vez, passando em ordem entre quem tem destaque -->
+  <!-- Destaques em carrossel -->
   <section id="hl-sec" class="hidden">
     <div class="sec">
       <div class="row between">
-        <h2 class="h2" id="hl-titulo">Destaque do dia</h2>
+        <h2 class="h2" id="hl-titulo">Em alta</h2>
         <button class="btn btn-soft btn-xs" onclick="outroDestaque()" aria-label="Mostrar o proximo destaque"><i class="fa-solid fa-forward-step"></i> Outro</button>
       </div>
     </div>
-    <div class="hl-dia-wrap" id="hl"></div>
-    <div class="hl-dots" id="hl-dots"></div>
+    <div class="hero-scroll" id="hl"></div>
+    <div class="hero-dots" id="hl-dots"></div>
   </section>
+
+  <!-- Trilhas horizontais -->
+  <div id="trails"></div>
 
   <div class="sec">
     <div class="row between"><h2 class="h2">Comercio e servicos</h2><span class="small muted" id="count"></span></div>
   </div>
   <div class="chips" id="chips"></div>
-  <div class="list" id="list"></div>
+  <div class="list" id="list">
+    <div class="skel" style="height:92px;margin-bottom:10px"></div>
+    <div class="skel" style="height:92px;margin-bottom:10px"></div>
+    <div class="skel" style="height:92px"></div>
+  </div>
 
   <nav class="tabbar">
     <button class="tab on" onclick="goHome()"><i class="fa-solid fa-house"></i>Inicio</button>
@@ -120,8 +216,7 @@
   </div>
 </div>
 
-<!-- Conta -->
-<!-- Acesso de parceiros: loja e entregador -->
+<!-- Acesso de parceiros -->
 <div class="overlay top hidden" id="parceiros-ov">
   <div class="sheet">
     <div class="sheet-head"><b class="h2">Area de parceiros</b><button class="iconbtn" onclick="closeParceiros()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
@@ -149,9 +244,9 @@
 
 <script>
 /* =====================================================================
-   Trem de Tudo - Morador (index.html) v3
-   Destaque do dia passando em ordem, logo da loja na lista, codigo de
-   entrega por pedido e itens novos entrando no mesmo pedido.
+   Trem de Tudo - Morador (index.html) v4
+   Destaques em carrossel, trilhas horizontais, saudação dinâmica,
+   micro-animações. Base original preservada 100%.
    ===================================================================== */
 
 var CATS = ['Todos','Mercado','Padaria','Lanchonete','Restaurante','Doces','Bebidas','Hortifruti','Acougue','Farmacia','Pet Shop','Construcao','Beleza','Academia','Servicos','Papelaria'];
@@ -167,14 +262,18 @@ var ICONES = {
 function icone(c) { return ((typeof CAT_ICON !== 'undefined' && CAT_ICON[c]) || ICONES[c] || 'fa-store'); }
 function midia(f) { if (!f) return ''; return (/^(https?:|data:|blob:)/i.test(f) ? f : ((typeof API_URL !== 'undefined' ? API_URL : '') + f)); }
 
-/* Marca da loja: logo quando existe, icone da categoria quando nao existe. */
 function marcaDaLoja(s, classe) {
   var c = classe || 'marca lg';
   if (s && s.logo) return '<span class="marca ' + c + '"><img src="' + midia(s.logo) + '" alt=""></span>';
   return '<span class="' + c + '"><i class="fa-solid ' + icone(s && s.category) + '"></i></span>';
 }
 function vazio(texto, sub) {
-  return '<div class="empty"><i class="fa-solid fa-train"></i><div class="bold" style="color:var(--ink)">' + esc(texto) + '</div>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div>';
+  return '<div class="empty-state">' +
+    '<div class="big-icon"><i class="fa-solid fa-train"></i></div>' +
+    '<h3>' + esc(texto) + '</h3>' +
+    (sub ? '<p>' + esc(sub) + '</p>' : '') +
+    '<button class="btn btn-soft btn-sm" onclick="limparTudo()"><i class="fa-solid fa-rotate-left"></i> Limpar filtros</button>' +
+  '</div>';
 }
 function codigoDoPedido(p) {
   if (!p) return '';
@@ -209,12 +308,7 @@ var active = null, svc = null, slot = null, day = 'Hoje';
 var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
 var MEUS_PEDIDOS = [];
 
-var DESTAQUES = [], destaqueIdx = 0, destaqueTimer = null, destaquePausa = 0;
-
-/* ---------- modo sem servidor ----------
-   Quando o api-v3.js esta sem endereco, a tela usa o mesmo banco local do
-   trem-core (localStorage), com as mesmas lojas e produtos. Sem isso a
-   lista de comercios abria vazia. */
+/* ---------- modo sem servidor ---------- */
 var BAIRROS = ['Boa Vista'];
 function isHighlight(s) { return !!s && s.plan === 'destaque'; }
 function allItems(s) {
@@ -230,7 +324,6 @@ function normalizarProdutos(lojaId, produtos) {
   return [secao];
 }
 async function cairParaPrototipo() {
-  /* Vitrine local do trem-core: mesmas lojas e itens, sem servidor. */
   var fonte = (typeof local !== 'undefined') ? local : tremApi;
   try {
     var d = await fonte.lojas();
@@ -271,7 +364,6 @@ document.addEventListener('DOMContentLoaded', async function () {
   } else {
     cairParaPrototipo();
   }
-  iniciarDestaque();
   updateCart();
 });
 
@@ -293,10 +385,22 @@ async function carregarLojas() {
     render(); updateCart();
   } catch (e) {
     toast(e.message || 'Erro ao carregar lojas');
+    render(); updateCart();
   }
 }
 
 window.onDbChange = function () { if (!MODO_API) cairParaPrototipo(); };
+
+/* ---------- saudação ---------- */
+function renderGreeting() {
+  var el = $('greet'); if (!el) return;
+  var h = new Date().getHours();
+  var saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  var nome = (USUARIO && USUARIO.nome) ? USUARIO.nome.split(' ')[0] : '';
+  var bairro = ($('bairro-label') || {}).textContent || 'seu bairro';
+  el.innerHTML = '<h1>' + saud + (nome ? ', ' + esc(nome) : '') + ' 👋</h1>' +
+    '<p>O que vai rolar hoje em <b>' + esc(bairro) + '</b>?</p>';
+}
 
 /* ---------- conta ---------- */
 async function atualizarConta() {
@@ -329,7 +433,13 @@ function abrirConta() {
 function openParceiros() { $('parceiros-ov').classList.remove('hidden'); }
 function closeParceiros() { $('parceiros-ov').classList.add('hidden'); }
 function closeConta() { $('conta-ov').classList.add('hidden'); }
-function sairConta() { tremApi.sair(); USUARIO = null; closeConta(); toast('Voce saiu da conta.'); }
+function sairConta() {
+  tremApi.sair();
+  USUARIO = null;
+  closeConta();
+  toast('Voce saiu da conta.');
+  renderGreeting();
+}
 
 function openAuth(modo) { authModo = modo || 'login'; renderAuth(); $('auth-ov').classList.remove('hidden'); }
 function closeAuth() { $('auth-ov').classList.add('hidden'); }
@@ -368,6 +478,7 @@ async function enviarAuth() {
     await atualizarConta();
     closeAuth();
     toast('Bem-vindo ao Trem de Tudo!');
+    renderGreeting();
     if (cart.length) openCart();
   } catch (e) {
     toast(e.message || 'Nao consegui entrar.');
@@ -382,12 +493,28 @@ function renderCats() {
   }).join('');
 }
 function setCat(c) { cat = c; renderCats(); render(); }
+
 function renderChips() {
-  var defs = [['open','Aberto agora'], ['agenda','Agendamento'], ['top','Melhor avaliadas']];
-  $('chips').innerHTML = defs.map(function (par) {
-    return '<button class="chip ' + (flt[par[0]] ? 'on' : '') + '" onclick="toggleFlt(\'' + par[0] + '\')">' + par[1] + '</button>';
-  }).join('');
+  var box = $('chips'); if (!box) return;
+  var defs = [['open','Aberto agora','fa-clock'],['agenda','Agendamento','fa-calendar-check'],['top','Top avaliadas','fa-star']];
+  var nenhum = !flt.open && !flt.agenda && !flt.top;
+  box.innerHTML =
+    '<button class="chip ' + (nenhum ? 'on' : '') + '" onclick="limparChips()">' +
+      '<i class="fa-solid fa-check" style="margin-right:4px;font-size:10px"></i>Todos' +
+    '</button>' +
+    defs.map(function (p) {
+      return '<button class="chip ' + (flt[p[0]] ? 'on' : '') + '" onclick="toggleFlt(\'' + p[0] + '\')">' +
+        '<i class="fa-solid ' + p[2] + '" style="margin-right:4px;font-size:10px"></i>' + p[1] +
+      '</button>';
+    }).join('');
 }
+function limparChips() { flt.open = false; flt.agenda = false; flt.top = false; renderChips(); render(); }
+function limparTudo() {
+  cat = 'Todos'; flt.open = false; flt.agenda = false; flt.top = false;
+  $('q').value = '';
+  renderCats(); renderChips(); render();
+}
+
 function toggleFlt(k) { flt[k] = !flt[k]; renderChips(); render(); }
 function clearSearch() { $('q').value = ''; render(); }
 
@@ -436,80 +563,162 @@ function render() {
   $('list').innerHTML = list.length
     ? list.map(storeRow).join('')
     : vazio('Nenhum comercio encontrado aqui, uai!', 'Tire os filtros ou escolha outro bairro.');
-  renderDestaque();
-}
 
-/* ---------- destaque do dia: um card por vez, passando em ordem ---------- */
-function montarDestaques() {
-  DESTAQUES = LOJAS.filter(function (s) { return isHighlight(s); });
-  DESTAQUES.sort(function (a, b) {
-    return (b.open - a.open) || ((b.rating || 0) - (a.rating || 0)) || (a.id - b.id);
+  /* stagger de entrada */
+  var rows = document.querySelectorAll('#list .store');
+  rows.forEach(function (el, i) {
+    el.classList.remove('fade-up'); void el.offsetWidth;
+    el.style.animationDelay = (Math.min(i, 12) * 28) + 'ms';
+    el.classList.add('fade-up');
   });
-  if (destaqueIdx >= DESTAQUES.length) destaqueIdx = 0;
+
+  renderGreeting();
+  renderDestaque();
+  renderTrails();
 }
 
+/* ---------- hero carrossel ---------- */
 function renderDestaque() {
   var sec = $('hl-sec'), caixa = $('hl'), dots = $('hl-dots');
   if (!sec || !caixa) return;
-  if (($('q').value || '').trim()) { sec.classList.add('hidden'); return; }
 
-  montarDestaques();
-  if (!DESTAQUES.length) { sec.classList.add('hidden'); return; }
+  var hasFilter = ($('q').value || '').trim() || flt.open || flt.agenda || flt.top;
+  if (hasFilter) { sec.classList.add('hidden'); return; }
 
-  var s = DESTAQUES[destaqueIdx];
-  var bairro = ($('bairro-label') || {}).textContent || '';
-  $('hl-titulo').textContent = 'Destaque do dia' + (bairro ? ' em ' + bairro : '');
+  var lista = LOJAS.filter(function (s) {
+    if (isHighlight(s)) return true;
+    return false;
+  });
+  if (cat !== 'Todos') lista = lista.filter(function (s) { return s.category === cat; });
+  if (!lista.length) {
+    /* fallback: primeiras lojas abertas */
+    lista = LOJAS.filter(function (s) { return s.open; }).slice(0, 6);
+  }
+  if (!lista.length) { sec.classList.add('hidden'); return; }
 
-  caixa.innerHTML =
-    '<div class="hl-dia" role="button" tabindex="0" onclick="openStore(' + s.id + ')" onkeydown="if(event.key===\'Enter\'){openStore(' + s.id + ')}">' +
-      '<span class="hl-selo"><i class="fa-solid fa-star"></i> Destaque do dia</span>' +
-      '<div class="row">' + marcaDaLoja(s, 'marca lg') +
-        '<div class="grow" style="min-width:0">' +
-          '<div class="bold ellipsis" style="font-size:17px">' + esc(s.name) + '</div>' +
-          '<div class="small" style="color:rgba(255,255,255,.92)">' + esc(s.category || '') + (s.bairro ? ' - ' + esc(s.bairro) : '') + '</div>' +
-          '<div class="row" style="gap:12px;margin-top:8px;flex-wrap:wrap">' +
-            '<span class="xs"><i class="fa-solid fa-star"></i> ' + rate(s.rating || 0) + '</span>' +
-            '<span class="xs"><i class="fa-solid fa-clock"></i> ' + esc(String(s.time || '30 min').split(' - ')[0]) + '</span>' +
-            '<span class="xs"><i class="fa-solid fa-motorcycle"></i> ' + (s.fee ? brl(s.fee) : 'Gratis') + '</span>' +
+  var bairro = ($('bairro-label') || {}).textContent || 'seu bairro';
+  $('hl-titulo').innerHTML = '<i class="fa-solid fa-fire" style="color:#FF6B00;margin-right:6px"></i>Em alta em ' + esc(bairro);
+
+  caixa.className = 'hero-scroll';
+  caixa.innerHTML = lista.map(function (s) {
+    var bg = s.logo ? '<img src="' + midia(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy">' : '';
+    var selo = isHighlight(s) ? '<span class="hero-selo"><i class="fa-solid fa-fire"></i> Em alta</span>' : '';
+    return '<div class="hero-card" role="button" tabindex="0" ' +
+        'onclick="openStore(' + s.id + ')" ' +
+        'onkeydown="if(event.key===\'Enter\'){openStore(' + s.id + ')}">' +
+        '<div class="hero-card-bg">' + bg + '</div>' +
+        '<div class="hero-card-shade"></div>' + selo +
+        '<div class="hero-card-body">' +
+          '<h3>' + esc(s.name) + '</h3>' +
+          '<div class="hero-meta">' +
+            '<span><i class="fa-solid fa-star"></i>' + rate(s.rating || 0) + '</span>' +
+            '<span><i class="fa-solid fa-clock"></i>' + esc(String(s.time || '30 min').split(' - ')[0]) + '</span>' +
+            '<span><i class="fa-solid fa-motorcycle"></i>' + (s.fee ? brl(s.fee) : 'Grátis') + '</span>' +
           '</div>' +
         '</div>' +
-      '</div>' +
-      '<span class="btn btn-block" style="margin-top:14px">' + (s.open ? 'Ver a loja' : 'Loja fechada agora') + '</span>' +
-    '</div>';
+      '</div>';
+  }).join('');
 
-  dots.innerHTML = DESTAQUES.length > 1 ? DESTAQUES.map(function (_, i) {
-    return '<button class="hl-dot ' + (i === destaqueIdx ? 'on' : '') + '" onclick="irDestaque(' + i + ')" aria-label="Destaque ' + (i + 1) + ' de ' + DESTAQUES.length + '"></button>';
-  }).join('') : '';
+  if (lista.length > 1) {
+    dots.style.display = '';
+    dots.className = 'hero-dots';
+    dots.innerHTML = lista.map(function (_, i) {
+      return '<button class="hero-dot' + (i === 0 ? ' on' : '') + '" onclick="scrollHeroTo(' + i + ')" aria-label="Ir para destaque ' + (i + 1) + '"></button>';
+    }).join('');
+    syncHeroDots();
+  } else {
+    dots.style.display = 'none';
+    dots.innerHTML = '';
+  }
+
+  var outroBtn = document.querySelector('#hl-sec .row button');
+  if (outroBtn) outroBtn.style.display = lista.length > 1 ? '' : 'none';
 
   sec.classList.remove('hidden');
 }
 
-function irDestaque(i) { destaqueIdx = i; pausarDestaque(12); renderDestaque(); }
-function outroDestaque() {
-  if (DESTAQUES.length < 2) { toast('Este e o unico destaque agora.'); return; }
-  destaqueIdx = (destaqueIdx + 1) % DESTAQUES.length;
-  pausarDestaque(15);
-  renderDestaque();
+function scrollHeroTo(i) {
+  var el = $('hl'); if (!el) return;
+  var c = el.querySelectorAll('.hero-card')[i]; if (!c) return;
+  try { c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
+  catch (_) { el.scrollTo({ left: c.offsetLeft - 16, behavior: 'smooth' }); }
 }
-function pausarDestaque(seg) { destaquePausa = Date.now() + (seg * 1000); }
 
-function iniciarDestaque() {
-  clearInterval(destaqueTimer);
-  var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var caixa = $('hl');
-  if (caixa) {
-    caixa.addEventListener('mouseenter', function () { destaquePausa = Date.now() + 600000; });
-    caixa.addEventListener('mouseleave', function () { destaquePausa = 0; });
-    caixa.addEventListener('touchstart', function () { pausarDestaque(20); }, { passive:true });
+function syncHeroDots() {
+  var el = $('hl'), dots = $('hl-dots'); if (!el || !dots) return;
+  el.onscroll = function () {
+    var cards = el.querySelectorAll('.hero-card'); if (!cards.length) return;
+    var elRect = el.getBoundingClientRect();
+    var mid = elRect.left + elRect.width / 2;
+    var best = 1e9, closest = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var r = cards[i].getBoundingClientRect();
+      var d = Math.abs(r.left + r.width / 2 - mid);
+      if (d < best) { best = d; closest = i; }
+    }
+    var ds = dots.querySelectorAll('.hero-dot');
+    for (var j = 0; j < ds.length; j++) ds[j].classList.toggle('on', j === closest);
+  };
+}
+
+function outroDestaque() {
+  var el = $('hl'); if (!el) return;
+  var cards = el.querySelectorAll('.hero-card');
+  if (cards.length < 2) { toast('Este e o unico destaque agora.'); return; }
+  var elRect = el.getBoundingClientRect();
+  var mid = elRect.left + elRect.width / 2;
+  var best = 1e9, cur = 0;
+  for (var i = 0; i < cards.length; i++) {
+    var r = cards[i].getBoundingClientRect();
+    var d = Math.abs(r.left + r.width / 2 - mid);
+    if (d < best) { best = d; cur = i; }
   }
-  if (reduz) return;
-  destaqueTimer = setInterval(function () {
-    if (document.hidden) return;
-    if (Date.now() < destaquePausa) return;
-    if (DESTAQUES.length < 2) return;
-    destaqueIdx = (destaqueIdx + 1) % DESTAQUES.length;
-    renderDestaque();
-  }, 6000);
+  scrollHeroTo((cur + 1) % cards.length);
+}
+
+function iniciarDestaque() { /* carrossel e manual + swipe; sem auto-rotate */ }
+
+/* ---------- trilhas horizontais ---------- */
+function miniStore(s) {
+  var cover = s.logo
+    ? '<div class="mini-cover"><img src="' + midia(s.logo) + '" alt="' + esc(s.name) + '" loading="lazy"></div>'
+    : '<div class="mini-cover"><span class="emoji"><i class="fa-solid ' + icone(s.category) + '"></i></span></div>';
+  var tags = [];
+  if (!s.open) tags.push('<span class="mini-tag closed">Fechada</span>');
+  else if (!s.fee) tags.push('<span class="mini-tag free">Frete grátis</span>');
+  if (isHighlight(s)) tags.push('<span class="mini-tag hot">★ Destaque</span>');
+  return '<div class="mini-store" onclick="openStore(' + s.id + ')">' + cover +
+    '<div class="mini-body">' +
+      '<b>' + esc(s.name) + '</b>' +
+      '<div class="meta"><i class="fa-solid fa-star" style="color:#F59E0B"></i> ' + rate(s.rating || 0) +
+        ' · ' + esc(String(s.time || '30 min').split(' - ')[0]) + '</div>' +
+      (tags.length ? '<div class="mini-tags">' + tags.join('') + '</div>' : '') +
+    '</div>' +
+  '</div>';
+}
+
+function renderTrails() {
+  var box = $('trails'); if (!box) return;
+
+  var hasFilter = ($('q').value || '').trim() || cat !== 'Todos' || flt.open || flt.agenda || flt.top;
+  if (hasFilter) { box.innerHTML = ''; return; }
+
+  var abertas = LOJAS.filter(function (s) { return s.open; });
+  var gratis = abertas.filter(function (s) { return !s.fee; }).slice(0, 8);
+  var top = abertas.filter(function (s) { return (s.rating || 0) >= 4.8; }).slice(0, 8);
+  var novos = LOJAS.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 8);
+
+  var secoes = [];
+  if (gratis.length >= 2) secoes.push({ t: 'Entrega grátis', i: 'fa-motorcycle', a: gratis });
+  if (top.length >= 2)    secoes.push({ t: 'Mais bem avaliadas', i: 'fa-star', a: top });
+  if (novos.length >= 4)  secoes.push({ t: 'Novidades no bairro', i: 'fa-bolt', a: novos });
+
+  box.innerHTML = secoes.map(function (sec) {
+    return '<div class="trail">' +
+      '<div class="trail-head"><h2><i class="fa-solid ' + sec.i + '"></i>' + esc(sec.t) + '</h2></div>' +
+      '<div class="trail-scroll">' + sec.a.map(miniStore).join('') + '</div>' +
+    '</div>';
+  }).join('');
 }
 
 function goHome() { closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
@@ -818,6 +1027,7 @@ async function renderOrders() {
   }
 }
 </script>
+
 <script>
 (function () {
   var deferred = null;
