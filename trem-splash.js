@@ -5,10 +5,12 @@
   var CFG = {
     tempo: 6000,          // ms que o splash fica na tela (depois do load). A animacao do SVG dura 2800
     tempoReduzido: 3500,  // ms para quem usa "reduzir movimento"
-    limite: 7000,          // ms maximo, mesmo se a pagina demorar a carregar
+    limite: 7000,         // ms maximo, mesmo se a pagina demorar a carregar
     tagline: 'Tem de tudo quanto é trem, UAI!',
     svgEscuro: 'splash_trem_de_tudo-v6.svg',        // para fundo preto
-    svgClaro: 'splash_trem_de_tudo-v6-claro.svg'    // para fundo branco
+    svgClaro: 'splash_trem_de_tudo-v6-claro.svg',   // para fundo branco
+    mostrarLogo: false,     // <-- NOVO: false = esconde a logo SVG grande da splash
+    mostrarSpinner: true    // <-- NOVO: true = mostra um spinner no lugar da logo
   };
   /* =============================== */
 
@@ -27,8 +29,11 @@
     '#splash img{width:min(620px,88vw);height:auto}' +
     '#splash .tagline{font-size:15px;font-weight:600;color:#fff;letter-spacing:.02em;text-align:center;padding:0 20px}' +
     '#splash.claro .tagline{color:#333}' +
+    '#splash .spinner{width:56px;height:56px;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#fff;animation:ts-spin .9s linear infinite}' +
+    '#splash.claro .spinner{border-color:rgba(0,0,0,.12);border-top-color:#111}' +
+    '@keyframes ts-spin{to{transform:rotate(360deg)}}' +
     '#splash.hide{opacity:0;visibility:hidden;pointer-events:none}' +
-    '@media(prefers-reduced-motion:reduce){#splash{transition:none}}';
+    '@media(prefers-reduced-motion:reduce){#splash{transition:none}#splash .spinner{animation-duration:2.4s}}';
 
   /* logo do topo do app acompanha o tema */
   function syncLogos() {
@@ -53,7 +58,7 @@
   window.addEventListener('load', syncSplash);
 
   /* cada app mostra a abertura 1 vez por sessao */
-  var chave = 'splash-v7-' + ((location.pathname.split('/').pop()) || 'index');
+  var chave = 'splash-v8-' + ((location.pathname.split('/').pop()) || 'index');
   var visto = false;
   try { visto = sessionStorage.getItem(chave) === '1'; sessionStorage.setItem(chave, '1'); } catch (e) {}
   if (visto) return;
@@ -62,7 +67,12 @@
   var s = document.createElement('div');
   s.id = 'splash'; s.setAttribute('aria-label', 'Trem de Tudo');
   s.className = escuro() ? '' : 'claro';
-  s.innerHTML = '<img src="' + svg() + '" alt="Trem de Tudo"><div class="tagline"></div>';
+
+  var html = '';
+  if (CFG.mostrarLogo)   html += '<img src="' + svg() + '" alt="Trem de Tudo">';
+  if (CFG.mostrarSpinner) html += '<div class="spinner" aria-hidden="true"></div>';
+  html += '<div class="tagline"></div>';
+  s.innerHTML = html;
   s.querySelector('.tagline').textContent = CFG.tagline;
   document.body.insertBefore(s, document.body.firstChild);
 
