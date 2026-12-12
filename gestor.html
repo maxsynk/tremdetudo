@@ -84,6 +84,7 @@
         <button data-tab="entregadores" onclick="trocarTab('entregadores')">Entregadores</button>
         <button data-tab="bairro" onclick="trocarTab('bairro')">Bairro</button>
         <button data-tab="nova" onclick="trocarTab('nova')">Nova loja</button>
+        <button data-tab="vitrine" onclick="trocarTab('vitrine')">Vitrine</button>
       </div>
 
       <!-- LOJAS -->
@@ -150,13 +151,42 @@
         </div>
       </section>
 
+      <!-- VITRINE DO APP (avisos e destaques do inicio) -->
+      <section id="tab-vitrine" class="stack hidden">
+        <div class="card stack">
+          <h2 class="h2">Anunciar no inicio do app</h2>
+          <p class="small muted">Aviso, oferta ou promocao aparece na faixa abaixo da saudacao. Destaque aparece em cards animados, 2 por vez. Sem anuncio ativo, a faixa some.</p>
+          <select id="vt-tipo" class="field">
+            <option value="oferta">Aviso: oferta do dia</option>
+            <option value="promocao">Aviso: promocao</option>
+            <option value="propaganda">Aviso: propaganda</option>
+            <option value="destaque">Destaque animado (card)</option>
+          </select>
+          <input id="vt-titulo" class="field" maxlength="80" placeholder="Titulo (ex: Hoje: pizza em dobro!)">
+          <input id="vt-texto" class="field" maxlength="200" placeholder="Texto (opcional)">
+          <div class="row">
+            <select id="vt-loja" class="field grow"></select>
+            <select id="vt-bairro" class="field grow"></select>
+          </div>
+          <div class="row">
+            <div class="grow"><label class="label" for="vt-fim">Mostrar ate (opcional)</label><input id="vt-fim" type="date" class="field"></div>
+            <div class="grow"><label class="label" for="vt-valor">Valor pago R$ (opcional)</label><input id="vt-valor" class="field" inputmode="decimal" placeholder="0,00"></div>
+          </div>
+          <button class="btn btn-block" onclick="vtSalvar()">Publicar no app</button>
+        </div>
+        <div class="card stack">
+          <div class="row between"><h2 class="h2">Anuncios</h2><button class="btn btn-soft btn-sm" onclick="vtCarregar()"><i class="fa-solid fa-rotate"></i></button></div>
+          <div id="vt-lista"></div>
+        </div>
+      </section>
+
       <!-- NOVA LOJA -->
       <section id="tab-nova" class="stack hidden">
         <div class="grid2">
           <div class="card stack">
             <h2 class="h2">Nova loja</h2>
             <input id="c-loja" class="field" placeholder="Nome da loja" enterkeyhint="next">
-            <select id="c-cat" class="field"></select>
+            <select id="c-cat" class="field" onchange="catOutro(this)"></select>
             <div class="row">
               <select id="c-tipo" class="field">
                 <option value="pedido">Catalogo de itens</option>
@@ -268,7 +298,7 @@ var VITRINE = {
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
   $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Painel do Gestor"><span class="brand-sub-v6">Painel do Gestor</span></span>';
-  $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('');
+  $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '<option value="__outro">+ Outro tipo...</option>';
   pintarFiltros(); pintarFiltrosEnt(); trocarTab('lojas');
   ligarEnter('l-wa', entrar);
   ligarEnter('l-senha', entrar);
@@ -306,7 +336,7 @@ function ligarVitrine() {
   $('bloco-entrar').classList.add('hidden');
   $('nome-gestor').textContent = 'Voce';
   $('painel').classList.remove('hidden');
-  pintarBairros(); pintarKpis(); pintarLojas(); pintarEntregadores(); preencherSelects();
+  pintarBairros(); pintarKpis(); pintarLojas(); pintarEntregadores(); preencherSelects(); vtCarregar();
 }
 
 function mostrarErro(msg) {
@@ -348,7 +378,7 @@ async function criarPrimeiro() {
 function sair() { api.sair(); location.reload(); }
 
 function trocarTab(t) {
-  ['lojas','entregadores','bairro','nova'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+  ['lojas','entregadores','bairro','nova','vitrine'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
 }
 
@@ -364,6 +394,7 @@ async function carregarTudo() {
   await Promise.all([carregarLojas(), carregarBairros(), carregarEntregadores()]);
   $('painel').classList.remove('hidden');
   pintarKpis();
+  vtCarregar();
 }
 
 function preencherSelects() {
@@ -499,8 +530,8 @@ function editarLoja(id) {
     '<div class="stack">' +
       '<div><label class="label" for="el-nome">Nome da loja</label><input id="el-nome" class="field" value="' + esc(l.nome) + '"></div>' +
       '<div class="row">' +
-        '<div class="grow"><label class="label" for="el-cat">Categoria</label><select id="el-cat" class="field">' +
-          CATS.map(function (c) { return '<option' + (c === l.categoria ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+        '<div class="grow"><label class="label" for="el-cat">Categoria</label><select id="el-cat" class="field" onchange="catOutro(this)">' +
+          (CATS.indexOf(l.categoria) < 0 ? [l.categoria] : []).concat(CATS).map(function (c) { return '<option' + (c === l.categoria ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '<option value="__outro">+ Outro tipo...</option></select></div>' +
         '<div class="grow"><label class="label" for="el-tipo">Tipo</label><select id="el-tipo" class="field">' +
           '<option value="pedido"' + (l.tipo === 'pedido' ? ' selected' : '') + '>Catalogo de itens</option>' +
           '<option value="agenda"' + (l.tipo === 'agenda' ? ' selected' : '') + '>Agenda de servicos</option></select></div>' +
@@ -921,6 +952,78 @@ function liberarInstalacaoGestor() {
   window.__installLiberado = true;
   if (window.__mostrarBotaoInstall) window.__mostrarBotaoInstall();
   if (window.TremInstalar) window.TremInstalar.tentar();
+}
+
+/* ===================== VITRINE DO APP (avisos e destaques do inicio) ===================== */
+var VT_BANNERS = [];
+var VT_TIPOS = { oferta:'Oferta do dia', promocao:'Promocao', propaganda:'Propaganda', destaque:'Destaque' };
+
+function catOutro(sel) {
+  if (sel.value !== '__outro') return;
+  var n = (prompt('Nome do novo tipo de comercio (ex: Loja de roupas)') || '').trim().slice(0, 40);
+  var antes = sel.querySelector('option:not([value="__outro"])');
+  if (!n) { if (antes) sel.value = antes.value || antes.textContent; return; }
+  var op = document.createElement('option'); op.textContent = n;
+  sel.insertBefore(op, sel.querySelector('option[value="__outro"]'));
+  sel.value = n;
+}
+function vtPreencher() {
+  $('vt-loja').innerHTML = '<option value="">Sem loja (toque nao abre nada)</option>' +
+    LOJAS.map(function (l) { return '<option value="' + l.id + '">' + esc(l.nome) + '</option>'; }).join('');
+  $('vt-bairro').innerHTML = '<option value="">Todos os bairros</option>' +
+    BAIRROS.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
+}
+async function vtCarregar() {
+  vtPreencher();
+  if (modoVitrine) { vtPintar(); return; }
+  try { var d = await tremIr('/api/gestor/banners'); VT_BANNERS = d.banners || []; }
+  catch (e) { $('vt-lista').innerHTML = '<p class="small muted">Nao carreguei os anuncios: ' + esc(e.message) + '</p>'; return; }
+  vtPintar();
+}
+function vtData(s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : ''; }
+function vtPintar() {
+  var hoje = new Date().toISOString().slice(0, 10);
+  $('vt-lista').innerHTML = VT_BANNERS.length ? VT_BANNERS.map(function (b) {
+    var fim = b.fim ? String(b.fim).slice(0, 10) : '';
+    var estado = !b.ativo ? 'Pausado' : (fim && fim < hoje ? 'Encerrado' : 'No ar');
+    return '<div style="padding:10px 0;border-bottom:1px solid var(--line)">' +
+      '<div class="row between"><b>' + esc(b.titulo) + '</b><span class="tag ' + (estado === 'No ar' ? 'ok' : 'bad') + '">' + estado + '</span></div>' +
+      '<div class="small muted">' + esc(VT_TIPOS[b.tipo] || b.tipo) + (b.loja_nome ? ' · ' + esc(b.loja_nome) : '') + (fim ? ' · ate ' + vtData(fim) : '') +
+        (b.valor_pago_centavos ? ' · R$ ' + (b.valor_pago_centavos / 100).toFixed(2).replace('.', ',') : '') + '</div>' +
+      (b.texto ? '<div class="small">' + esc(b.texto) + '</div>' : '') +
+      '<div class="row" style="margin-top:6px">' +
+        '<button class="btn btn-soft btn-sm" onclick="vtAlternar(' + b.id + ',' + (b.ativo ? 0 : 1) + ')">' + (b.ativo ? 'Pausar' : 'Ativar') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="vtExcluir(' + b.id + ')">Excluir</button>' +
+      '</div></div>';
+  }).join('') : tremVazio('fa-bullhorn', 'Nenhum anuncio', 'O inicio do app fica sem faixa de avisos ate voce publicar.');
+}
+async function vtSalvar() {
+  var titulo = $('vt-titulo').value.trim();
+  if (!titulo) return toast('Escreva o titulo do anuncio.');
+  var dados = {
+    tipo: $('vt-tipo').value, titulo: titulo, texto: $('vt-texto').value.trim(),
+    loja_id: Number($('vt-loja').value) || 0, bairro_id: Number($('vt-bairro').value) || 0,
+    fim: $('vt-fim').value || null,
+    valor_pago_centavos: Math.round((parseFloat(String($('vt-valor').value).replace(',', '.')) || 0) * 100)
+  };
+  if (modoVitrine) { VT_BANNERS.unshift(Object.assign({ id: Date.now(), ativo: 1 }, dados)); vtPintar(); return toast('Publicado (vitrine, nao grava).'); }
+  try {
+    await tremIr('/api/gestor/banners', { method:'POST', body: dados });
+    ['vt-titulo', 'vt-texto', 'vt-fim', 'vt-valor'].forEach(function (id) { $(id).value = ''; });
+    await vtCarregar();
+    toast('Publicado no app.');
+  } catch (e) { toast(e.message); }
+}
+async function vtAlternar(id, ativo) {
+  if (modoVitrine) { VT_BANNERS.forEach(function (b) { if (b.id === id) b.ativo = ativo; }); return vtPintar(); }
+  try { await tremIr('/api/gestor/banners/editar', { method:'POST', body:{ banner_id:id, ativo: !!ativo } }); await vtCarregar(); }
+  catch (e) { toast(e.message); }
+}
+async function vtExcluir(id) {
+  if (!confirm('Excluir este anuncio?')) return;
+  if (modoVitrine) { VT_BANNERS = VT_BANNERS.filter(function (b) { return b.id !== id; }); return vtPintar(); }
+  try { await tremIr('/api/gestor/banners/excluir', { method:'POST', body:{ banner_id:id } }); await vtCarregar(); }
+  catch (e) { toast(e.message); }
 }
 </script>
 <script src="trem-gestor-extras.js"></script>
