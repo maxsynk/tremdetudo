@@ -588,7 +588,6 @@ async function carregarHomeCfg() {
   } catch (_) {}
   HOME_CFG = cfg; promoIdx = 0; renderCats(); render();
 }
-function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function vigente(x) { return x && x.ativo !== false && (!x.ate || x.ate >= hojeISO()); }
 function promosAtivos() {
   if (!HOME_CFG.avisos_on) return [];
