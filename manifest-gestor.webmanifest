@@ -4,7 +4,7 @@
   "description": "Painel do gestor Trem de Tudo (acesso restrito)",
   "id": "./gestor.html",
   "start_url": "./gestor.html",
-  "scope": "./",
+  "scope": "./gestor.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#000000",

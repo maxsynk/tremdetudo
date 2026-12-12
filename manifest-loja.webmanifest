@@ -4,7 +4,7 @@
   "description": "Painel da loja Trem de Tudo",
   "id": "./loja.html",
   "start_url": "./loja.html",
-  "scope": "./",
+  "scope": "./loja.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#000000",

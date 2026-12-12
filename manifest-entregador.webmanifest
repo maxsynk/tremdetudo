@@ -4,7 +4,7 @@
   "description": "App do entregador Trem de Tudo",
   "id": "./entregador.html",
   "start_url": "./entregador.html",
-  "scope": "./",
+  "scope": "./entregador.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#000000",
