@@ -21,6 +21,7 @@
 </head>
 <body>
 <script src="trem-splash.js"></script>
+<script src="trem-instalar.js"></script>
 
 <div class="app largo" style="padding-bottom:32px">
 
@@ -919,6 +920,7 @@ function exportarEntregadores() {
 function liberarInstalacaoGestor() {
   window.__installLiberado = true;
   if (window.__mostrarBotaoInstall) window.__mostrarBotaoInstall();
+  if (window.TremInstalar) window.TremInstalar.tentar();
 }
 </script>
 <script src="trem-gestor-extras.js"></script>
