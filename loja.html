@@ -651,9 +651,10 @@ function pintarPedidos() {
         ((g.pag_status === 'informado' || (g.pag_status === 'recusado' && g.status === 'Novo Pedido')) ? '<button class="btn btn-soft btn-sm" onclick="confirmarPag(\'' + g.ids.join(',') + '\')">' + (g.pag_status === 'recusado' ? 'Confirmar agora' : 'Confirmar pagamento') + '</button>' : '') +
         (g.pag_status === 'recusado' ? '<span class="small" style="color:var(--bad)">Pagamento recusado</span>' : '') +
         '<div class="row" style="gap:6px;margin-left:auto">' +
-        (g.status === 'Cancelado' ? '<button class="btn btn-perigo btn-sm" onclick="excluirPedidoLoja(\'' + g.ids.join(',') + '\')">Excluir</button>' : (!fim ? '<button class="btn btn-ghost btn-sm" onclick="cancelarPedidoLoja(\'' + g.ids.join(',') + '\')">Cancelar</button>' : '')) +
-        '<button class="btn btn-primary btn-sm" ' + (fim || bloquearAvancoLoja ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
-        (fim ? 'Finalizado' : rotuloAvancar) + '</button></div></div>' +
+        '<button class="btn btn-primary btn-sm" ' + (fim || bloquearAvancoLoja || g.status === 'Cancelado' ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
+        (fim ? 'Finalizado' : (g.status === 'Cancelado' ? 'Cancelado' : rotuloAvancar)) + '</button>' +
+        (g.status === 'Cancelado' ? '<button class="btn btn-perigo btn-sm" onclick="excluirPedidoLoja(\'' + g.ids.join(',') + '\')">Excluir</button>' : (!fim ? '<button class="btn btn-ghost btn-sm" onclick="cancelarPedidoLoja(\'' + g.ids.join(',') + '\')">Cancelar pedido</button>' : '')) +
+        '</div></div>' +
       (fim ? '<div class="xs muted center" style="margin-top:8px">Finalizado. Este pedido nao muda mais.</div>' : '') +
     '</div>';
   }).join('');
