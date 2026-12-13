@@ -221,7 +221,7 @@ function ligarEnter(id, fn) {
   if (!el) return;
   el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } });
 }
-function tremTk() { try { return localStorage.getItem('trem-token') || ''; } catch (_) { return ''; } }
+function tremTk() { return window.api && typeof api.tokenAtual === 'function' ? api.tokenAtual() : ''; }
 async function tremIr(caminho, opcoes) {
   opcoes = opcoes || {};
   var cab = Object.assign({}, opcoes.headers || {});
@@ -375,7 +375,7 @@ function preencherSelects() {
 async function carregarBairros() {
   if (modoVitrine) { pintarBairros(); return; }
   try {
-    var d = await tremIr('/api/bairros');
+    var d = await tremIr('/api/gestor/bairros');
     BAIRROS = d.bairros || [];
     preencherSelects(); pintarBairros();
   } catch (e) { toast(e.message); }

@@ -586,7 +586,7 @@ function agrupar(lista) {
     var dono = String(p.cliente_id || p.cliente_whatsapp || p.cliente_nome || '');
     var chave = fim ? ('f' + p.id) : ('a' + dono);
     if (!mapa[chave]) {
-      mapa[chave] = { base:p, itens:[], ids:[], total:0, status:p.status, codigo:codigoDoPedido(p), endereco:p.endereco, pagamento:p.pagamento, entrega:p.entrega, cliente:p.cliente_nome, pag_status:p.pagamento_status };
+      mapa[chave] = { base:p, itens:[], ids:[], total:0, status:p.status, codigo:codigoDoPedido(p), endereco:p.endereco, pagamento:p.pagamento, entrega:p.entrega, cliente:p.cliente_nome, pag_status:p.pagamento_status, entregador:p.entregador_nome || '', entregador_id:p.entregador_id || null };
       grupos.push(mapa[chave]);
     }
     var g = mapa[chave];
@@ -594,6 +594,8 @@ function agrupar(lista) {
     g.itens = g.itens.concat(p.itens || []);
     g.total += (p.total_centavos || 0);
     if (!g.codigo) g.codigo = codigoDoPedido(p);
+    if (!g.entregador && p.entregador_nome) g.entregador = p.entregador_nome;
+    if (!g.entregador_id && p.entregador_id) g.entregador_id = p.entregador_id;
     var ia = ORDER_FLOW.indexOf(g.status), ib = ORDER_FLOW.indexOf(p.status);
     if (ia < 0 || (ib >= 0 && ib < ia)) g.status = p.status;
   });
@@ -618,7 +620,17 @@ function pintarPedidos() {
     var novo = g.status === 'Novo Pedido';
     var fim = g.status === 'Concluído';
     var proximoStatus = g.entrega === 'retirada' && g.status === 'Em Preparo' ? 'Concluído' : (ORDER_FLOW[idx + 1] || 'Concluído');
-    var rotuloAvancar = proximoStatus === 'Concluído' ? 'Finalizar pedido' : 'Avançar';
+    var rotuloAvancar = g.entrega === 'entrega' && g.status === 'Em Preparo' ? 'Aguardar entregador' : (proximoStatus === 'Concluído' ? 'Finalizar pedido' : 'Avançar');
+    var bloquearAvancoLoja = g.entrega === 'entrega' && g.status === 'Em Preparo';
+    if (g.entrega === 'entrega' && g.status === 'Em Preparo' && g.entregador_id) rotuloAvancar = 'Aguardando saída do entregador';
+    if (g.entrega === 'entrega' && g.status === 'Em Preparo' && !g.entregador_id) rotuloAvancar = 'Aguardando aceite do entregador';
+    if (g.entrega === 'entrega' && g.status === 'Saiu para Entrega') rotuloAvancar = 'Em rota com entregador';
+    if (g.entrega === 'entrega' && g.status === 'Concluído') rotuloAvancar = 'Concluído';
+    var aguardandoEntregador = g.entrega === 'entrega' && (g.status === 'Em Preparo' || g.status === 'Saiu para Entrega');
+    var estadoEntregador = g.entrega === 'entrega' && g.status === 'Em Preparo'
+      ? (g.entregador ? 'Entregador aceitou: ' + esc(g.entregador) : 'Pedido pronto; aguardando um entregador aceitar.')
+      : (g.entrega === 'entrega' && g.status === 'Saiu para Entrega' ? 'Entregador saiu para entrega' + (g.entregador ? ': ' + esc(g.entregador) : '.') : '');
+    var podeExcluirSemEntregador = g.entrega === 'entrega' && g.status === 'Em Preparo' && !g.entregador_id;
     var itens = (g.itens || []).map(function (i) {
       return '<div class="row between small"><span>' + (i.qty || 1) + 'x ' + esc(i.nome || '') + '</span>' +
         '<span class="muted">' + brl(tremReais(i.preco_centavos) * (i.qty || 1)) + '</span></div>';
@@ -630,12 +642,17 @@ function pintarPedidos() {
       '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' +
         esc(g.entrega === 'retirada' ? 'Retirada na loja' : (g.endereco || '')) + '</p>' +
       '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+      (estadoEntregador ? '<p class="small" style="color:var(--brand);margin:8px 0"><i class="fa-solid fa-motorcycle"></i> ' + estadoEntregador + '</p>' : '') +
+      (g.entrega === 'entrega' && g.status === 'Saiu para Entrega' && !g.entregador ? '<p class="small" style="color:var(--bad);margin:8px 0">Pedido saiu para entrega sem entregador atribuído. Fale com o gestor.</p>' : '') +
+      (g.entrega === 'entrega' && g.status === 'Concluído' && g.entregador ? '<p class="small muted" style="margin:8px 0"><i class="fa-solid fa-motorcycle"></i> Entregue por: <b>' + esc(g.entregador) + '</b></p>' : '') +
+      (!fim && g.status !== 'Cancelado' ? '<button class="btn btn-ghost btn-sm" onclick="cancelarPedidoLoja(\'' + g.ids.join(',') + '\')">Cancelar pedido</button>' : '') +
+      (g.status === 'Cancelado' ? '<button class="btn btn-perigo btn-sm" onclick="excluirPedidoLoja(\'' + g.ids.join(',') + '\')">Excluir pedido cancelado</button>' : '') +
       (g.codigo && !fim ? '<div class="codigo-box"><div><div class="xs muted">Codigo de entrega</div><b class="small">O entregador confirma com este numero</b></div><span class="codigo">' + esc(g.codigo) + '</span></div>' : '') +
       '<div class="row between sep"><b>' + brl(tremReais(g.total)) +
         ' <span class="muted small" style="font-weight:500">' + esc(pagTxt(g)) + '</span></b>' +
         ((g.pag_status === 'informado' || (g.pag_status === 'recusado' && g.status === 'Novo Pedido')) ? '<button class="btn btn-soft btn-sm" onclick="confirmarPag(\'' + g.ids.join(',') + '\')">' + (g.pag_status === 'recusado' ? 'Confirmar agora' : 'Confirmar pagamento') + '</button>' : '') +
         (g.pag_status === 'recusado' ? '<span class="small" style="color:var(--bad)">Pagamento recusado</span>' : '') +
-        '<button class="btn btn-primary btn-sm" ' + (fim ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
+        '<button class="btn btn-primary btn-sm" ' + (fim || bloquearAvancoLoja ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
         (fim ? 'Finalizado' : rotuloAvancar) + '</button></div>' +
       (fim ? '<div class="xs muted center" style="margin-top:8px">Finalizado. Este pedido nao muda mais.</div>' : '') +
     '</div>';
@@ -696,6 +713,30 @@ async function marcarRepasse(idsTxt) {
     if (!r || !Number(r.pagos)) return toast('Nenhum repasse foi atualizado. Confira se a corrida foi concluída e pertence a esta loja.');
     toast('Repasse marcado como pago.');
   } catch (e) { toast(e.message || 'Nao consegui marcar o repasse.'); }
+}
+
+async function cancelarPedidoLoja(idsTxt) {
+  var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
+  if (!ids.length || !confirm('Cancelar este pedido?')) return;
+  try {
+    for (var i = 0; i < ids.length; i++) {
+      await tremIr('/api/comerciante/pedidos/cancelar', { method:'POST', body:{ pedido_id:ids[i] } });
+    }
+    await carregarPedidos();
+    toast('Pedido cancelado.');
+  } catch (e) { toast(e.message || 'Nao consegui cancelar o pedido.'); }
+}
+
+async function excluirPedidoLoja(idsTxt) {
+  var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
+  if (!ids.length || !confirm('Excluir permanentemente o pedido cancelado e seus itens?')) return;
+  try {
+    for (var i = 0; i < ids.length; i++) {
+      await tremIr('/api/comerciante/pedidos/excluir-cancelado', { method:'POST', body:{ pedido_id:ids[i] } });
+    }
+    await carregarPedidos();
+    toast('Pedido cancelado excluido.');
+  } catch (e) { toast(e.message || 'Nao consegui excluir.'); }
 }
 
 async function avancarGrupo(idsTxt) {
