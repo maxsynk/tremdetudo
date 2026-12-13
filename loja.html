@@ -365,7 +365,7 @@ async function carregarTudo() {
     LOJA = d.loja;
   } catch (e) {
     toast(e.message || 'Falha ao carregar a loja.');
-    if (e.status === 401 || /entre/i.test(e.message || '')) $('login-card').classList.remove('hidden');
+    if (e.status === 401 || /entre|acesso negado/i.test(e.message || '')) { api.sair(); $('login-card').classList.remove('hidden'); }
     return;
   }
   if (!(await conferirPapel())) { api.sair(); toast('Sessao de outro perfil. Entre novamente.'); $('login-card').classList.remove('hidden'); return; }
