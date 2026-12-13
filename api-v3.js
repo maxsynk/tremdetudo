@@ -54,6 +54,13 @@ const setToken = (t) => {
 };
 const limparToken = () => { try { localStorage.removeItem(tokenKey(appAtual())); } catch (_) {} };
 
+/* Remove apenas o token do papel atual quando o Worker confirma 401.
+   Evita que a interface continue usando uma sessão inválida em cada polling. */
+const sessaoRecusada = () => {
+  try { limparToken(); } catch (_) {}
+  return new Error('Sessão expirada ou inválida. Entre novamente.');
+};
+
 /* ---------- chamada base ---------- */
 async function chamar(rota, opcoes = {}) {
   if (!API_ON) throw new Error('API não configurada (API_URL vazio).');
@@ -80,6 +87,12 @@ async function chamar(rota, opcoes = {}) {
   let dados = null;
   try { dados = await r.json(); } catch (_) {}
   if (!r.ok) {
+    if (r.status === 401) {
+      limparToken();
+      const e = new Error('Sessão expirada ou inválida. Entre novamente.');
+      e.status = 401;
+      throw e;
+    }
     const e = new Error((dados && dados.erro) || ('Erro ' + r.status));
     e.status = r.status;
     throw e;

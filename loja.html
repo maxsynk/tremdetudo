@@ -716,6 +716,17 @@ async function marcarRepasse(idsTxt) {
   } catch (e) { toast(e.message || 'Nao consegui marcar o repasse.'); }
 }
 
+/* Sessão recusada pelo servidor: limpa o token vencido e devolve a tela de
+   entrada, senão o lojista fica preso em "Acesso negado" sem saber o motivo. */
+function tratarSessaoExpirada() {
+  try { api.sair(); } catch (_) {}
+  toast('Sua sessão expirou. Entre novamente para continuar.');
+  var login = $('login-card'), painel = $('painel');
+  if (login) login.classList.remove('hidden');
+  if (painel) painel.classList.add('hidden');
+  if (_pollLojaTimer) { clearInterval(_pollLojaTimer); _pollLojaTimer = null; }
+}
+
 async function cancelarPedidoLoja(idsTxt) {
   var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
   if (!ids.length || !(await confirmar('Cancelar pedido', 'Deseja cancelar este pedido? A loja e o cliente verão a atualização.', 'Cancelar pedido'))) return;
@@ -725,7 +736,10 @@ async function cancelarPedidoLoja(idsTxt) {
     }
     await carregarPedidos();
     toast('Pedido cancelado.');
-  } catch (e) { toast(e.message || 'Nao consegui cancelar o pedido.'); }
+  } catch (e) {
+    if (e && (e.status === 401 || /acesso negado/i.test(e.message || ''))) return tratarSessaoExpirada();
+    toast(e.message || 'Nao consegui cancelar o pedido.');
+  }
 }
 
 async function excluirPedidoLoja(idsTxt) {
