@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<script src="trem-cadastro.js"></script>
 <link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
@@ -109,7 +110,25 @@
               <div class="fgrp" id="g-cnh"><label>CNH</label><select id="c-cnh" class="field"><option value="">Selecione</option><option value="A">Categoria A</option><option value="AB">Categoria AB</option><option value="outra">Outra / em andamento</option></select><span class="msg">Informe sua CNH.</span></div>
               <div class="fgrp"><label>Atividade remunerada (EAR)</label><select id="c-ear" class="field"><option value="">Não sei</option><option value="sim">Tem EAR</option><option value="nao">Não tem</option></select></div>
             </div>
-            <p class="hint">A CNH precisa estar válida. Se ainda não tem EAR, você pode se cadastrar e o gestor orienta o que falta.</p>
+            <div class="fgrp" id="g-endereco">
+              <label>Endereço completo onde mora *</label>
+              <div class="f2">
+                <input id="c-cep" class="field" inputmode="numeric" maxlength="9" placeholder="CEP" autocomplete="postal-code">
+                <input id="c-uf" class="field" maxlength="2" placeholder="UF" autocomplete="address-level1">
+              </div>
+              <input id="c-rua" class="field" style="margin-top:8px" placeholder="Rua / Avenida" autocomplete="address-line1">
+              <div class="f2" style="margin-top:8px">
+                <input id="c-num" class="field" placeholder="Número (ou S/N)" maxlength="10">
+                <input id="c-compl" class="field" placeholder="Complemento (opcional)" maxlength="60">
+              </div>
+              <div class="f2" style="margin-top:8px">
+                <input id="c-end-bairro" class="field" placeholder="Bairro">
+                <input id="c-cidade" class="field" placeholder="Cidade">
+              </div>
+              <input id="c-ref" class="field" style="margin-top:8px" maxlength="120" placeholder="Ponto de referência (opcional). Ex.: ao lado da padaria, portão azul">
+              <span class="msg">Informe o endereço completo (CEP, rua, número, bairro, cidade e UF).</span>
+            </div>
+          <p class="hint">A CNH precisa estar válida. Se ainda não tem EAR, você pode se cadastrar e o gestor orienta o que falta.</p>
           </div>
 
           <div class="etapa-sub stack hidden" id="bloco-bike">
@@ -525,6 +544,17 @@
       chk('g-senha', document.getElementById('c-senha').value.length >= 6);
       chk('g-senha2', document.getElementById('c-senha2').value === document.getElementById('c-senha').value && !!document.getElementById('c-senha2').value);
     }
+    if (n === 2) {
+      var eOk = true;
+      var cepD = document.getElementById('c-cep') ? document.getElementById('c-cep').value.replace(/\D/g,'') : '';
+      var ruaV = document.getElementById('c-rua') ? document.getElementById('c-rua').value.trim() : '';
+      var numV = document.getElementById('c-num') ? document.getElementById('c-num').value.trim() : '';
+      var baiV = document.getElementById('c-end-bairro') ? document.getElementById('c-end-bairro').value.trim() : '';
+      var cidV = document.getElementById('c-cidade') ? document.getElementById('c-cidade').value.trim() : '';
+      var ufV = (document.getElementById('c-uf') ? document.getElementById('c-uf').value.trim() : '').toUpperCase();
+      eOk = cepD.length === 8 && ruaV.length >= 3 && !!numV && baiV.length >= 2 && cidV.length >= 2 && /^[A-Z]{2}$/.test(ufV);
+      chk('g-endereco', eOk);
+    }
     if (n === 2 && veiculo === 'moto') {
       chk('g-placa', placaValida(document.getElementById('c-placa').value));
       chk('g-modelo', document.getElementById('c-modelo').value.trim().length >= 2);
@@ -684,8 +714,17 @@
       bike_bag: moto ? null : document.getElementById('c-bag').value,
       pix_tipo: document.getElementById('c-pix').value.trim() ? document.getElementById('c-pixtipo').value : null,
       pix_chave: document.getElementById('c-pix').value.trim() || null,
-      documentos: DOCS
+      documentos: DOCS,
+      cep: (document.getElementById('c-cep') || {}).value || '',
+      rua: document.getElementById('c-rua') ? document.getElementById('c-rua').value : '',
+      numero: document.getElementById('c-num') ? document.getElementById('c-num').value : '',
+      bairro_nome: document.getElementById('c-end-bairro') ? document.getElementById('c-end-bairro').value : '',
+      cidade: document.getElementById('c-cidade') ? document.getElementById('c-cidade').value : '',
+      uf: document.getElementById('c-uf') ? document.getElementById('c-uf').value : '',
+      referencia: document.getElementById('c-ref') ? document.getElementById('c-ref').value.trim() : '',
+      endereco_texto: ''
     };
+    if (typeof TremCad !== 'undefined') dados.endereco_texto = TremCad.textoEndereco(dados);
     var btn = document.getElementById('btn-avancar'); btn.disabled = true; btn.textContent = 'Enviando...';
     try {
       await tremIr('/api/cadastro', { method:'POST', body: dados });
@@ -788,6 +827,14 @@
     }
   }
 
+  function botoesMapa(c) {
+    var txt = (c.endereco || '') + (c.endereco_ref ? ' perto de ' + c.endereco_ref : '');
+    if (!txt.trim()) return '';
+    var q = encodeURIComponent(txt.trim());
+    var g = 'https://www.google.com/maps/dir/?api=1&destination=' + q;
+    var wz = 'https://waze.com/ul?q=' + q + '&navigate=yes';
+    return '<div class="row" style="gap:8px;margin-top:8px"><a class="btn btn-soft btn-sm grow" target="_blank" rel="noopener" href="' + g + '"><i class="fa-solid fa-location-arrow"></i> Google Maps</a><a class="btn btn-soft btn-sm grow" target="_blank" rel="noopener" href="' + wz + '"><i class="fa-brands fa-waze"></i> Waze</a></div>';
+  }
   function pintarCorridas() {
     var caixa = document.getElementById('lista-corridas');
     if (!CORRIDAS.length) {
@@ -800,6 +847,12 @@
         '<span class="tag brand">' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</span></div>' +
         '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + (typeof esc==='function'?esc(c.endereco || ''):c.endereco) + '</p>' +
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
+        (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
+        (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
+        botoesMapa(c) +
+        (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
+        (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
+        botoesMapa(c) +
         '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">Aceitar corrida</button>' +
       '</div>';
     }).join('');
@@ -852,6 +905,9 @@
         '<span class="tag ' + (entregue ? 'ok' : 'brand') + '">' + (typeof esc==='function'?esc(c.status):c.status) + '</span></div>' +
         '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + (typeof esc==='function'?esc(c.endereco || ''):c.endereco) + '</p>' +
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
+        (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
+        (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
+        botoesMapa(c) +
         (entregue ? '' :
           '<div class="codigo-box">' +
             '<div><div class="xs muted">Codigo do cliente</div><b class="small">Peca os 4 digitos na porta</b></div>' +
@@ -978,47 +1034,6 @@
 
 })();
 </script>
-<script>
-(function () {
-  var deferred = null;
-  window.__installLiberado = true;
-  function mostrarbotao() {
-    if (!window.__installLiberado) return;
-    var btn = document.getElementById('btn-instalar-entregador');
-    if (btn) btn.classList.remove('hidden');
-  }
-  window.__mostrarBotaoInstall = mostrarbotao;
-  function registrarSW() {
-    if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js?v=6').catch(function (e) { console.warn('SW nao registrado', e); });
-  }
-  window.addEventListener('load', registrarSW);
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferred = e;
-    mostrarbotao();
-  });
-  window.addEventListener('appinstalled', function () {
-    deferred = null;
-    var b = document.getElementById('btn-instalar-entregador');
-    if (b) b.remove();
-    if (window.toast) toast('App instalado. Abra pelo icone na tela inicial.');
-  });
-  window.__instalarApp = function () {
-    if (!window.__installLiberado) { if (window.toast) toast('Para instalar, use o menu do navegador.'); return; }
-    var b = document.getElementById('btn-instalar-entregador');
-    if (deferred && deferred.prompt) {
-      deferred.prompt();
-      deferred.userChoice.then(function (r) {
-        if (r && r.outcome === 'accepted') { if (b) b.remove(); }
-        deferred = null;
-      });
-      return;
-    }
-    if (b) b.classList.remove('hidden');
-    if (window.toast) toast('Para instalar: abra o menu do navegador e toque em "Instalar app" ou "Adicionar a tela inicial".');
-  };
-})();
-</script>
+
 </body>
 </html>

@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<script src="trem-cadastro.js"></script>
 <link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <meta property="og:image" content="app-capa.jpg">
 <script src="api-v3.js"></script>
@@ -584,6 +585,7 @@ async function carregarHomeCfg() {
         else cfg.avisos.push({ titulo:b.titulo, sub:b.texto, icone:ICO[b.tipo] || 'fa-bullhorn', loja_id:b.loja_id });
       });
       cfg.avisos_on = cfg.avisos.length > 0;
+      if (typeof window.TremAviso === 'function' && d.aviso) window.TremAviso(d.aviso);
     }
   } catch (_) {}
   HOME_CFG = cfg; promoIdx = 0; renderCats(); render();
@@ -604,7 +606,7 @@ function renderPromoBanner() {
   el.style.display = '';
   var p = lista[promoIdx % lista.length];
   el.innerHTML = '<div class="promo-banner fade-up" onclick="clickPromo()">' +
-    '<div class="promo-icon"><i class="fa-solid ' + esc(p.icone || 'fa-bullhorn') + '"></i></div>' +
+    (p.imagem ? '<img src="' + esc(midia(p.imagem)) + '" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;margin-right:8px">' : '<div class="promo-icon"><i class="fa-solid ' + esc(p.icone || 'fa-bullhorn') + '"></i></div>') +
     '<div class="promo-body">' +
       '<div class="promo-txt">' + esc(p.titulo) + '</div>' +
       (p.sub ? '<div class="promo-sub">' + esc(p.sub) + '</div>' : '') +
@@ -651,7 +653,7 @@ function abrirConta() {
       '<div class="row between muted"><span>Bairro</span><span>' + esc(($('bairro').selectedOptions[0] || {}).textContent || 'Boa Vista') + '</span></div>' +
     '</div>' +
     '<button class="btn btn-ghost btn-block" onclick="sairConta()"><i class="fa-solid fa-right-from-bracket"></i> Sair da conta</button>' +
-    '<p class="small muted center">Enderecos salvos entram na proxima etapa.</p>';
+    '<p class="small muted center">Seu endereço salvo aparece no carrinho e pode ser ajustado a cada pedido.</p>';
   $('conta-ov').classList.remove('hidden');
 }
 function openParceiros() { $('parceiros-ov').classList.remove('hidden'); }
@@ -668,15 +670,26 @@ function trocarAuth() { authModo = (authModo === 'login' ? 'cadastro' : 'login')
 function renderAuth() {
   var entrar = authModo === 'login';
   $('auth-title').textContent = entrar ? 'Entrar' : 'Criar conta';
+  var cad = '';
+  if (!entrar) {
+    var hasCad = (typeof TremCad !== 'undefined');
+    cad = '<div class="notice"><i class="fa-solid fa-id-card"></i><div><b>Cadastro completo.</b> Nome como no documento, telefone, CPF e endereço de entrega (rua, número, complemento, bairro, cidade, UF e ponto de referência).</div></div>' +
+      '<div><label class="label" for="a-nome">Nome completo (como no documento)</label><input id="a-nome" class="field" placeholder="Nome e sobrenome" autocomplete="name" enterkeyhint="next"></div>' +
+      '<div><label class="label" for="a-cpf">CPF</label><input id="a-cpf" class="field" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off" enterkeyhint="next"></div>' +
+      '<div><label class="label" for="a-email">E-mail <span class="muted xs">(opcional)</span></label><input id="a-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email" enterkeyhint="next"></div>';
+    cad += hasCad ? TremCad.enderecoHTML('a', { semReferencia:false }) : '<div><label class="label">Rua, número, complemento</label><input id="a-endereco" class="field" placeholder="Rua, 142 - Apto 201" enterkeyhint="done"></div>';
+    cad += '<div class="row"><div class="grow"><label class="label" for="a-cor">Cor da casa / portão (opcional)</label><input id="a-cor" class="field" placeholder="Portão azul" maxlength="60"></div><div class="grow"><label class="label" for="a-obs">Observação (opcional)</label><input id="a-obs" class="field" placeholder="Ex.: tocar interfone" maxlength="120"></div></div>';
+  }
   $('auth-body').innerHTML =
-    (entrar ? '' : '<div><label class="label" for="a-nome">Seu nome</label><input id="a-nome" class="field" placeholder="Como quer ser chamado" enterkeyhint="next"></div>') +
-    '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" enterkeyhint="next"></div>' +
+    cad +
+    '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel" enterkeyhint="next"></div>' +
     '<div><label class="label" for="a-senha">Senha</label><input id="a-senha" class="field" type="password" placeholder="Minimo 6 caracteres" enterkeyhint="go"></div>' +
     '<button class="btn btn-primary btn-block" id="a-ok" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
     '<button class="btn btn-ghost btn-block" onclick="trocarAuth()">' + (entrar ? 'Nao tenho conta, quero criar' : 'Ja tenho conta, quero entrar') + '</button>' +
-    '<p class="small muted center">O WhatsApp serve para voce entrar. Nada e enviado sem a sua permissao.</p>';
+    '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p>';
   ligarEnter('a-wa', enviarAuth);
   ligarEnter('a-senha', enviarAuth);
+  if (!entrar && typeof TremCad !== 'undefined') { TremCad.ligarEndereco('a'); var cpfEl = $('a-cpf'); if (cpfEl) TremCad.ligarMascara('a-cpf', TremCad.mCPF); var waE = $('a-wa'); if (waE) TremCad.ligarMascara('a-wa', TremCad.mTel); }
   var wa = $('a-wa'); if (wa) wa.focus();
 }
 
@@ -690,9 +703,24 @@ async function enviarAuth() {
       await tremApi.entrar('cliente', wa, senha);
     } else {
       var nome = (($('a-nome') || {}).value || '').trim();
-      if (!nome) { toast('Informe seu nome.'); return; }
+      if (!nome) { toast('Informe seu nome completo.'); return; }
+      var cpf = (($('a-cpf') || {}).value || '').replace(/\D/g, '');
+      if (typeof TremCad !== 'undefined' && cpf && !TremCad.cpfValido(cpf)) { toast('CPF inválido. Confira e tente de novo.'); return; }
+      var email = (($('a-email') || {}).value || '').trim() || null;
+      var cor = (($('a-cor') || {}).value || '').trim();
+      var obs = (($('a-obs') || {}).value || '').trim();
+      var endObj = null;
+      if (typeof TremCad !== 'undefined') {
+        endObj = TremCad.lerEndereco('a');
+        var ce = TremCad.validarEndereco(endObj);
+        if (ce) { toast(ce); return; }
+      }
       var bairro_id = Number($('bairro').value) || (BAIRROS_API[0] && BAIRROS_API[0].id) || 1;
-      await tremApi.cadastro({ papel:'cliente', nome:nome, whatsapp:wa, senha:senha, bairro_id:bairro_id });
+      var payload = { papel:'cliente', nome:nome, whatsapp:wa, senha:senha, bairro_id:bairro_id, cpf:cpf || null, email:email,
+        cor_casa: cor || null, observacao: obs || null };
+      if (endObj) { Object.assign(payload, endObj); payload.endereco_texto = TremCad.textoEndereco(endObj); }
+      else { var et = (($('a-endereco') || {}).value || '').trim(); payload.endereco = et || null; payload.endereco_texto = et || null; }
+      await tremApi.cadastro(payload);
       await tremApi.entrar('cliente', wa, senha);
     }
     await atualizarConta();
@@ -1389,6 +1417,8 @@ async function sendOrder() {
   var addrEl = $('addr');
   var endereco = delivery === 'entrega' ? (addrEl ? addrEl.value.trim() : '') : 'Retirada na loja';
   if (delivery === 'entrega' && !endereco) { toast('Informe o endereco de entrega.'); return; }
+  var referencia = ''; try { referencia = (document.getElementById('ck-ref') || {}).value || ''; } catch (_) {}
+  var corCasa = ''; try { corCasa = (document.getElementById('ck-cor') || {}).value || ''; } catch (_) {}
 
   if (!USUARIO) { closeCart(); openAuth('login'); toast('Entre para enviar o pedido.'); return; }
   var c0 = cart[0];
@@ -1399,7 +1429,7 @@ async function sendOrder() {
   try {
     var feito = await tremApi.criarPedido({
       loja_id:cart[0].storeId, entrega:delivery, endereco:endereco, pagamento:pay, itens:itens,
-      pagamento_status: pay === 'Dinheiro' ? 'dinheiro_na_entrega' : 'informado',
+      pagamento_status: pay === 'Dinheiro' ? 'dinheiro_na_entrega' : 'informado', referencia:referencia, cor_casa:corCasa,
       troco_para_centavos: trocoC, taxa_entregador_centavos: Math.round(fee * 100)
     });
     var cod = feito && (feito.codigo_entrega || feito.codigo);
@@ -1465,56 +1495,7 @@ async function renderOrders() {
 }
 </script>
 
-<script>
-(function () {
-  var deferred = null;
-  window.__installLiberado = true;
-  function mostrarbotao() {
-    if (!window.__installLiberado) return;
-    var btn = document.getElementById('btn-instalar');
-    if (btn) btn.classList.remove('hidden');
-  }
-  window.__mostrarBotaoInstall = mostrarbotao;
 
-  function registrarSW() {
-    if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker
-      .register('sw.js?v=7', { updateViaCache: 'none' })
-      .then(function (reg) { reg.update().catch(function () {}); })
-      .catch(function (e) { console.warn('SW nao registrado', e); });
-    // ⚠️ NÃO adicionamos controllerchange → location.reload().
-    // O SW v7 NÃO chama clients.claim(), então controllerchange
-    // não dispara em página ativa — não há por que recarregar.
-  }
-  window.addEventListener('load', registrarSW);
-
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferred = e;
-    mostrarbotao();
-  });
-  window.addEventListener('appinstalled', function () {
-    deferred = null;
-    var b = document.getElementById('btn-instalar');
-    if (b) b.remove();
-    if (window.toast) toast('App instalado. Abra pelo icone na tela inicial.');
-  });
-  window.__instalarApp = function () {
-    if (!window.__installLiberado) { if (window.toast) toast('Para instalar, use o menu do navegador.'); return; }
-    var b = document.getElementById('btn-instalar');
-    if (deferred && deferred.prompt) {
-      deferred.prompt();
-      deferred.userChoice.then(function (r) {
-        if (r && r.outcome === 'accepted') { if (b) b.remove(); }
-        deferred = null;
-      });
-      return;
-    }
-    if (b) b.classList.remove('hidden');
-    if (window.toast) toast('Para instalar: abra o menu do navegador e toque em "Instalar app" ou "Adicionar a tela inicial".');
-  };
-})();
-</script>
 <script src="trem-index-extras.js"></script>
 </body>
 </html>

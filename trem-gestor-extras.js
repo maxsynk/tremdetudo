@@ -49,7 +49,7 @@
         '<div class="row"><input id="fx-meses" class="field" type="number" min="1" max="12" value="1" placeholder="Meses"><input id="fx-valor" class="field" inputmode="decimal" placeholder="Valor (vazio = tabela)"></div>' +
         '<input id="fx-obs" class="field" placeholder="Observação (ex: Pix recebido)">' +
         '<button class="btn btn-primary btn-block" onclick="fxPagar()">Ativar pacote</button>' +
-        '<button class="btn btn-soft btn-block" onclick="fxTeste()">Dar +7 dias de teste</button></div>';
+        '<div class="row"><input id="fx-dias" class="field" type="number" min="1" max="60" value="7" placeholder="Dias de teste"><button class="btn btn-soft btn-xs" onclick="fxTeste()">Dar teste</button></div><div class="xs muted">O gestor escolhe quantos dias de teste conceder à loja selecionada acima.</div></div>';
       h += '<div class="card stack"><b>Valores dos pacotes (R$/mês)</b>' + Object.keys(PAC).map(function (k) {
         return '<div class="row"><label class="grow small" for="pr-' + k + '">' + PAC[k] + '</label><input id="pr-' + k + '" class="field" style="max-width:120px" inputmode="decimal" value="' + ((pr[k] || 0) / 100).toFixed(2).replace('.', ',') + '"></div>'; }).join('') +
         '<button class="btn btn-primary btn-block" onclick="fxPrecos()">Salvar valores</button></div>';
@@ -66,7 +66,7 @@
     var v = $('fx-valor').value.trim();
     await tremIr('/api/gestor/lojas/assinatura', { method: 'POST', body: { loja_id: +$('fx-loja').value, pacote: $('fx-pac').value, meses: +$('fx-meses').value || 1, obs: $('fx-obs').value, valor_centavos: v ? tremCentG(v) : undefined } });
     toast('Pacote ativado e loja avisada.'); pintarFin(); }); };
-  window.fxTeste = function () { go(async function () { await tremIr('/api/gestor/lojas/teste', { method: 'POST', body: { loja_id: +$('fx-loja').value, dias: 7 } }); toast('Teste estendido em 7 dias.'); pintarFin(); }); };
+  window.fxTeste = function () { go(async function () { var dias = Math.max(1, Math.min(60, Number(($('fx-dias') || {}).value) || 7)); await tremIr('/api/gestor/lojas/teste', { method: 'POST', body: { loja_id: +$('fx-loja').value, dias: dias } }); toast('Teste de ' + dias + ' dia(s) concedido.'); pintarFin(); }); };
   window.fxPrecos = function () { go(async function () {
     for (var k in PAC) await tremIr('/api/gestor/precos', { method: 'POST', body: { chave: k, centavos: tremCentG($('pr-' + k).value) } });
     toast('Valores salvos.'); }); };

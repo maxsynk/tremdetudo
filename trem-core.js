@@ -66,7 +66,7 @@ const CAT_ICON = {
 const $ = (id) => document.getElementById(id);
 const brl = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
 const rate = (n) => Number(n || 0).toFixed(1).replace('.', ',');
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' }[c]));
 const soDigitos = (v) => String(v || '').replace(/\D/g, '');
 const centavos = (v) => Math.max(0, Math.round(Number(String(v).replace(',', '.')) * 100) || 0);
 const reais = (c) => (Number(c) || 0) / 100;
@@ -313,6 +313,10 @@ const local = (() => {
     local: true,
     temSessao: () => !!localSessao.usuario(),
 
+    inicio: async () => {
+      // local: sem banners demo; retorna lista vazia
+      return { banners: [], aviso: null };
+    },
     bairros: async () => { tremAbrir(); return { bairros: D().bairros.filter((b) => b.ativo).map((b) => ({ id: b.id, nome: b.nome })) }; },
     lojas: async (bairroId) => ({
       lojas: D().lojas.filter((l) => l.ativa && (!bairroId || l.bairro_id === Number(bairroId)))
@@ -348,14 +352,34 @@ const local = (() => {
     cadastro: async (d) => {
       tremAbrir();
       const wa = soDigitos(d.whatsapp);
-      if (!d.nome || wa.length < 10) falha('Informe nome e WhatsApp com DDD.');
+      if (!d.nome || wa.length < 10 || wa.length > 14) falha('Informe nome e WhatsApp com DDD.');
       if (!d.senha || d.senha.length < 6) falha('A senha precisa ter 6 caracteres ou mais.');
       if (D().usuarios.some((u) => u.whatsapp === wa && u.papel === d.papel)) falha('Esse WhatsApp já está cadastrado.', 409);
       const id = novoId(D().usuarios);
-      D().usuarios.push({ id, papel: d.papel, nome: d.nome, whatsapp: wa, senha: tremHash(d.senha), bairro_id: Number(d.bairro_id) || 1, ativo: 1 });
-      if (d.papel === 'entregador') D().entregadores.push({ usuario_id: id, veiculo: VEICULOS.indexOf(d.veiculo) >= 0 ? d.veiculo : 'moto', origem: 'proprio', loja_id: null, aprovado: 0, disponivel: 0 });
+      const u = { id, papel: d.papel, nome: d.nome, whatsapp: wa, senha: tremHash(d.senha), bairro_id: Number(d.bairro_id) || 1, ativo: 1 };
+      if (d.papel === 'cliente') Object.assign(u, {
+        cpf: soDigitos(d.cpf), email: d.email || null,
+        endereco: d.endereco_texto || d.endereco || '', cep: d.cep || '', rua: d.rua || '', numero: d.numero || '',
+        complemento: d.complemento || '', bairro_nome: d.bairro_nome || '', cidade: d.cidade || '', uf: d.uf || '',
+        referencia: d.referencia || '', cor_casa: d.cor_casa || '', observacao: d.observacao || ''
+      });
+      D().usuarios.push(u);
+      if (d.papel === 'entregador') D().entregadores.push({ usuario_id: id, veiculo: VEICULOS.indexOf(d.veiculo) >= 0 ? d.veiculo : 'moto', origem: 'proprio', loja_id: null, aprovado: 0, disponivel: 0,
+        ...(d.cpf ? { cpf: soDigitos(d.cpf), nascimento: d.nascimento || null, email: d.email || null, placa: d.placa || null, modelo_veiculo: d.modelo_veiculo || null,
+          cnh_categoria: d.cnh_categoria || null, cep: d.cep || '', rua: d.rua || '', numero: d.numero || '', complemento: d.complemento || '',
+          bairro_nome: d.bairro_nome || '', cidade: d.cidade || '', uf: d.uf || '', referencia: d.referencia || '' } : {}) });
       tremSalvar();
       return { ok: true };
+    },
+    salvarEndereco: async (d) => {
+      const u = exigir('cliente');
+      Object.assign(u, {
+        endereco: d.endereco_texto || d.endereco || '', cep: d.cep || '', rua: d.rua || '', numero: d.numero || '',
+        complemento: d.complemento || '', bairro_nome: d.bairro_nome || '', cidade: d.cidade || '', uf: d.uf || '',
+        referencia: d.referencia || '', cor_casa: d.cor_casa || '', observacao: d.observacao || ''
+      });
+      tremSalvar();
+      return { ok: true, usuario: perfil(u) };
     },
     trocarSenha: async (atual, nova) => {
       const u = localSessao.usuario();
@@ -888,12 +912,14 @@ const servidor = (() => {
     local: false,
     temSessao: () => !!a() && a().temToken(),
     bairros: () => a().bairros(),
+    inicio: (b) => a().inicio(b),
     lojas: (b) => a().lojas(b),
     lojaDetalhe: (id) => a().lojaDetalhe(id),
     entrar: (app, wa, senha) => a().login(app, wa, senha),
     sair: () => a().sair(),
     eu: () => a().eu(),
     cadastro: (d) => a().cadastro(d),
+    salvarEndereco: (d) => a().salvarEndereco(d),
     trocarSenha: (at, nova) => a().trocarSenha(at, nova),
     criarPedido: (d) => a().criarPedido(d),
     meusPedidos: () => a().meusPedidos(),

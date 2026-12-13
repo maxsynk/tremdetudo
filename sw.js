@@ -1,7 +1,7 @@
-/* trem-sw.js v7 — sem clients.claim (evita loop de reload),
-   network-first só para HTML, cache-first para estáticos,
-   precache tolerante a falha. */
-const CACHE = 'trem-cache-v7';
+/* trem-sw.js v9 — sem clients.claim (evita loop de reload),
+   network-first para HTML, JS, CSS e manifests (atualização chega sempre),
+   cache-first só para imagens/SVG/fontes, precache tolerante a falha. */
+const CACHE = 'trem-cache-v9';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',
@@ -11,7 +11,9 @@ const CORE = [
   './logo-trem.svg', './app-capa.jpg', './app-capa-512.jpg',
   './app-capa-192.jpg', './app-capa-180.jpg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png',
-  './trem.css'
+  './trem.css', './api-v3.js', './trem-core.js', './trem-cadastro.js', './trem-splash.js',
+  './trem-instalar.js', './trem-index-extras.js', './trem-loja-extras.js',
+  './trem-loja-pagamento.js', './trem-gestor-extras.js'
 ];
 
 /* ========= INSTALL ========= */
@@ -58,10 +60,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(htmlStrategy(req));
     return;
   }
+  // código e manifests: rede primeiro (senão a tela nova roda com JS velho do cache)
+  if (/\.(js|css|webmanifest)$/.test(url.pathname)) {
+    event.respondWith(htmlStrategy(req, true));
+    return;
+  }
   event.respondWith(assetStrategy(req));
 });
 
-async function htmlStrategy(req) {
+async function htmlStrategy(req, semFallbackIndex) {
   const net = fetch(req).then(async (res) => {
     if (res && res.ok) {
       const cache = await caches.open(CACHE);
@@ -76,6 +83,7 @@ async function htmlStrategy(req) {
   } catch (_) {
     const cached = await caches.match(req, { ignoreSearch: true });
     if (cached) return cached;
+    if (semFallbackIndex) return new Response('', { status: 504, statusText: 'Offline' });
     const idx = await caches.match('./index.html', { ignoreSearch: true });
     if (idx) return idx;
     return new Response('Offline', { status: 503, statusText: 'Offline' });

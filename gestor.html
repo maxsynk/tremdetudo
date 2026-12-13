@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<script src="trem-cadastro.js"></script>
 <link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
@@ -107,19 +108,11 @@
         <div class="card stack">
           <h2 class="h2">Cadastrar entregador</h2>
           <p class="small muted">Cadastre o entregador aqui e entregue a senha a ele. O acesso ja nasce aprovado se voce marcar abaixo.</p>
-          <input id="d-nome" class="field" placeholder="Nome completo" enterkeyhint="next">
-          <div class="row">
-            <input id="d-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
-            <input id="d-senha" class="field" type="password" placeholder="Senha (min. 6)" enterkeyhint="next">
-          </div>
           <div class="row">
             <select id="d-bairro" class="field"></select>
             <select id="d-loja" class="field"></select>
           </div>
-          <div class="choices">
-            <button class="choice on" id="ch-moto" onclick="setVeiculo('moto', this)">Moto</button>
-            <button class="choice" id="ch-bike" onclick="setVeiculo('bicicleta', this)">Bicicleta</button>
-          </div>
+          <div id="d-form"></div>
           <div class="choices">
             <button class="choice on" id="ch-aprovado" onclick="setAprovado(true, this)">Aprovado agora</button>
             <button class="choice" id="ch-pendente" onclick="setAprovado(false, this)">Deixar pendente</button>
@@ -158,16 +151,17 @@
             <input id="c-loja" class="field" placeholder="Nome da loja" enterkeyhint="next">
             <select id="c-cat" class="field" onchange="catOutro(this)"></select>
             <div class="row">
-              <select id="c-tipo" class="field">
+              <select id="c-tipo" class="field" onchange="cTipoPlano()">
                 <option value="pedido">Catalogo de itens</option>
                 <option value="agenda">Agenda de servicos</option>
               </select>
               <select id="c-bairro" class="field"></select>
             </div>
-            <select id="c-plano" class="field">
+            <select id="c-pacote" class="field">
               <option value="basico">Plano basico</option>
               <option value="destaque">Plano destaque</option>
             </select>
+            <div class="xs muted" id="c-pacote-hint"></div>
             <div class="notice"><i class="fa-solid fa-user"></i><div>Dados de quem vai administrar a loja</div></div>
             <input id="c-dono" class="field" placeholder="Nome do responsavel" enterkeyhint="next">
             <div class="row">
@@ -285,7 +279,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     return;
   }
   await carregarTudo();
-  liberarInstalacaoGestor();
+  
 });
 
 async function conferirPapel() {
@@ -299,7 +293,7 @@ async function conferirPapel() {
 }
 
 function ligarVitrine() {
-  liberarInstalacaoGestor();
+  
   modoVitrine = true;
   LOJAS = VITRINE.lojas.slice(); BAIRROS = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
   $('aviso-vitrine').classList.remove('hidden');
@@ -326,7 +320,7 @@ async function entrar() {
     if (p && p !== 'gestor') { api.sair(); return toast('Este acesso nao e de gestor.'); }
     $('bloco-entrar').classList.add('hidden');
     await carregarTudo();
-    liberarInstalacaoGestor();
+    
   } catch (e) { toast(e.message || 'Nao consegui entrar.'); }
 }
 
@@ -353,7 +347,7 @@ function trocarTab(t) {
 }
 
 async function carregarTudo() {
-  liberarInstalacaoGestor();
+  
   mostrarErro('');
   try {
     var d = await tremIr('/api/eu');
@@ -697,7 +691,7 @@ async function criarLoja() {
     nome: $('c-loja').value.trim(),
     categoria: $('c-cat').value,
     tipo: $('c-tipo').value,
-    plano: $('c-plano').value,
+    plano: ($('c-pacote').value === 'vip' || $('c-pacote').value === 'destaque_serv') ? 'destaque' : 'basico', pacote: $('c-pacote').value,
     bairro_id: Number($('c-bairro').value)
   };
   var dono = { nome: $('c-dono').value.trim(), whatsapp: $('c-wa').value.trim(), senha: $('c-senha').value };
@@ -783,23 +777,20 @@ function pintarEntregadores() {
   }).join('');
 }
 
+function initFormEntregadorGestor() {
+  var box=$('d-form'); if(!box||box.dataset.ready) return; box.dataset.ready='1';
+  box.innerHTML=(typeof TremCad!=='undefined') ? TremCad.entregadorHTML('d') : '<p class="small muted">Carregando formulário completo...</p>';
+  if(typeof TremCad!=='undefined') TremCad.ligarEntregador('d');
+}
 async function criarEntregador() {
-  var nome = $('d-nome').value.trim();
-  var wa = $('d-wa').value.trim();
-  var senha = $('d-senha').value;
-  if (!nome || !wa || !senha) return toast('Preencha nome, WhatsApp e senha.');
-  if (senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
   if (modoVitrine) return toast('No modo vitrine nao grava.');
+  if (typeof TremCad==='undefined') return toast('Faltou carregar o formulario completo. Recarregue a pagina.');
+  var r=TremCad.lerEntregador('d'); if(r.erro) return toast(r.erro);
+  var dados=Object.assign({},r.dados,{bairro_id:Number($('d-bairro').value)||null,loja_id:Number($('d-loja').value)||null,aprovado:aprovadoNovo});
   try {
-    await tremIr('/api/gestor/entregadores', { method:'POST', body:{
-      nome: nome, whatsapp: wa, senha: senha, veiculo: veiculo,
-      bairro_id: Number($('d-bairro').value) || null,
-      loja_id: Number($('d-loja').value) || null,
-      aprovado: aprovadoNovo
-    }});
-    ['d-nome','d-wa','d-senha'].forEach(function (i) { $(i).value = ''; });
-    await carregarEntregadores();
-    toast('Entregador cadastrado.');
+    await tremIr('/api/gestor/entregadores', { method:'POST', body:dados });
+    $('d-form').innerHTML=''; delete $('d-form').dataset.ready; initFormEntregadorGestor();
+    await carregarEntregadores(); toast('Entregador cadastrado com dados completos.');
   } catch (e) { toast(semRota(e) ? 'A rota de cadastrar entregador ainda nao esta publicada no Worker.' : e.message); }
 }
 
@@ -875,64 +866,23 @@ function exportarEntregadores() {
   toast('CSV dos entregadores baixado.');
 }
 </script>
-<script>
-(function () {
-  var deferred = null;
-  window.__installLiberado = false;
-  function mostrarbotao() {
-    if (!window.__installLiberado) return;
-    var btn = document.getElementById('btn-instalar-gestor');
-    if (btn) btn.classList.remove('hidden');
-  }
-  window.__mostrarBotaoInstall = mostrarbotao;
-  function registrarSW() {
-    if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js?v=6').catch(function (e) { console.warn('SW nao registrado', e); });
-  }
-  window.addEventListener('load', registrarSW);
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferred = e;
-    mostrarbotao();
-  });
-  window.addEventListener('appinstalled', function () {
-    deferred = null;
-    var b = document.getElementById('btn-instalar-gestor');
-    if (b) b.remove();
-    if (window.toast) toast('App instalado. Abra pelo icone na tela inicial.');
-  });
-  window.__instalarApp = function () {
-    if (!window.__installLiberado) { if (window.toast) toast('A instalacao do Gestor e liberada somente para o administrador.'); return; }
-    var b = document.getElementById('btn-instalar-gestor');
-    if (deferred && deferred.prompt) {
-      deferred.prompt();
-      deferred.userChoice.then(function (r) {
-        if (r && r.outcome === 'accepted') { if (b) b.remove(); }
-        deferred = null;
-      });
-      return;
-    }
-    if (b) b.classList.remove('hidden');
-    if (window.toast) toast('Para instalar: abra o menu do navegador e toque em "Instalar app" ou "Adicionar a tela inicial".');
-  };
-})();
 
-function liberarInstalacaoGestor() {
-  window.__installLiberado = true;
-  if (window.__mostrarBotaoInstall) window.__mostrarBotaoInstall();
-  if (window.TremInstalar) window.TremInstalar.tentar();
-}
-
-function catOutro(sel) {
-  if (sel.value !== '__outro') return;
-  var n = (prompt('Nome do novo tipo de comercio (ex: Loja de roupas)') || '').trim().slice(0, 40);
-  var antes = sel.querySelector('option:not([value="__outro"])');
-  if (!n) { if (antes) sel.value = antes.value || antes.textContent; return; }
-  var op = document.createElement('option'); op.textContent = n;
-  sel.insertBefore(op, sel.querySelector('option[value="__outro"]'));
-  sel.value = n;
-}
-</script>
 <script src="trem-gestor-extras.js"></script>
 </body>
 </html>
+
+<script>window.addEventListener('DOMContentLoaded',function(){try{cTipoPlano();}catch(_){}});</script>
+
+<script>function cTipoPlano() {
+  var tipo = ($('c-tipo') || {}).value || 'pedido';
+  var pac = $('c-pacote'), hint = $('c-pacote-hint');
+  if (!pac) return;
+  if (tipo === 'agenda') {
+    pac.innerHTML = '<option value="prof">Profissional (serviços)</option><option value="destaque_serv">Destaque (serviços)</option>';
+    if (hint) hint.textContent = 'Loja de agenda: pacotes Profissional ou Destaque (serviços).';
+  } else {
+    pac.innerHTML = '<option value="vitrine">Vitrine</option><option value="cheia">Loja Cheia</option><option value="vip">Shopping VIP</option>';
+    if (hint) hint.textContent = 'Loja de catálogo: pacotes Vitrine, Loja Cheia ou Shopping VIP.';
+  }
+}
+</script>

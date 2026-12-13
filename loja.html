@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="trem.css">
+<script src="trem-cadastro.js"></script>
 <link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
@@ -100,6 +101,7 @@
               <div class="row">
                 <input id="p-preco" class="field" type="number" step="0.01" inputmode="decimal" placeholder="Preco (R$)" enterkeyhint="next">
                 <input id="p-unidade" class="field" placeholder="Unidade (un, kg)" enterkeyhint="done">
+              <textarea id="p-desc" class="field" rows="2" maxlength="300" placeholder="Descrição do produto (opcional)" enterkeyhint="done"></textarea>
               </div>
             </div>
           </div>
@@ -208,16 +210,8 @@
         <div class="card stack">
           <h2 class="h2">Entregador da loja</h2>
           <p class="small muted">Cadastre alguem para entregar so os pedidos da sua loja.</p>
-          <input id="e-nome" class="field" placeholder="Nome do entregador" enterkeyhint="next">
-          <div class="row">
-            <input id="e-wa" class="field" inputmode="numeric" placeholder="WhatsApp" enterkeyhint="next">
-            <input id="e-senha" class="field" type="password" placeholder="Senha (min. 6)" enterkeyhint="done">
-          </div>
-          <div class="choices">
-            <button class="choice on" id="ch-moto" onclick="setVeiculo('moto', this)">Moto</button>
-            <button class="choice" id="ch-bike" onclick="setVeiculo('bicicleta', this)">Bicicleta</button>
-          </div>
-          <button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador</button>
+          <div id="e-form"></div>
+          <button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador da loja</button>
         </div>
 
         <h2 class="h2">Equipe</h2>
@@ -328,7 +322,7 @@ function ligarVitrine() {
   $('aviso-vitrine').classList.remove('hidden');
   $('login-card').classList.add('hidden');
   $('painel').classList.remove('hidden');
-  pintarLoja(); pintarKpis(); pintarPedidos(); pintarProdutos(); pintarAgenda(); pintarServicos(); pintarEquipe();
+  pintarLoja(); pintarKpis(); pintarPedidos(); initFormEntregadorLoja(); pintarProdutos(); pintarAgenda(); pintarServicos(); pintarEquipe(); initFormEntregadorLoja();
 }
 
 async function conferirPapel() {
@@ -538,7 +532,11 @@ async function carregarPedidos() {
     PEDIDOS = d.pedidos || [];
     mostrarErro('');
     pintarPedidos(); pintarKpis();
-  } catch (e) { $('lista-pedidos').innerHTML = tremVazio('fa-triangle-exclamation','Nao carregou os pedidos', esc(e.message)); }
+  } catch (e) {
+    var lista = $('lista-pedidos');
+    var ajuda = e.rede || e.status === 0 ? 'Confira a internet e toque em Atualizar.' : (e.message || 'Tente de novo.');
+    lista.innerHTML = tremVazio('fa-triangle-exclamation','Não carregou os pedidos', esc(ajuda));
+  }
 }
 
 /* Agrupa visualmente os pedidos em andamento do mesmo cliente: um cartao,
@@ -712,6 +710,7 @@ function pintarProdutos() {
         '<div class="row" style="margin-top:8px">' +
           '<input class="field" id="ep-preco" type="number" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '" placeholder="Preco" enterkeyhint="next">' +
           '<input class="field" id="ep-unidade" value="' + esc(it.unidade || 'un') + '" placeholder="Unidade" enterkeyhint="done">' +
+        '<textarea class="field" id="ep-desc" rows="2" maxlength="300" placeholder="Descrição (opcional)" enterkeyhint="done">' + esc(it.descricao || '') + '</textarea>' +
         '</div>' +
         '<div class="acoes">' +
           '<button class="btn btn-ghost btn-sm" onclick="limparFormItem()">Cancelar</button>' +
@@ -723,7 +722,7 @@ function pintarProdutos() {
         (img ? '<img src="' + img + '" alt="">' : '<i class="fa-solid fa-box-open muted"></i>') +
       '</div>' +
       '<div class="grow" style="min-width:0"><div class="bold small ellipsis">' + esc(it.nome) + '</div>' +
-      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (ativo ? '' : ' - pausado') + '</div>' +
+      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (it.descricao ? ' · ' + esc(it.descricao) : '') + (ativo ? '' : ' - pausado') + '</div>' +
       '<div class="acoes">' +
         '<button class="btn btn-ghost btn-xs" onclick="editarProduto(' + it.id + ')"><i class="fa-solid fa-pen"></i> Editar</button>' +
         '<button class="btn btn-soft btn-xs" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' + (ativo ? 'Pausar' : 'Ativar') + '</button>' +
@@ -740,6 +739,7 @@ function limparFormItem() {
   if ($('p-nome')) $('p-nome').value = '';
   if ($('p-preco')) $('p-preco').value = '';
   if ($('p-unidade')) $('p-unidade').value = '';
+  if ($('p-desc')) $('p-desc').value = '';
   fotoPronta = null;
   var caixa = $('photo');
   if (caixa) { caixa.classList.remove('has-photo'); caixa.innerHTML = '<i class="fa-solid fa-camera"></i><span>Toque para enviar</span>'; }
@@ -758,11 +758,11 @@ async function salvarEdicaoProduto(id) {
   if (isNaN(preco)) return toast('Informe o preco.');
   if (modoVitrine) {
     var it = PRODUTOS.find(function (x) { return x.id === id; });
-    if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; }
+    if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.descricao = (($('ep-desc') || {}).value || '').trim(); }
     editandoProduto = null; pintarProdutos(); return toast('Item atualizado (vitrine).');
   }
   try {
-    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade } });
+    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade, descricao: (($('ep-desc') || {}).value || '').trim() } });
     editandoProduto = null;
     await carregarProdutos();
     toast('Item atualizado.');
@@ -836,10 +836,10 @@ async function salvarProduto() {
   }
 
   if (modoVitrine) {
-    PRODUTOS.unshift({ id: Date.now(), nome: nome, preco_centavos: preco, unidade: unidade, foto: foto, ativo: 1 });
+    PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, foto: foto, ativo: 1 });
   } else {
     try {
-      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, foto: foto } });
+      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, foto: foto, descricao: (($('p-desc') || {}).value || '').trim() } });
     } catch (e3) { return toast(e3.message); }
     await carregarProdutos();
   }
@@ -1039,16 +1039,22 @@ function pintarEquipe() {
   }).join('');
 }
 
+function initFormEntregadorLoja() {
+  var box=$('e-form'); if(!box||box.dataset.ready) return; box.dataset.ready='1';
+  box.innerHTML=(typeof TremCad!=='undefined') ? TremCad.entregadorHTML('e') : '<p class="small muted">Carregando formulário completo...</p>';
+  if(typeof TremCad!=='undefined') TremCad.ligarEntregador('e');
+}
 async function criarEntregador() {
-  var nome = $('e-nome').value.trim(), wa = $('e-wa').value.trim(), senha = $('e-senha').value;
-  if (!nome || !wa || !senha) return toast('Preencha nome, WhatsApp e senha.');
-  if (senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
   if (modoVitrine) return toast('No modo vitrine nao da para cadastrar.');
+  if (typeof TremCad==='undefined') return toast('Faltou carregar o formulario completo. Recarregue a pagina.');
+  var r=TremCad.lerEntregador('e');
+  if(r.erro) return toast(r.erro);
   try {
-    await tremIr('/api/comerciante/entregadores', { method:'POST', body:{ nome: nome, whatsapp: wa, senha: senha, veiculo: veiculo } });
-    ['e-nome','e-wa','e-senha'].forEach(function (i) { $(i).value = ''; });
+    await tremIr('/api/comerciante/entregadores', { method:'POST', body:r.dados });
+    $('e-form').innerHTML=''; delete $('e-form').dataset.ready;
+    initFormEntregadorLoja();
     await carregarEquipe();
-    toast('Entregador cadastrado. O gestor aprova o acesso dele.');
+    toast('Entregador cadastrado com dados completos.');
   } catch (e) { toast(e.message); }
 }
 
@@ -1062,48 +1068,7 @@ async function excluirEntregador(id) {
   } catch (e) { toast(semRota(e) ? 'A rota de excluir entregador ainda nao esta publicada no Worker.' : e.message); }
 }
 </script>
-<script>
-(function () {
-  var deferred = null;
-  window.__installLiberado = true;
-  function mostrarbotao() {
-    if (!window.__installLiberado) return;
-    var btn = document.getElementById('btn-instalar-loja');
-    if (btn) btn.classList.remove('hidden');
-  }
-  window.__mostrarBotaoInstall = mostrarbotao;
-  function registrarSW() {
-    if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js?v=6').catch(function (e) { console.warn('SW nao registrado', e); });
-  }
-  window.addEventListener('load', registrarSW);
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferred = e;
-    mostrarbotao();
-  });
-  window.addEventListener('appinstalled', function () {
-    deferred = null;
-    var b = document.getElementById('btn-instalar-loja');
-    if (b) b.remove();
-    if (window.toast) toast('App instalado. Abra pelo icone na tela inicial.');
-  });
-  window.__instalarApp = function () {
-    if (!window.__installLiberado) { if (window.toast) toast('Para instalar, use o menu do navegador.'); return; }
-    var b = document.getElementById('btn-instalar-loja');
-    if (deferred && deferred.prompt) {
-      deferred.prompt();
-      deferred.userChoice.then(function (r) {
-        if (r && r.outcome === 'accepted') { if (b) b.remove(); }
-        deferred = null;
-      });
-      return;
-    }
-    if (b) b.classList.remove('hidden');
-    if (window.toast) toast('Para instalar: abra o menu do navegador e toque em "Instalar app" ou "Adicionar a tela inicial".');
-  };
-})();
-</script>
+
 <script src="trem-loja-extras.js"></script>
 <script src="trem-loja-pagamento.js"></script>
 </body>

@@ -1,11 +1,17 @@
 /* ======================================================================
-   api.js — ponte HTTP entre as telas e o Worker (v0.3).
+   api.js — ponte HTTP entre as telas e o Worker (v0.4).
    Só conversa com o servidor. Quem decide entre servidor e banco local
    é o tremApi, no trem-core.js.
    Se API_URL estiver vazio, tudo roda no banco local do navegador.
    ====================================================================== */
 
 const API_URL = 'https://tremdetudo.maxsynksistemas.workers.dev';
+
+// Tempo de espera por chamada. No celular fraco o Worker pode levar
+// alguns segundos na primeira batida após ficar dormente; a troca por
+// "Sem conexão" era o que derrubava a lista de pedidos sem retry.
+const API_TIMEOUT_MS = 30000;
+
 
 const API_ON = !!API_URL;
 const TOKEN_KEY = 'trem-token';
@@ -24,12 +30,16 @@ async function chamar(rota, opcoes = {}) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(body);
   }
-  let r;
+  let r = null;
   try {
-    r = await fetch(API_URL + rota, { method: opcoes.method || 'GET', headers, body });
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), API_TIMEOUT_MS);
+    try { r = await fetch(API_URL + rota, { method: opcoes.method || 'GET', headers, body, signal: ctl.signal }); }
+    finally { clearTimeout(timer); }
   } catch (_) {
-    const e = new Error('Sem conexão com o servidor.');
+    const e = new Error('Sem conexão com o servidor. Confira a internet e tente de novo.');
     e.rede = true;
+    e.status = 0;
     throw e;
   }
   let dados = null;
@@ -49,8 +59,12 @@ const api = {
   sair: () => limparToken(),
   URL: () => API_URL,
 
+  /* chamada genérica autenticada (usada pelo index para rotas novas) */
+  ir: (rota, opcoes) => chamar(rota, opcoes),
+
   /* público */
   ping: () => chamar('/api/ping'),
+  inicio: (bairro_id) => chamar('/api/inicio?bairro_id=' + (Number(bairro_id) || 0)),
   bairros: () => chamar('/api/bairros'),
   lojas: (bairro_id) => chamar('/api/lojas' + (bairro_id ? '?bairro_id=' + bairro_id : '')),
   lojaDetalhe: (id) => chamar('/api/lojas/' + id),
@@ -63,6 +77,7 @@ const api = {
   },
   cadastro: (dados) => chamar('/api/cadastro', { method: 'POST', body: dados }),
   eu: () => chamar('/api/eu'),
+  salvarEndereco: (d) => chamar('/api/perfil/endereco', { method: 'POST', body: d }),
   trocarSenha: (senha_atual, senha_nova) => chamar('/api/senha', { method: 'POST', body: { senha_atual, senha_nova } }),
 
   /* cliente */
