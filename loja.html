@@ -293,7 +293,7 @@ var VITRINE = {
       itens:[{ nome:'Cafe 500g', qty:2, preco_centavos:1750 }] }
   ],
   pedidos_extra: [
-    { id:1039, status:'Concluído', entrega:'entrega', endereco:'Rua A, 10', pagamento:'Pix', pagamento_status:'confirmado', codigo_entrega:'1200', total_centavos:3200, taxa_entregador_centavos:400, entregador_nome:'Joao Moto', repasse_pago:0, cliente_nome:'Ana', cliente_id:5, itens:[{ nome:'Cafe 500g', qty:1, preco_centavos:2800 }] }
+    { id:1039, status:'Concluído', entrega:'entrega', endereco:'Rua A, 10', pagamento:'Pix', pagamento_status:'confirmado', codigo_entrega:'1200', total_centavos:3200, taxa_entregador_centavos:400, entregador_id:13, entregador_nome:'Joao Moto', repasse_pago:0, cliente_nome:'Ana', cliente_id:5, itens:[{ nome:'Cafe 500g', qty:1, preco_centavos:2800 }] }
   ],
   produtos: [
     { id:101, nome:'Arroz Tipo 1 5kg', preco_centavos:2690, unidade:'pacote', foto:null, ativo:1 },
@@ -671,7 +671,7 @@ function pintarRepasses() {
   var box = $('lista-repasses'); if (!box) return;
   var por = {};
   PEDIDOS.forEach(function (p) {
-    if (p.status !== 'Concluído' || p.entrega === 'retirada' || p.repasse_pago) return;
+    if (p.status !== 'Concluído' || p.entrega === 'retirada' || !p.entregador_id || p.repasse_pago) return;
     var n = p.entregador_nome || 'Entregador', t = p.taxa_entregador_centavos || 0;
     if (!por[n]) por[n] = { total:0, ids:[] };
     por[n].total += t; por[n].ids.push(p.id);
@@ -1080,7 +1080,7 @@ function pintarEquipe() {
       '<div><div class="bold small">' + esc(e.nome) + '</div>' +
       '<div class="xs muted">' + esc(e.veiculo || '') + ' - ' + esc(e.whatsapp || '') + '</div></div>' +
       '<div style="text-align:right"><span class="tag ' + (e.aprovado ? 'ok' : '') + '">' + (e.aprovado ? 'Ativo' : 'Pendente') + '</span>' +
-      '<div class="acoes"><button class="btn btn-perigo btn-xs" onclick="excluirEntregador(' + e.id + ')">Excluir</button></div></div></div>';
+      '<div class="acoes"><button class="btn btn-soft btn-xs" onclick="editarEntregadorLoja(' + e.id + ')">Editar</button><button class="btn btn-perigo btn-xs" onclick="excluirEntregador(' + e.id + ')">Excluir</button></div></div></div>';
   }).join('');
 }
 
@@ -1104,6 +1104,15 @@ async function criarEntregador() {
     await carregarEquipe();
     toast('Entregador cadastrado com dados completos.');
   } catch (e) { toast(e.message); }
+}
+
+async function editarEntregadorLoja(id) {
+  var e = EQUIPE.find(function(x){return Number(x.id)===Number(id);}); if(!e)return;
+  var nome = prompt('Nome completo:',e.nome||''); if(nome===null)return;
+  var whatsapp = prompt('WhatsApp:',e.whatsapp||''); if(whatsapp===null)return;
+  if(modoVitrine){ e.nome=nome; e.whatsapp=whatsapp; pintarEquipe(); return toast('Dados editados (vitrine).'); }
+  try { await tremIr('/api/comerciante/entregadores/editar',{method:'POST',body:{usuario_id:id,nome:nome,whatsapp:whatsapp}}); await carregarEquipe(); toast('Cadastro atualizado.'); }
+  catch(err){toast(err.message||'Não foi possível atualizar.');}
 }
 
 async function excluirEntregador(id) {

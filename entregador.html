@@ -857,7 +857,7 @@
   }
 
   function botoesMapa(c) {
-    var txt = (c.endereco || '') + (c.endereco_ref ? ' perto de ' + c.endereco_ref : '');
+    var txt = (c.endereco || '') + ((c.referencia || c.endereco_ref) ? ' perto de ' + (c.referencia || c.endereco_ref) : '');
     if (!txt.trim()) return '';
     var q = encodeURIComponent(txt.trim());
     var g = 'https://www.google.com/maps/dir/?api=1&destination=' + q;
@@ -876,10 +876,7 @@
         '<span class="tag brand">' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</span></div>' +
         '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + (typeof esc==='function'?esc(c.endereco || ''):c.endereco) + '</p>' +
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
-        (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
-        (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
-        botoesMapa(c) +
-        (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
+        ((c.referencia || c.endereco_ref) ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.referencia || c.endereco_ref):(c.referencia || c.endereco_ref)) + '</p>' : '') +
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
         botoesMapa(c) +
         '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">Aceitar corrida</button>' +

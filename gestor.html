@@ -344,6 +344,7 @@ function sair() { api.sair(); location.reload(); }
 function trocarTab(t) {
   ['lojas','entregadores','bairro','nova'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+  if (t === 'entregadores') initFormEntregadorGestor();
 }
 
 async function carregarTudo() {
@@ -357,6 +358,7 @@ async function carregarTudo() {
   } catch (_) {}
   await Promise.all([carregarLojas(), carregarBairros(), carregarEntregadores()]);
   $('painel').classList.remove('hidden');
+  initFormEntregadorGestor();
   pintarKpis();
 }
 
@@ -770,6 +772,7 @@ function pintarEntregadores() {
       '</div>' +
       '<div class="acoes">' +
         '<button class="btn btn-' + (e.aprovado ? 'ghost' : 'primary') + ' btn-xs" onclick="aprovar(' + e.id + ',' + (e.aprovado ? 'false' : 'true') + ')">' + (e.aprovado ? 'Suspender' : 'Aprovar') + '</button>' +
+        '<button class="btn btn-ghost btn-xs" onclick="editarEntregadorGestor(' + e.id + ')">Editar</button>' +
         '<button class="btn btn-ghost btn-xs" onclick="trocarSenhaEntregador(' + e.id + ')">Trocar senha</button>' +
         '<button class="btn btn-perigo btn-xs" onclick="excluirEntregador(' + e.id + ')">Excluir</button>' +
       '</div>' +
@@ -792,6 +795,16 @@ async function criarEntregador() {
     $('d-form').innerHTML=''; delete $('d-form').dataset.ready; initFormEntregadorGestor();
     await carregarEntregadores(); toast('Entregador cadastrado com dados completos.');
   } catch (e) { toast(semRota(e) ? 'A rota de cadastrar entregador ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function editarEntregadorGestor(id) {
+  var e = ENTREGADORES.find(function(x){return Number(x.id)===Number(id);}); if(!e)return;
+  var nome = prompt('Nome completo:',e.nome||''); if(nome===null)return;
+  var whatsapp = prompt('WhatsApp:',e.whatsapp||''); if(whatsapp===null)return;
+  var bairroId = prompt('ID do bairro (opcional):',e.bairro_id||''); if(bairroId===null)return;
+  if(modoVitrine){e.nome=nome;e.whatsapp=whatsapp;e.bairro_id=Number(bairroId)||e.bairro_id;pintarEntregadores();return toast('Cadastro editado (vitrine).');}
+  try { await tremIr('/api/gestor/entregadores/editar',{method:'POST',body:{usuario_id:id,nome:nome,whatsapp:whatsapp,bairro_id:Number(bairroId)||undefined}}); await carregarEntregadores(); toast('Cadastro atualizado.'); }
+  catch(err){toast(err.message||'Não foi possível editar o cadastro.');}
 }
 
 async function aprovar(id, aprovado) {

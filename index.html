@@ -1493,9 +1493,37 @@ function cartaoPedido(o) {
     '<div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>' +
     (codigo ? '<div class="codigo-box"><div><div class="xs">' + (o.entrega === 'retirada' ? 'Codigo de retirada' : 'Codigo de entrega') + '</div><b class="small">' + (o.entrega === 'retirada' ? 'Informe este numero para retirar' : 'Informe este numero na entrega') + '</b></div><span class="codigo">' + esc(codigo) + '</span></div>' : '') +
     '<div class="row between sep"><span class="muted small">' + esc(pagTxt(o)) + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
-    (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div>'
-         : '<button class="btn btn-soft btn-block btn-sm" style="margin-top:10px" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>') +
+    (o.status === 'Cancelado' ? '<div class="x muted center" style="margin-top:10px">Pedido cancelado.</div>' : (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div>'
+         : '<div class="stack" style="margin-top:10px">' +
+           '<button class="btn btn-soft btn-block btn-sm" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>' +
+           ((o.status === 'Novo Pedido' || o.status === 'Em Preparo') ? '<button class="btn btn-soft btn-block btn-sm" onclick="editarPedidoCliente(' + o.id + ')">Alterar endereço ou instruções</button><button class="btn btn-perigo btn-block btn-sm" onclick="cancelarPedidoCliente(' + o.id + ')">Cancelar pedido</button>' : '') +
+         '</div>')) +
   '</div>';
+}
+
+async function cancelarPedidoCliente(id) {
+  if (!confirm('Deseja cancelar este pedido? A loja será avisada.')) return;
+  try {
+    await window.api.ir('/api/pedidos/cancelar', { method:'POST', body:{ pedido_id:id } });
+    await renderOrders();
+    toast('Pedido cancelado.');
+  } catch (e) { toast(e.message || 'Não foi possível cancelar o pedido.'); }
+}
+
+async function editarPedidoCliente(id) {
+  var p = MEUS_PEDIDOS.find(function (x) { return Number(x.id) === Number(id); });
+  if (!p) return;
+  var endereco = prompt('Novo endereço de entrega:', p.endereco || '');
+  if (endereco === null) return;
+  var referencia = prompt('Ponto de referência (opcional):', p.referencia || '');
+  if (referencia === null) return;
+  var corCasa = prompt('Cor da casa/portão (opcional):', p.cor_casa || '');
+  if (corCasa === null) return;
+  try {
+    await window.api.ir('/api/pedidos/editar', { method:'POST', body:{ pedido_id:id, endereco:endereco, referencia:referencia, cor_casa:corCasa } });
+    await renderOrders();
+    toast('Dados do pedido atualizados.');
+  } catch (e) { toast(e.message || 'Não foi possível atualizar o pedido.'); }
 }
 
 async function renderOrders() {
