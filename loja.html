@@ -529,12 +529,15 @@ async function carregarPedidos() {
   if (modoVitrine) { pintarPedidos(); return; }
   try {
     var d = await tremIr('/api/comerciante/pedidos');
-    PEDIDOS = d.pedidos || [];
+    PEDIDOS = (d && (d.pedidos || (Array.isArray(d) ? d : []))) || [];
     mostrarErro('');
     pintarPedidos(); pintarKpis();
   } catch (e) {
     var lista = $('lista-pedidos');
-    var ajuda = e.rede || e.status === 0 ? 'Confira a internet e toque em Atualizar.' : (e.message || 'Tente de novo.');
+    var msg = (e && (e.message || e.erro)) || '';
+    var ajuda = (e.rede || e.status === 0) ? 'Confira a internet e toque em Atualizar.'
+      : (/^Erro interno/i.test(msg) || e.status === 500 ? 'O servidor falhou ao carregar os pedidos. Toque em Atualizar de novo; se insistir, avise o gestor.'
+      : (msg || 'Tente de novo.'));
     lista.innerHTML = tremVazio('fa-triangle-exclamation','Não carregou os pedidos', esc(ajuda));
   }
 }

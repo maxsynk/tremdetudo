@@ -406,7 +406,8 @@ const local = (() => {
       if (!linhas.length) falha('Seu pedido está sem itens.');
       const subtotal = linhas.reduce((a, l) => a + l.preco_centavos * l.qty, 0);
       if (subtotal < (loja.pedido_minimo_centavos || 0)) falha('O pedido mínimo desta loja é ' + brl(reais(loja.pedido_minimo_centavos)) + '.');
-      const endereco = c.entrega === 'retirada' ? 'Retirada na loja' : String(c.endereco || '').trim();
+      const enderecoCompleto = c.entrega === 'retirada' ? '' : String(c.endereco || u.endereco || '').trim();
+      const endereco = c.entrega === 'retirada' ? 'Retirada na loja' : enderecoCompleto.slice(0, 180);
       if (c.entrega !== 'retirada' && !endereco) falha('Informe o endereço de entrega.');
       const taxa = c.entrega === 'retirada' ? 0 : (loja.taxa_entrega_centavos || 0);
 

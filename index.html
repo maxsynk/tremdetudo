@@ -446,7 +446,8 @@ function lojaApi(l) {
 /* ---------- estado ---------- */
 var cat = 'Todos';
 var flt = { open:false, agenda:false, top:false };
-var cart = [], delivery = 'entrega', pay = 'Pix', troco = '';
+var cart = [], delivery = 'entrega', pay = 'Pix', troco = '', addrSalvo = '';
+function enderecoSalvoTexto() { if (addrSalvo) return addrSalvo; return (USUARIO && USUARIO.endereco) || ''; }
 var active = null, svc = null, slot = null, day = 'Hoje';
 var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
 var MEUS_PEDIDOS = [];
@@ -1360,7 +1361,7 @@ function renderCart() {
         '<button class="choice ' + (delivery === 'entrega' ? 'on' : '') + '" onclick="setDelivery(\'entrega\')">Entrega</button>' +
         '<button class="choice ' + (delivery === 'retirada' ? 'on' : '') + '" onclick="setDelivery(\'retirada\')">Retirar na loja</button>' +
       '</div>' +
-      (delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="" placeholder="Rua, numero e complemento" enterkeyhint="done">' : '') + '</div>' +
+      (delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="' + esc(enderecoSalvoTexto()) + '" placeholder="Rua, numero e complemento" enterkeyhint="done" oninput="addrSalvo=this.value">' : '') + '</div>' +
     payHtml(cart[0], sub + fee) +
     '<div class="summary">' +
       '<div class="row between muted"><span>Subtotal</span><span>' + brl(sub) + '</span></div>' +
@@ -1372,8 +1373,8 @@ function renderCart() {
   if (a) ligarEnter('addr', sendOrder);
 }
 function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); updateCart(); renderCart(); }
-function setDelivery(m) { delivery = m; renderCart(); }
-function setPay(m) { pay = m; renderCart(); }
+function setDelivery(m) { var a=document.getElementById('addr'); if(a) addrSalvo=a.value; delivery = m; renderCart(); }
+function setPay(m) { var a=document.getElementById('addr'); if(a) addrSalvo=a.value; pay = m; renderCart(); }
 function payHtml(c, total) {
   var cashOk = c.cash && (!c.cashMax || total <= c.cashMax);
   var op = [['Pix', 'Pix'], ['Cartao', 'Cartao (link)']];
@@ -1415,7 +1416,7 @@ async function sendOrder() {
   if (sub < (cart[0].min || 0)) { toast('Pedido minimo: ' + brl(cart[0].min)); return; }
   var fee = delivery === 'entrega' ? cart[0].fee : 0;
   var addrEl = $('addr');
-  var endereco = delivery === 'entrega' ? (addrEl ? addrEl.value.trim() : '') : 'Retirada na loja';
+  var endereco = delivery === 'entrega' ? ((addrEl && addrEl.value.trim()) || addrSalvo.trim()) : 'Retirada na loja';
   if (delivery === 'entrega' && !endereco) { toast('Informe o endereco de entrega.'); return; }
   var referencia = ''; try { referencia = (document.getElementById('ck-ref') || {}).value || ''; } catch (_) {}
   var corCasa = ''; try { corCasa = (document.getElementById('ck-cor') || {}).value || ''; } catch (_) {}
@@ -1433,11 +1434,27 @@ async function sendOrder() {
       troco_para_centavos: trocoC, taxa_entregador_centavos: Math.round(fee * 100)
     });
     var cod = feito && (feito.codigo_entrega || feito.codigo);
+    if (delivery === 'entrega' && endereco && USUARIO && endereco !== (USUARIO.endereco || '')) {
+      try {
+        var endDados = { endereco_texto:endereco, endereco:endereco };
+        if (USUARIO.cep) endDados.cep=USUARIO.cep;
+        if (USUARIO.rua) endDados.rua=USUARIO.rua;
+        if (USUARIO.numero) endDados.numero=USUARIO.numero;
+        if (USUARIO.complemento) endDados.complemento=USUARIO.complemento;
+        if (USUARIO.bairro_nome) endDados.bairro_nome=USUARIO.bairro_nome;
+        if (USUARIO.cidade) endDados.cidade=USUARIO.cidade;
+        if (USUARIO.uf) endDados.uf=USUARIO.uf;
+        if (typeof tremApi.salvarEndereco === 'function') await tremApi.salvarEndereco(endDados);
+        USUARIO.endereco=endereco;
+      } catch (_) { /* pedido já criado; endereço permanece nesta sessão */ }
+    }
     toast((pay === 'Dinheiro' ? '' : 'Pagamento informado, a loja confirma em ate 5 min. ') + (cod ? ('Codigo de entrega: ' + cod) : 'Pedido enviado!'));
     cart = []; updateCart(); closeCart(); closeStore();
     setTimeout(openOrders, 500);
   } catch (e) {
-    toast(e.message || 'Nao consegui enviar o pedido.');
+    var msg = (e && (e.message || e.erro)) || '';
+    if (/^Erro interno/i.test(msg) || (e && e.status === 500)) msg = 'Recebemos um erro do servidor ao enviar o pedido. Tente de novo em instantes.';
+    toast(msg || 'Nao consegui enviar o pedido.');
   }
 }
 
