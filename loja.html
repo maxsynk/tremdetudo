@@ -645,15 +645,15 @@ function pintarPedidos() {
       (estadoEntregador ? '<p class="small" style="color:var(--brand);margin:8px 0"><i class="fa-solid fa-motorcycle"></i> ' + estadoEntregador + '</p>' : '') +
       (g.entrega === 'entrega' && g.status === 'Saiu para Entrega' && !g.entregador ? '<p class="small" style="color:var(--bad);margin:8px 0">Pedido saiu para entrega sem entregador atribuído. Fale com o gestor.</p>' : '') +
       (g.entrega === 'entrega' && g.status === 'Concluído' && g.entregador ? '<p class="small muted" style="margin:8px 0"><i class="fa-solid fa-motorcycle"></i> Entregue por: <b>' + esc(g.entregador) + '</b></p>' : '') +
-      (!fim && g.status !== 'Cancelado' ? '<button class="btn btn-ghost btn-sm" onclick="cancelarPedidoLoja(\'' + g.ids.join(',') + '\')">Cancelar pedido</button>' : '') +
-      (g.status === 'Cancelado' ? '<button class="btn btn-perigo btn-sm" onclick="excluirPedidoLoja(\'' + g.ids.join(',') + '\')">Excluir pedido cancelado</button>' : '') +
       (g.codigo && !fim ? '<div class="codigo-box"><div><div class="xs muted">Codigo de entrega</div><b class="small">O entregador confirma com este numero</b></div><span class="codigo">' + esc(g.codigo) + '</span></div>' : '') +
-      '<div class="row between sep"><b>' + brl(tremReais(g.total)) +
-        ' <span class="muted small" style="font-weight:500">' + esc(pagTxt(g)) + '</span></b>' +
+      '<div class="row between sep" style="gap:8px;flex-wrap:wrap"><div><b>' + brl(tremReais(g.total)) +
+        ' <span class="muted small" style="font-weight:500">' + esc(pagTxt(g)) + '</span></b></div>' +
         ((g.pag_status === 'informado' || (g.pag_status === 'recusado' && g.status === 'Novo Pedido')) ? '<button class="btn btn-soft btn-sm" onclick="confirmarPag(\'' + g.ids.join(',') + '\')">' + (g.pag_status === 'recusado' ? 'Confirmar agora' : 'Confirmar pagamento') + '</button>' : '') +
         (g.pag_status === 'recusado' ? '<span class="small" style="color:var(--bad)">Pagamento recusado</span>' : '') +
+        '<div class="row" style="gap:6px;margin-left:auto">' +
+        (g.status === 'Cancelado' ? '<button class="btn btn-perigo btn-sm" onclick="excluirPedidoLoja(\'' + g.ids.join(',') + '\')">Excluir</button>' : (!fim ? '<button class="btn btn-ghost btn-sm" onclick="cancelarPedidoLoja(\'' + g.ids.join(',') + '\')">Cancelar</button>' : '')) +
         '<button class="btn btn-primary btn-sm" ' + (fim || bloquearAvancoLoja ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
-        (fim ? 'Finalizado' : rotuloAvancar) + '</button></div>' +
+        (fim ? 'Finalizado' : rotuloAvancar) + '</button></div></div>' +
       (fim ? '<div class="xs muted center" style="margin-top:8px">Finalizado. Este pedido nao muda mais.</div>' : '') +
     '</div>';
   }).join('');
@@ -717,7 +717,7 @@ async function marcarRepasse(idsTxt) {
 
 async function cancelarPedidoLoja(idsTxt) {
   var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
-  if (!ids.length || !confirm('Cancelar este pedido?')) return;
+  if (!ids.length || !(await confirmar('Cancelar pedido', 'Deseja cancelar este pedido? A loja e o cliente verão a atualização.', 'Cancelar pedido'))) return;
   try {
     for (var i = 0; i < ids.length; i++) {
       await tremIr('/api/comerciante/pedidos/cancelar', { method:'POST', body:{ pedido_id:ids[i] } });
@@ -729,7 +729,7 @@ async function cancelarPedidoLoja(idsTxt) {
 
 async function excluirPedidoLoja(idsTxt) {
   var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
-  if (!ids.length || !confirm('Excluir permanentemente o pedido cancelado e seus itens?')) return;
+  if (!ids.length || !(await confirmar('Excluir pedido cancelado', 'Essa ação remove permanentemente o pedido e os itens. Não pode ser desfeita.', 'Excluir definitivamente'))) return;
   try {
     for (var i = 0; i < ids.length; i++) {
       await tremIr('/api/comerciante/pedidos/excluir-cancelado', { method:'POST', body:{ pedido_id:ids[i] } });
@@ -873,7 +873,7 @@ async function alternarProduto(id, ativo) {
 
 async function excluirProduto(id) {
   var it = PRODUTOS.find(function (x) { return x.id === id; });
-  if (!confirm('Excluir "' + ((it && it.nome) || 'este item') + '" do catalogo? Isso nao pode ser desfeito.')) return;
+  if (!(await confirmar('Excluir item', 'Excluir "' + ((it && it.nome) || 'este item') + '" do catálogo? Esta ação não pode ser desfeita.', 'Excluir item'))) return;
   if (modoVitrine) {
     PRODUTOS = PRODUTOS.filter(function (x) { return x.id !== id; });
     pintarProdutos(); return toast('Item excluido (vitrine).');
@@ -1049,7 +1049,7 @@ async function salvarEdicaoServico(id) {
 
 async function excluirServico(id) {
   var s = SERVICOS.find(function (x) { return x.id === id; });
-  if (!confirm('Excluir o servico "' + ((s && s.nome) || '') + '"?')) return;
+  if (!(await confirmar('Excluir serviço', 'Excluir o serviço "' + ((s && s.nome) || '') + '"?', 'Excluir serviço'))) return;
   if (modoVitrine) { SERVICOS = SERVICOS.filter(function (x) { return x.id !== id; }); pintarServicos(); return toast('Servico excluido (vitrine).'); }
   try {
     await tremIr('/api/comerciante/servicos/excluir', { method:'POST', body:{ servico_id:id } });
@@ -1159,7 +1159,7 @@ async function editarEntregadorLoja(id) {
 }
 
 async function excluirEntregador(id) {
-  if (!confirm('Excluir este entregador da loja?')) return;
+  if (!(await confirmar('Excluir entregador', 'Remover este entregador da equipe da loja?', 'Excluir entregador'))) return;
   if (modoVitrine) { EQUIPE = EQUIPE.filter(function (x) { return x.id !== id; }); pintarEquipe(); return toast('Excluido (vitrine).'); }
   try {
     await tremIr('/api/comerciante/entregadores/excluir', { method:'POST', body:{ usuario_id:id } });
