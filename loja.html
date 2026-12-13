@@ -721,7 +721,7 @@ async function cancelarPedidoLoja(idsTxt) {
   if (!ids.length || !(await confirmar('Cancelar pedido', 'Deseja cancelar este pedido? A loja e o cliente verão a atualização.', 'Cancelar pedido'))) return;
   try {
     for (var i = 0; i < ids.length; i++) {
-      await tremIr('/api/comerciante/pedidos/cancelar', { method:'POST', body:{ pedido_id:ids[i] } });
+      await tremIr('/api/comerciante/pedidos/cancelar?pedido_id=' + encodeURIComponent(ids[i]), { method:'POST', body:{ pedido_id:ids[i] } });
     }
     await carregarPedidos();
     toast('Pedido cancelado.');
@@ -733,7 +733,7 @@ async function excluirPedidoLoja(idsTxt) {
   if (!ids.length || !(await confirmar('Excluir pedido cancelado', 'Essa ação remove permanentemente o pedido e os itens. Não pode ser desfeita.', 'Excluir definitivamente'))) return;
   try {
     for (var i = 0; i < ids.length; i++) {
-      await tremIr('/api/comerciante/pedidos/excluir-cancelado', { method:'POST', body:{ pedido_id:ids[i] } });
+      await tremIr('/api/comerciante/pedidos/excluir-cancelado?pedido_id=' + encodeURIComponent(ids[i]), { method:'POST', body:{ pedido_id:ids[i] } });
     }
     await carregarPedidos();
     toast('Pedido cancelado excluido.');
