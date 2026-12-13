@@ -205,7 +205,12 @@ async function subirFoto(arquivo, lojaId) {
    Guarda as mesmas regras do servidor, para o app treinar sozinho.
    ====================================================================== */
 const TREM_DB_KEY = 'trem-db-v3';
-const TREM_SESSAO_KEY = 'trem-sessao-v3';
+const TREM_SESSAO_PREFIX = 'trem-sessao-v4:';
+const tremAppAtual = () => {
+  const p = String(location.pathname || '').toLowerCase();
+  return p.endsWith('loja.html') ? 'comerciante' : p.endsWith('entregador.html') ? 'entregador' : p.endsWith('gestor.html') ? 'gestor' : 'cliente';
+};
+const TREM_SESSAO_KEY = () => TREM_SESSAO_PREFIX + tremAppAtual();
 const tremHash = (s) => { let h = 5381; const t = String(s); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return 'h' + h.toString(16); };
 const codigo4 = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0');
 
@@ -263,11 +268,11 @@ function tremSalvar() { try { localStorage.setItem(TREM_DB_KEY, JSON.stringify(L
 const novoId = (arr) => arr.reduce((a, x) => Math.max(a, x.id || 0), 0) + 1;
 
 const localSessao = {
-  por(usuario_id) { try { localStorage.setItem(TREM_SESSAO_KEY, JSON.stringify({ usuario_id })); } catch (_) {} },
-  sair() { try { localStorage.removeItem(TREM_SESSAO_KEY); } catch (_) {} },
+  por(usuario_id) { try { localStorage.setItem(TREM_SESSAO_KEY(), JSON.stringify({ usuario_id })); } catch (_) {} },
+  sair() { try { localStorage.removeItem(TREM_SESSAO_KEY()); } catch (_) {} },
   usuario() {
     let s = null;
-    try { s = JSON.parse(localStorage.getItem(TREM_SESSAO_KEY) || 'null'); } catch (_) {}
+    try { s = JSON.parse(localStorage.getItem(TREM_SESSAO_KEY()) || 'null'); } catch (_) {}
     if (!s) return null;
     return tremAbrir().usuarios.find((u) => u.id === s.usuario_id && u.ativo) || null;
   },

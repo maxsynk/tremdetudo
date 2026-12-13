@@ -801,12 +801,17 @@
       if (document.hidden || modoVitrine || _pollEntregadorBusy || !tremTk()) return;
       _pollEntregadorBusy = true;
       try {
-        var calls=[];
-        if (tab === 'disponiveis') calls.push(carregarCorridas());
+        // Busca sempre as corridas: o entregador precisa saber que houve chamada
+        // mesmo enquanto está olhando "Minhas corridas" ou "Ganhos".
+        var antes = CORRIDAS.length;
+        var calls = [carregarCorridas(), carregarGanhos()];
         if (tab === 'minhas') calls.push(carregarMinhas());
-        calls.push(carregarGanhos());
         await Promise.all(calls);
-      } finally { _pollEntregadorBusy=false; }
+        if (CORRIDAS.length > antes && tab !== 'disponiveis') {
+          try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
+          if (typeof toast === 'function') toast('Nova corrida disponivel na aba Disponiveis.');
+        }
+      } finally { _pollEntregadorBusy = false; }
     }, 15000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && !modoVitrine && !_pollEntregadorBusy) {

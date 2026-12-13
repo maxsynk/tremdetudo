@@ -509,6 +509,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     cairParaPrototipo();
   }
   await carregarHomeCfg();
+  // Não abrir Meus pedidos no login: a pessoa entra na aba quando quiser.
   iniciarDestaque();
   iniciarPromo();
   updateCart();
@@ -1450,7 +1451,8 @@ async function sendOrder() {
     }
     toast((pay === 'Dinheiro' ? '' : 'Pagamento informado, a loja confirma em ate 5 min. ') + (cod ? ('Codigo de entrega: ' + cod) : 'Pedido enviado!'));
     cart = []; updateCart(); closeCart(); closeStore();
-    setTimeout(openOrders, 500);
+    // Mantém a tela principal após o login/envio; o cliente abre Pedidos quando quiser.
+    $('orders-dot').classList.remove('hidden');
   } catch (e) {
     var msg = (e && (e.message || e.erro)) || '';
     if (/^Erro interno/i.test(msg) || (e && e.status === 500)) msg = 'Recebemos um erro do servidor ao enviar o pedido. Tente de novo em instantes.';

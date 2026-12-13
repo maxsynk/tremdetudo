@@ -633,7 +633,8 @@ function pintarPedidos() {
       (g.codigo && !fim ? '<div class="codigo-box"><div><div class="xs muted">Codigo de entrega</div><b class="small">O entregador confirma com este numero</b></div><span class="codigo">' + esc(g.codigo) + '</span></div>' : '') +
       '<div class="row between sep"><b>' + brl(tremReais(g.total)) +
         ' <span class="muted small" style="font-weight:500">' + esc(pagTxt(g)) + '</span></b>' +
-        (g.pag_status === 'informado' ? '<button class="btn btn-soft btn-sm" onclick="confirmarPag(\'' + g.ids.join(',') + '\')">Confirmar pagamento</button>' : '') +
+        ((g.pag_status === 'informado' || (g.pag_status === 'recusado' && g.status === 'Novo Pedido')) ? '<button class="btn btn-soft btn-sm" onclick="confirmarPag(\'' + g.ids.join(',') + '\')">' + (g.pag_status === 'recusado' ? 'Confirmar agora' : 'Confirmar pagamento') + '</button>' : '') +
+        (g.pag_status === 'recusado' ? '<span class="small" style="color:var(--bad)">Pagamento recusado</span>' : '') +
         '<button class="btn btn-primary btn-sm" ' + (fim ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
         (fim ? 'Finalizado' : rotuloAvancar) + '</button></div>' +
       (fim ? '<div class="xs muted center" style="margin-top:8px">Finalizado. Este pedido nao muda mais.</div>' : '') +
@@ -644,13 +645,14 @@ function pintarPedidos() {
 
 var PAG_VISTOS = {};
 function avisarPagamento(grupos) {
+  if (typeof window.avisarPagamento === 'function') return; // o modal global cuida do aviso e do retry seguro
+  var m = $('pag-modal');
   var g = grupos.find(function (x) { return x.pag_status === 'informado' && !PAG_VISTOS[x.ids.join(',')]; });
   if (!g) return;
   var k = g.ids.join(',');
-  var m = $('pag-modal');
   $('pag-modal-info').innerHTML = '<b>Pedido #' + g.ids.join(' + #') + '</b><br>' + esc(g.cliente || 'Cliente') + '<br><span style="font-size:28px;font-weight:800">' + brl(tremReais(g.total)) + '</span><br><span class="small muted">' + esc(g.pagamento || '') + '</span>';
-  $('pag-modal-ok').onclick = function () { PAG_VISTOS[k] = 1; m.style.display = 'none'; confirmarPag(k); };
-  $('pag-modal-no').onclick = function () { PAG_VISTOS[k] = 1; m.style.display = 'none'; };
+  $('pag-modal-ok').onclick = async function () { await confirmarPag(k); if (!String($('pag-modal-info').textContent).includes('AGUARDANDO')) { PAG_VISTOS[k] = 1; m.style.display = 'none'; } };
+  $('pag-modal-no').onclick = function () { m.style.display = 'none'; };
   m.style.display = 'flex';
   try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (e) {}
 }
@@ -699,7 +701,7 @@ async function marcarRepasse(idsTxt) {
 async function avancarGrupo(idsTxt) {
   var ids = String(idsTxt).split(',').map(function (x) { return Number(x); }).filter(Boolean);
   if (!ids.length) return;
-  var pend = ids.some(function (id) { var p = PEDIDOS.find(function (x) { return x.id === id; }); return p && p.pagamento_status === 'informado'; });
+  var pend = ids.some(function (id) { var p = PEDIDOS.find(function (x) { return x.id === id; }); return p && p.pagamento !== 'Dinheiro' && p.pagamento_status !== 'confirmado'; });
   if (pend) { toast('Confirme o pagamento antes de avancar.'); return; }
   if (modoVitrine) {
     ids.forEach(function (id) {

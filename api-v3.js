@@ -12,12 +12,47 @@ const API_URL = 'https://tremdetudo.maxsynksistemas.workers.dev';
 // "Sem conexão" era o que derrubava a lista de pedidos sem retry.
 const API_TIMEOUT_MS = 30000;
 
-
 const API_ON = !!API_URL;
-const TOKEN_KEY = 'trem-token';
-const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; } };
-const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (_) {} };
-const limparToken = () => { try { localStorage.removeItem(TOKEN_KEY); } catch (_) {} };
+
+// Os apps compartilham a mesma origem; cada papel precisa de sua própria sessão.
+const TOKEN_PREFIX = 'trem-token-v2:';
+const tokenKey = (app) => TOKEN_PREFIX + (app || 'cliente');
+const appAtual = () => {
+  const p = String(location.pathname || '').toLowerCase();
+  if (p.endsWith('loja.html')) return 'comerciante';
+  if (p.endsWith('entregador.html')) return 'entregador';
+  if (p.endsWith('gestor.html')) return 'gestor';
+  return 'cliente';
+};
+const papelToken = (t) => {
+  try {
+    const part = String(t || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    const d = JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4)));
+    return ['cliente', 'comerciante', 'entregador', 'gestor'].includes(d.papel) ? d.papel : '';
+  } catch (_) { return ''; }
+};
+const getToken = () => {
+  try {
+    const k = tokenKey(appAtual());
+    let t = localStorage.getItem(k) || '';
+    // Migra a chave antiga usando o papel contido no token; nunca copia a sessão
+    // de um perfil para outro. Assim o cliente pode manter login após o lojista entrar.
+    if (!t) {
+      const antigo = localStorage.getItem('trem-token') || '';
+      const papel = papelToken(antigo);
+      if (papel) {
+        localStorage.setItem(tokenKey(papel), antigo);
+        localStorage.removeItem('trem-token');
+        if (papel === appAtual()) t = antigo;
+      }
+    }
+    return t;
+  } catch (_) { return ''; }
+};
+const setToken = (t) => {
+  try { t ? localStorage.setItem(tokenKey(appAtual()), t) : localStorage.removeItem(tokenKey(appAtual())); } catch (_) {}
+};
+const limparToken = () => { try { localStorage.removeItem(tokenKey(appAtual())); } catch (_) {} };
 
 /* ---------- chamada base ---------- */
 async function chamar(rota, opcoes = {}) {
@@ -72,6 +107,7 @@ const api = {
   /* sessão */
   login: async (app, whatsapp, senha) => {
     const d = await chamar('/api/login', { method: 'POST', body: { app, whatsapp, senha } });
+    // A aplicação usa sua própria chave de token, determinada pelo caminho atual.
     setToken(d.token);
     return d.usuario;
   },
