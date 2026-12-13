@@ -280,7 +280,7 @@
   function codigoDoPedido(p) { if (!p) return ''; var c = p.codigo_entrega || p.codigo || p.codigoEntrega; return c ? String(c) : ''; }
   function semRota(e) { return !!e && (e.status === 404 || /nao encontrada|n\u00e3o encontrada|not found/i.test(e.message || '')); }
 
-  function tremTk() { try { return localStorage.getItem('trem-token') || ''; } catch (_) { return ''; } }
+  function tremTk() { return window.api && typeof api.tokenAtual === 'function' ? api.tokenAtual() : ''; }
   
   async function tremIr(caminho, opcoes) {
     opcoes = opcoes || {};

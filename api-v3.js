@@ -91,6 +91,7 @@ async function chamar(rota, opcoes = {}) {
 const api = {
   on: () => API_ON,
   temToken: () => !!getToken(),
+  tokenAtual: () => getToken(),
   sair: () => limparToken(),
   URL: () => API_URL,
 
