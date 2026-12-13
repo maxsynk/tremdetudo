@@ -1,7 +1,8 @@
-/* trem-sw.js v9 — sem clients.claim (evita loop de reload),
-   network-first para HTML, JS, CSS e manifests (atualização chega sempre),
-   cache-first só para imagens/SVG/fontes, precache tolerante a falha. */
-const CACHE = 'trem-cache-v9';
+/* trem-sw.js v10 — sem clients.claim (evita loop de reload),
+   HTML e código (JS/CSS/manifests) SEMPRE vêm da rede; o cache é só rede de
+   segurança quando não há internet. Antes havia um timeout de 2,5 s que
+   devolvia JS antigo do cache e fazia parecer que o deploy não aconteceu. */
+const CACHE = 'trem-cache-v10';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',
@@ -60,27 +61,24 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(htmlStrategy(req));
     return;
   }
-  // código e manifests: rede primeiro (senão a tela nova roda com JS velho do cache)
+  // código e manifests: sempre rede primeiro, sem corrida por tempo.
   if (/\.(js|css|webmanifest)$/.test(url.pathname)) {
-    event.respondWith(htmlStrategy(req, true));
+    event.respondWith(redePrimeiro(req, true));
     return;
   }
   event.respondWith(assetStrategy(req));
 });
 
-async function htmlStrategy(req, semFallbackIndex) {
-  const net = fetch(req).then(async (res) => {
+async function redePrimeiro(req, semFallbackIndex) {
+  try {
+    const res = await fetch(req);
     if (res && res.ok) {
       const cache = await caches.open(CACHE);
       cache.put(req, res.clone()).catch(() => {});
     }
     return res;
-  });
-  const timeout = new Promise((_, rej) =>
-    setTimeout(() => rej(new Error('timeout')), 2500));
-  try {
-    return await Promise.race([net, timeout]);
   } catch (_) {
+    // Usa a versão guardada apenas se a rede falhar por completo.
     const cached = await caches.match(req, { ignoreSearch: true });
     if (cached) return cached;
     if (semFallbackIndex) return new Response('', { status: 504, statusText: 'Offline' });
