@@ -776,6 +776,7 @@
       pintarDisponivel(); pintarPerfil();
       await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
       pintarKpis();
+      iniciarAtualizacaoEntregador();
     } catch (e) {
       console.error('[carregarTudo] erro ao renderizar:', e);
       if (typeof toast === 'function') toast('Erro ao carregar dados. Recarregue.');
@@ -786,6 +787,34 @@
     tab = t;
     ['disponiveis','minhas','ganhos','perfil'].forEach(function (x) { document.getElementById('tab-' + x).classList.toggle('hidden', x !== t); });
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+    if (!modoVitrine) {
+      if (t === 'ganhos') carregarGanhos();
+      else if (t === 'minhas') carregarMinhas();
+      else if (t === 'disponiveis') carregarCorridas();
+    }
+  }
+
+  var _pollEntregadorTimer = null, _pollEntregadorBusy = false;
+  function iniciarAtualizacaoEntregador() {
+    if (_pollEntregadorTimer) return;
+    _pollEntregadorTimer = setInterval(async function () {
+      if (document.hidden || modoVitrine || _pollEntregadorBusy || !tremTk()) return;
+      _pollEntregadorBusy = true;
+      try {
+        var calls=[];
+        if (tab === 'disponiveis') calls.push(carregarCorridas());
+        if (tab === 'minhas') calls.push(carregarMinhas());
+        calls.push(carregarGanhos());
+        await Promise.all(calls);
+      } finally { _pollEntregadorBusy=false; }
+    }, 15000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && !modoVitrine && !_pollEntregadorBusy) {
+        if (tab === 'disponiveis') carregarCorridas();
+        if (tab === 'minhas') carregarMinhas();
+        carregarGanhos();
+      }
+    });
   }
 
   /* ---------- disponibilidade ---------- */
@@ -988,9 +1017,9 @@
     try {
       var d = await tremIr('/api/entregador/ganhos');
       GANHOS = {
-        hoje_centavos: (d.hoje && d.hoje.centavos) || 0,
-        semana_centavos: (d.semana && d.semana.centavos) || 0,
-        corridas: (d.semana && d.semana.entregas) || 0
+        hoje_centavos: (d.hoje && Number(d.hoje.centavos)) || 0,
+        semana_centavos: (d.semana && Number(d.semana.centavos)) || 0,
+        corridas: (d.semana && Number(d.semana.entregas)) || 0
       };
     } catch (e) {
       GANHOS = null;

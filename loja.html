@@ -79,7 +79,7 @@
       <section id="tab-pedidos" class="stack">
         <div class="row between">
           <h2 class="h2">Pedidos</h2>
-          <button class="btn btn-soft btn-sm" onclick="carregarPedidos()"><i class="fa-solid fa-rotate"></i> Atualizar</button>
+          <button class="btn btn-soft btn-sm" onclick="atualizarPedidosLoja(this)"><i class="fa-solid fa-rotate"></i> Atualizar</button>
         </div>
         <p class="small muted">Itens pedidos pelo mesmo cliente, enquanto o pedido esta em andamento, aparecem juntos, com um unico codigo de entrega.</p>
         <div class="stack" id="lista-pedidos"></div>
@@ -376,6 +376,7 @@ async function carregarTudo() {
     carregarServicos(), carregarHorarios(), carregarEquipe()
   ]);
   pintarKpis();
+  iniciarAtualizacaoLoja();
 }
 
 function trocarTab(t) {
@@ -546,6 +547,36 @@ async function carregarPedidos() {
   }
 }
 
+var _pollLojaTimer = null, _pollLojaBusy = false;
+async function atualizarPedidosLoja(btn) {
+  if (_pollLojaBusy) return;
+  _pollLojaBusy = true;
+  if (btn) { btn.disabled=true; btn.dataset.label=btn.innerHTML; btn.innerHTML='<i class="fa-solid fa-rotate fa-spin"></i> Atualizando...'; }
+  try {
+    await carregarPedidos();
+    await carregarRepasses();
+  } finally {
+    if (btn) { btn.disabled=false; btn.innerHTML=btn.dataset.label || '<i class="fa-solid fa-rotate"></i> Atualizar'; }
+    _pollLojaBusy = false;
+  }
+}
+function iniciarAtualizacaoLoja() {
+  if (_pollLojaTimer) return;
+  _pollLojaTimer = setInterval(function () {
+    if (document.hidden || modoVitrine || !tremTk() || _pollLojaBusy) return;
+    atualizarPedidosLoja();
+  }, 12000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !modoVitrine && tremTk() && !_pollLojaBusy) atualizarPedidosLoja();
+  });
+}
+async function carregarRepasses() {
+  if (modoVitrine) { pintarRepasses(); return; }
+  // Os repasses são renderizados a partir da mesma lista de pedidos.
+  if (!PEDIDOS.length) await carregarPedidos();
+  pintarRepasses();
+}
+
 /* Agrupa visualmente os pedidos em andamento do mesmo cliente: um cartao,
    todos os itens e UM codigo de entrega. Pedidos finalizados ficam separados. */
 function agrupar(lista) {
@@ -586,6 +617,8 @@ function pintarPedidos() {
     var idx = ORDER_FLOW.indexOf(g.status);
     var novo = g.status === 'Novo Pedido';
     var fim = g.status === 'Concluído';
+    var proximoStatus = g.entrega === 'retirada' && g.status === 'Em Preparo' ? 'Concluído' : (ORDER_FLOW[idx + 1] || 'Concluído');
+    var rotuloAvancar = proximoStatus === 'Concluído' ? 'Finalizar pedido' : 'Avançar';
     var itens = (g.itens || []).map(function (i) {
       return '<div class="row between small"><span>' + (i.qty || 1) + 'x ' + esc(i.nome || '') + '</span>' +
         '<span class="muted">' + brl(tremReais(i.preco_centavos) * (i.qty || 1)) + '</span></div>';
@@ -602,7 +635,7 @@ function pintarPedidos() {
         ' <span class="muted small" style="font-weight:500">' + esc(pagTxt(g)) + '</span></b>' +
         (g.pag_status === 'informado' ? '<button class="btn btn-soft btn-sm" onclick="confirmarPag(\'' + g.ids.join(',') + '\')">Confirmar pagamento</button>' : '') +
         '<button class="btn btn-primary btn-sm" ' + (fim ? 'disabled' : '') + ' onclick="avancarGrupo(\'' + g.ids.join(',') + '\')">' +
-        (fim ? 'Finalizado' : 'Avancar') + '</button></div>' +
+        (fim ? 'Finalizado' : rotuloAvancar) + '</button></div>' +
       (fim ? '<div class="xs muted center" style="margin-top:8px">Finalizado. Este pedido nao muda mais.</div>' : '') +
     '</div>';
   }).join('');
@@ -655,8 +688,12 @@ function pintarRepasses() {
 async function marcarRepasse(idsTxt) {
   var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
   if (modoVitrine) { PEDIDOS.forEach(function (p) { if (ids.indexOf(p.id) >= 0) p.repasse_pago = 1; }); pintarRepasses(); return toast('Repasse marcado como pago (vitrine).'); }
-  try { await tremIr('/api/comerciante/repasses/pagar', { method:'POST', body:{ pedido_ids: ids } }); await carregarPedidos(); toast('Repasse marcado como pago.'); }
-  catch (e) { toast(e.message); }
+  try {
+    var r = await tremIr('/api/comerciante/repasses/pagar', { method:'POST', body:{ pedido_ids: ids } });
+    await carregarPedidos();
+    if (!r || !Number(r.pagos)) return toast('Nenhum repasse foi atualizado. Confira se a corrida foi concluída e pertence a esta loja.');
+    toast('Repasse marcado como pago.');
+  } catch (e) { toast(e.message || 'Nao consegui marcar o repasse.'); }
 }
 
 async function avancarGrupo(idsTxt) {
@@ -680,8 +717,9 @@ async function avancarGrupo(idsTxt) {
     if (!p) continue;
     var i = ORDER_FLOW.indexOf(p.status);
     if (i < 0 || i >= ORDER_FLOW.length - 1) continue;
+    var destino = p.entrega === 'retirada' && p.status === 'Em Preparo' ? 'Concluído' : ORDER_FLOW[i + 1];
     try {
-      await tremIr('/api/comerciante/pedidos/status', { method:'POST', body:{ pedido_id:p.id, status: ORDER_FLOW[i + 1] } });
+      await tremIr('/api/comerciante/pedidos/status', { method:'POST', body:{ pedido_id:p.id, status: destino } });
     } catch (e) {
       problemas.push('#' + p.id + ': ' + e.message);
     }

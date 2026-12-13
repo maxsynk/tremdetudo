@@ -1459,8 +1459,21 @@ async function sendOrder() {
 }
 
 /* ===================== MEUS PEDIDOS ===================== */
-function openOrders() { $('orders-dot').classList.add('hidden'); renderOrders(); $('orders-ov').classList.remove('hidden'); }
+function openOrders() { $('orders-dot').classList.add('hidden'); $('orders-ov').classList.remove('hidden'); renderOrders(); }
 function closeOrders() { $('orders-ov').classList.add('hidden'); }
+var _ordersRefreshBusy = false;
+setInterval(function () {
+  var ov=$('orders-ov');
+  if (document.hidden || !ov || ov.classList.contains('hidden') || !USUARIO || _ordersRefreshBusy) return;
+  _ordersRefreshBusy=true;
+  renderOrders().finally(function(){_ordersRefreshBusy=false;});
+}, 12000);
+document.addEventListener('visibilitychange', function () {
+  var ov=$('orders-ov');
+  if (!document.hidden && ov && !ov.classList.contains('hidden') && USUARIO && !_ordersRefreshBusy) {
+    _ordersRefreshBusy=true; renderOrders().finally(function(){_ordersRefreshBusy=false;});
+  }
+});
 
 function cartaoPedido(o) {
   var idx = ORDER_FLOW.indexOf(o.status);
@@ -1478,7 +1491,7 @@ function cartaoPedido(o) {
       esc(o.entrega === 'retirada' ? 'Retirada na loja' : (o.endereco || '')) + '</p>' +
     '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
     '<div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>' +
-    (codigo ? '<div class="codigo-box"><div><div class="xs">Codigo de entrega</div><b class="small">Informe este numero na entrega</b></div><span class="codigo">' + esc(codigo) + '</span></div>' : '') +
+    (codigo ? '<div class="codigo-box"><div><div class="xs">' + (o.entrega === 'retirada' ? 'Codigo de retirada' : 'Codigo de entrega') + '</div><b class="small">' + (o.entrega === 'retirada' ? 'Informe este numero para retirar' : 'Informe este numero na entrega') + '</b></div><span class="codigo">' + esc(codigo) + '</span></div>' : '') +
     '<div class="row between sep"><span class="muted small">' + esc(pagTxt(o)) + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
     (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div>'
          : '<button class="btn btn-soft btn-block btn-sm" style="margin-top:10px" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>') +
