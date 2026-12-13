@@ -304,6 +304,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
+  initFormEntregadorLoja();
   $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Painel da Loja"><span class="brand-sub-v6">Painel da Loja</span></span>';
   trocarTab('pedidos');
   ligarEnter('l-wa', entrar);
@@ -381,6 +382,9 @@ function trocarTab(t) {
   tab = t;
   ['pedidos','catalogo','agenda','repasses','ajustes'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+  // O formulário é inserido quando a aba fica visível. Isso evita que um
+  // script ainda indisponível no primeiro render deixe apenas um placeholder.
+  if (t === 'ajustes') initFormEntregadorLoja();
 }
 
 /* ---------- loja / logo / status ---------- */
@@ -1043,9 +1047,12 @@ function pintarEquipe() {
 }
 
 function initFormEntregadorLoja() {
-  var box=$('e-form'); if(!box||box.dataset.ready) return; box.dataset.ready='1';
-  box.innerHTML=(typeof TremCad!=='undefined') ? TremCad.entregadorHTML('e') : '<p class="small muted">Carregando formulário completo...</p>';
-  if(typeof TremCad!=='undefined') TremCad.ligarEntregador('e');
+  var box=$('e-form'); if(!box) return;
+  if(typeof TremCad==='undefined') { box.innerHTML='<p class="small muted">Carregando formulário completo...</p>'; return; }
+  if(box.dataset.ready) return;
+  box.innerHTML=TremCad.entregadorHTML('e');
+  TremCad.ligarEntregador('e');
+  box.dataset.ready='1';
 }
 async function criarEntregador() {
   if (modoVitrine) return toast('No modo vitrine nao da para cadastrar.');

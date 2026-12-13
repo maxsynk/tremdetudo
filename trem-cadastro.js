@@ -189,7 +189,7 @@
     return erro ? { erro: erro } : { dados: d };
   }
   function validarEntregador(d) {
-    if (d.nome.split(/\s+/).filter(Boolean).length < 2) return 'Informe nome e sobrenome.';
+    if (!d.nome || d.nome.trim().length < 2) return 'Informe o nome completo.';
     if (!cpfValido(d.cpf)) return 'CPF inválido.';
     if (d.rg.length < 5) return 'Informe o RG.';
     var i = idade(d.nascimento); if (i < 18 || i > 100) return 'O entregador precisa ter 18 anos ou mais.';
