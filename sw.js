@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
 
   const accept = req.headers.get('accept') || '';
   if (req.mode === 'navigate' || accept.indexOf('text/html') !== -1) {
-    event.respondWith(htmlStrategy(req));
+    event.respondWith(redePrimeiro(req, false));
     return;
   }
   // código e manifests: sempre rede primeiro, sem corrida por tempo.
@@ -73,8 +73,25 @@ async function redePrimeiro(req, semFallbackIndex) {
   try {
     const res = await fetch(req);
     if (res && res.ok) {
-      const cache = await caches.open(CACHE);
-      cache.put(req, res.clone()).catch(() => {});
+      // Não cacheia JS/CSS/manifests vazios: uma resposta 200 de 0 bytes
+      // não pode substituir a última versão boa em disco.
+      const tipoCodigo = /\.(js|css|webmanifest)$/.test(new URL(req.url).pathname);
+      if (tipoCodigo) {
+        const corpo = await res.clone().arrayBuffer();
+        const manifesto = /\.webmanifest$/.test(new URL(req.url).pathname);
+        const corpoValido = manifesto ? corpo.byteLength > 2 : corpo.byteLength > 0;
+        if (corpoValido) {
+          const cache = await caches.open(CACHE);
+          cache.put(req, res.clone()).catch(() => {});
+        } else {
+          const cached = await caches.match(req, { ignoreSearch: true });
+          if (cached) return cached;
+          return new Response('', { status: 502, statusText: 'Resposta vazia do servidor' });
+        }
+      } else {
+        const cache = await caches.open(CACHE);
+        cache.put(req, res.clone()).catch(() => {});
+      }
     }
     return res;
   } catch (_) {

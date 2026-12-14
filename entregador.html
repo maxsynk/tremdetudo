@@ -12,6 +12,20 @@
 <link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
+<script>
+/* Auto-reparo: se o trem-core nao carregar (cache corrompido do service worker),
+   limpa cache/registros e recarrega uma unica vez. Sem isso a tela fica em branco. */
+(function () {
+  var MARCA = 'trem-reparo-core';
+  if (typeof window.$ === 'function') { try { sessionStorage.removeItem(MARCA); } catch (_) {} return; }
+  try { if (sessionStorage.getItem(MARCA) === '1') return; sessionStorage.setItem(MARCA, '1'); } catch (_) {}
+  (async function () {
+    try { if ('caches' in window) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (_) {}
+    try { if (navigator.serviceWorker) { var rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(function (r) { return r.unregister(); })); } } catch (_) {}
+    location.reload();
+  })();
+})();
+</script>
 <link rel="manifest" href="manifest-entregador.webmanifest">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
