@@ -2,7 +2,7 @@
    HTML e código (JS/CSS/manifests) SEMPRE vêm da rede; o cache é só rede de
    segurança quando não há internet. Antes havia um timeout de 2,5 s que
    devolvia JS antigo do cache e fazia parecer que o deploy não aconteceu. */
-const CACHE = 'trem-cache-v10';
+const CACHE = 'trem-cache-v11';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',

@@ -16,17 +16,17 @@
   document.head.appendChild(css);
 
   var tabs = $('tabs'), ref = $('tab-nova');
-  [['fin', 'Financeiro'], ['div', 'Divulgação'], ['msg', 'Mensagens'], ['rep', 'Repasses']].forEach(function (t) {
+  [['fin', 'Financeiro'], ['div', 'Divulgação'], ['msg', 'Mensagens'], ['rep', 'Repasses'], ['auto', 'Automações']].forEach(function (t) {
     var b = document.createElement('button'); b.dataset.tab = t[0]; b.textContent = t[1];
     b.setAttribute('onclick', "trocarTab('" + t[0] + "')"); tabs.appendChild(b);
     var s = document.createElement('section'); s.id = 'tab-' + t[0]; s.className = 'stack hidden'; ref.parentNode.appendChild(s);
   });
-  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'fin', 'div', 'msg', 'rep'];
+  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'fin', 'div', 'msg', 'rep', 'auto'];
   window.trocarTab = function (t) {
     ABAS.forEach(function (x) { var e = $('tab-' + x); if (e) e.classList.toggle('hidden', x !== t); });
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     if (modoVitrine) return;
-    ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, rep: pintarRep })[t] && ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, rep: pintarRep })[t]();
+    ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, rep: pintarRep, auto: pintarAuto })[t] && ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, rep: pintarRep, auto: pintarAuto })[t]();
   };
   async function lojas() { var d = await tremIr('/api/gestor/lojas'); LJ = d.lojas || []; return LJ; }
 
@@ -151,6 +151,79 @@
         '<div class="card"><b>Últimos repasses pagos</b>' + ((d.pagos || []).length ? d.pagos.map(function (x) { return '<div class="row between sep"><span class="small">' + esc(x.entregador_nome) + ' · ' + esc(x.loja_nome) + ' · ' + D(x.repasse_em) + '</span><b>' + R(x.taxa_entregador_centavos) + '</b></div>'; }).join('') : '<p class="small muted">Nada pago ainda.</p>') + '</div>';
     });
   }
+
+  /* ---------- AUTOMAÇÕES ---------- */
+  var AUTO = [
+    { id:'vencimento_plano', nome:'Vencimento de planos', ic:'fa-calendar-check',
+      desc:'Avisa a loja 7, 3 e 1 dia antes do vencimento, no dia e depois que vence. Envia notificação no painel e mensagem na conversa da loja.',
+      quando:'Todo dia, 09:00 (horário de Brasília)' },
+    { id:'janela_campanha', nome:'Janela de campanhas', ic:'fa-bullhorn',
+      desc:'Promoções e propagandas entram e saem do ar sozinhas pelas datas de início e fim já cadastradas em Divulgação.',
+      quando:'Automático na leitura da vitrine' },
+    { id:'loja_sem_movimento', nome:'Loja parada', ic:'fa-store-slash',
+      desc:'Registra lojas abertas há 7 dias ou mais sem nenhum pedido, para você cobrar antes de virar prejuízo.',
+      quando:'Todo dia, junto com o vencimento' }
+  ];
+
+  function cardAuto(a, ultima) {
+    return '<div class="card stack"><div class="row between"><b><i class="fa-solid ' + a.ic + '"></i> ' + a.nome + '</b>' +
+      '<span class="tag">' + (ultima ? 'rodou ' + D(ultima) : 'aguardando') + '</span></div>' +
+      '<p class="small muted" style="margin:0">' + a.desc + '</p>' +
+      '<div class="xs muted">' + a.quando + '</div></div>';
+  }
+
+  async function pintarAuto() {
+    var box = $('tab-auto'); box.innerHTML = '<p class="small muted">Carregando...</p>';
+    await go(async function () {
+      var d = await tremIr('/api/gestor/automacoes/resumo');
+      var r = d.resumo || {}, ex = d.execucoes || [], at = d.lojas_atencao || [];
+      var porAuto = {};
+      ex.forEach(function (e) { if (!porAuto[e.automacao] || e.ultima > porAuto[e.automacao]) porAuto[e.automacao] = e.ultima; });
+      var totalExec = ex.reduce(function (s, e) { return s + (e.total || 0); }, 0);
+
+      var h = '<div class="gx-kpis">' +
+        '<div class="gx-kpi"><span class="small muted">Lojas pedindo atenção</span><b>' + (r.lojas_atencao || 0) + '</b></div>' +
+        '<div class="gx-kpi"><span class="small muted">Campanhas no ar</span><b>' + (r.campanhas_ativas || 0) + '</b></div>' +
+        '<div class="gx-kpi"><span class="small muted">Avisos ativos</span><b>' + (r.avisos_ativos || 0) + '</b></div>' +
+        '<div class="gx-kpi"><span class="small muted">Pedidos parados +30min</span><b style="color:' + ((r.pedidos_parados || 0) ? 'var(--bad)' : 'inherit') + '">' + (r.pedidos_parados || 0) + '</b></div>' +
+        '</div>';
+
+      h += '<div class="card stack"><div class="row between"><b>Motor de automações</b><span class="tag">' + totalExec + ' execuções</span></div>' +
+        '<p class="small muted" style="margin:0">Roda sozinho todo dia às 09:00 de Brasília. O botão abaixo roda agora, sem duplicar avisos já enviados.</p>' +
+        '<button class="btn btn-primary btn-block" onclick="autoRodar()"><i class="fa-solid fa-play"></i> Executar agora</button>' +
+        '<div id="auto-saida"></div></div>';
+
+      AUTO.forEach(function (a) { h += cardAuto(a, porAuto[a.id]); });
+
+      if (at.length) {
+        h += '<div class="card"><b>Lojas com plano vencendo ou vencido</b>' + at.map(function (l) {
+          var venc = l.assinatura_ate || l.trial_ate, dias = venc ? Math.ceil((new Date(String(venc).replace(' ', 'T') + 'Z') - new Date()) / 864e5) : 0;
+          var rot = dias < 0 ? 'vencido há ' + Math.abs(dias) + 'd' : dias === 0 ? 'vence hoje' : 'em ' + dias + 'd';
+          return '<div class="row between sep"><div><b class="small">' + esc(l.nome) + '</b><div class="xs muted">' + (PAC[l.pacote] || 'sem pacote') + ' · ' + D(venc) + '</div></div>' +
+            '<span class="tag" style="' + (dias <= 0 ? 'color:var(--bad)' : '') + '">' + rot + '</span></div>';
+        }).join('') + '</div>';
+      }
+
+      if (ex.length) {
+        h += '<div class="card"><b>Histórico por automação</b>' + ex.map(function (e) {
+          return '<div class="row between sep"><span class="small">' + esc(e.automacao.replace(/_/g, ' ')) + '</span>' +
+            '<span class="xs muted">' + e.total + 'x · ' + D(e.ultima) + '</span></div>';
+        }).join('') + '</div>';
+      }
+      box.innerHTML = h;
+    });
+  }
+
+  window.autoRodar = function () { go(async function () {
+    var b = document.querySelector('#tab-auto .btn-primary'); if (b) b.disabled = true;
+    var d = await tremIr('/api/gestor/automacoes/executar', { method: 'POST', body: {} });
+    var res = d.resultado || {}, n = res.processadas || 0;
+    var saida = $('auto-saida');
+    if (saida) saida.innerHTML = '<div class="notice"><i class="fa-solid fa-circle-check"></i><div><b>' +
+      (n ? n + ' aviso(s) enviado(s)' : 'Nada novo para avisar agora') + '</b><div class="xs muted">' +
+      esc(res.data_local || '') + ' · ' + esc(res.hora_local || '') + ' (Brasília)</div></div></div>';
+    toast(n ? n + ' aviso(s) enviado(s).' : 'Tudo em dia, nada novo para avisar.');
+    setTimeout(pintarAuto, 1800); }); };
 
   /* selos de plano/assinatura na lista de lojas */
   var _d = window.carregarTudo;
