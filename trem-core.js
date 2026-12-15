@@ -119,7 +119,7 @@ function svgMarca(px) {
   return '<svg class="brand-train" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="' + t + '" height="' + t + '" role="img" aria-label="Trem de Tudo">' +
     '<rect width="64" height="64" rx="16" fill="currentColor"/>' +
     '<path d="M17 15h25a7 7 0 0 1 7 7v19H13V19a4 4 0 0 1 4-4Z" fill="#fff"/>' +
-    '<path d="M19 20h9v10h-9zm13 0h11v10H32z" fill="#EA5A0E"/>' +
+    '<path d="M19 20h9v10h-9zm13 0h11v10H32z" fill="#00C853"/>' +
     '<path d="M13 36h36v5H13zm5 5h26l-4 8H22z" fill="#fff"/>' +
     '<circle cx="23" cy="51" r="5" fill="#27221f"/><circle cx="40" cy="51" r="5" fill="#27221f"/>' +
     '<path d="M25 57h13" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>' +

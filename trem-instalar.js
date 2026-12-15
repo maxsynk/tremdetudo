@@ -69,15 +69,15 @@
     '#tt-inst .box{width:min(380px,100%);max-height:92vh;overflow:auto;background:#fff;color:#111;border-radius:22px;padding:24px 20px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);transform:translateY(12px) scale(.97);transition:transform .25s}' +
     '#tt-inst.on .box{transform:none}' +
     '#tt-inst.dk .box{background:#161616;color:#fff;border:1px solid #2a2a2a}' +
-    '#tt-inst .ic{width:64px;height:64px;margin:0 auto 12px;border-radius:16px;background:#000;display:flex;align-items:center;justify-content:center;color:#FF5500;font-size:30px;font-weight:800;font-style:italic;font-family:Inter,Arial,sans-serif}' +
+    '#tt-inst .ic{width:64px;height:64px;margin:0 auto 12px;border-radius:16px;background:#000;display:flex;align-items:center;justify-content:center;color:#00C853;font-size:30px;font-weight:800;font-style:italic;font-family:Inter,Arial,sans-serif}' +
     '#tt-inst h2{margin:0 0 8px;font-size:20px;font-weight:800;letter-spacing:-.01em}' +
     '#tt-inst p{margin:0 0 10px;font-size:14px;line-height:1.4;opacity:.85}' +
-    '#tt-inst .aviso{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(255,85,0,.12);color:#c2410c;font-size:13px;font-weight:600;line-height:1.35}' +
-    '#tt-inst.dk .aviso{color:#ff8a4d}' +
+    '#tt-inst .aviso{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(0,200,83,.12);color:#007A33;font-size:13px;font-weight:600;line-height:1.35}' +
+    '#tt-inst.dk .aviso{color:#66E39B}' +
     '#tt-inst .passos{text-align:left;font-size:13.5px;line-height:1.55;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.12)}' +
     '#tt-inst .btns{display:flex;flex-direction:column;gap:8px;margin-top:16px}' +
     '#tt-inst button{border:0;border-radius:14px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}' +
-    '#tt-inst .ok{background:#FF5500;color:#fff}' +
+    '#tt-inst .ok{background:#00C853;color:#fff}' +
     '#tt-inst .nao{background:transparent;color:inherit;opacity:.7;font-weight:600}';
 
   function corpoHTML() {

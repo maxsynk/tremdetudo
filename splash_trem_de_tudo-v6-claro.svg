@@ -3,20 +3,20 @@
     <style>
       .t-orange {
         fill: none;
-        stroke: #FF5500;
+        stroke: #00C853;
         stroke-width: 10.5;
         stroke-linejoin: round;
         stroke-linecap: round;
       }
       .t-white {
         fill: #FFFFFF;
-        stroke: #FF5500;
+        stroke: #00C853;
         stroke-width: 10.5;
         stroke-linejoin: round;
         stroke-linecap: round;
       }
       .txt-orange {
-        fill: #FF5500;
+        fill: #00C853;
         font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         font-weight: 800;
         font-style: italic;
@@ -25,7 +25,7 @@
       }
       .txt-white {
         fill: #FFFFFF;
-        stroke: #FF5500;
+        stroke: #00C853;
         stroke-width: 3.4;
         stroke-linejoin: round;
         paint-order: stroke fill;
