@@ -26,6 +26,18 @@
   })();
 })();
 </script>
+<script>
+function catOutro(select) {
+  if (!select || select.value !== '__outro') return;
+  var nome = (window.prompt('Qual é o tipo de comércio?') || '').trim();
+  if (!nome) { select.value = select.dataset.valorAnterior || ''; return; }
+  var opt = document.createElement('option'); opt.value = nome; opt.textContent = nome;
+  select.add(opt); select.value = nome; select.dataset.valorAnterior = nome;
+}
+document.addEventListener('change', function (ev) {
+  if (ev.target && ev.target.matches('#c-cat, #el-cat') && ev.target.value !== '__outro') ev.target.dataset.valorAnterior = ev.target.value;
+});
+</script>
 <link rel="manifest" href="manifest-gestor.webmanifest">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">\n<meta name="robots" content="noindex, nofollow">
@@ -91,6 +103,12 @@
         </div>
         <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
       </div>
+
+      <nav class="row" aria-label="Abrir aplicativo" style="overflow-x:auto;padding:4px 0">
+        <a class="btn btn-soft btn-xs" href="index.html"><i class="fa-solid fa-house"></i> Index</a>
+        <a class="btn btn-soft btn-xs" href="loja.html"><i class="fa-solid fa-store"></i> Loja</a>
+        <a class="btn btn-soft btn-xs" href="entregador.html"><i class="fa-solid fa-motorcycle"></i> Entregador</a>
+      </nav>
 
       <div class="kpis quatro" id="kpis"></div>
 

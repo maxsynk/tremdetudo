@@ -45,8 +45,8 @@
 
   /* ===== CSS ===== */
   var css =
-    '#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;transition:opacity .45s,visibility .45s}' +
-    '#splash.claro{background:#fff}' +
+    '#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:transparent;transition:opacity .45s,visibility .45s}' +
+    '#splash.claro{background:transparent}' +
     '#splash img{width:min(620px,88vw);height:auto}' +
     '#splash .tagline{font-size:15px;font-weight:600;color:#fff;letter-spacing:.02em;text-align:center;padding:0 20px}' +
     '#splash.claro .tagline{color:#333}' +

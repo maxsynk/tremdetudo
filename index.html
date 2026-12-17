@@ -597,8 +597,8 @@ async function carregarHomeCfg() {
       var d = await r.json();
       var ICO = { promocao:'fa-percent', oferta:'fa-fire', propaganda:'fa-bullhorn' };
       (d.banners || []).forEach(function (b) {
-        if (b.tipo === 'destaque') cfg.anuncios.push({ titulo:b.titulo, texto:b.texto, imagem:b.imagem, loja_id:b.loja_id });
-        else cfg.avisos.push({ titulo:b.titulo, sub:b.texto, icone:ICO[b.tipo] || 'fa-bullhorn', loja_id:b.loja_id });
+        if (b.tipo === 'destaque') cfg.anuncios.push({ titulo:b.titulo, texto:b.texto, imagem:b.imagem, loja_id:b.loja_id, loja_nome:b.loja_nome || '' });
+        else cfg.avisos.push({ titulo:b.titulo, sub:b.texto, icone:ICO[b.tipo] || 'fa-bullhorn', loja_id:b.loja_id, loja_nome:b.loja_nome || '' });
       });
       cfg.avisos_on = cfg.avisos.length > 0;
       if (typeof window.TremAviso === 'function' && d.aviso) window.TremAviso(d.aviso);
@@ -626,6 +626,7 @@ function renderPromoBanner() {
     '<div class="promo-body">' +
       '<div class="promo-txt">' + esc(p.titulo) + '</div>' +
       (p.sub ? '<div class="promo-sub">' + esc(p.sub) + '</div>' : '') +
+      '<div class="promo-sub"><i class="fa-solid fa-store"></i> ' + esc(p.loja_nome || (p.loja_id ? (LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)}) || {}).name || 'Loja participante' : 'Trem de Tudo')) + '</div>' +
     '</div>' +
     (lista.length > 1 ? '<i class="fa-solid fa-chevron-right" style="color:#0E5A30;font-size:12px"></i>' : '') +
   '</div>';
@@ -882,7 +883,7 @@ function isFiltroAtivo() {
 function itensDestaque() {
   var itens = [];
   (HOME_CFG.anuncios || []).forEach(function (a) {
-    if (vigente(a) && String(a.titulo || '').trim()) itens.push({ tone:'ad', selo:'Oferta do dia', icone:'fa-bolt', titulo:a.titulo, sub:a.texto || '', imagem:a.imagem || '', loja:a.loja_id ? Number(a.loja_id) : 0 });
+    if (vigente(a) && String(a.titulo || '').trim()) itens.push({ tone:'ad', selo:'Oferta do dia', icone:'fa-bolt', titulo:a.titulo, sub:a.texto || '', imagem:a.imagem || '', loja:a.loja_id ? Number(a.loja_id) : 0, loja_nome:a.loja_nome || '' });
   });
   var lojas = LOJAS.filter(function (s) { return isHighlight(s) && (cat === 'Todos' || s.category === cat); });
   lojas.forEach(function (s) {
@@ -903,7 +904,7 @@ function ddCard(it, um) {
     ? '<div class="hero-meta"><span><i class="fa-solid fa-star"></i>' + rate(s.rating || 0) + '</span>' +
       '<span><i class="fa-solid fa-clock"></i>' + esc(String(s.time || '30 min').split(' - ')[0]) + '</span>' +
       '<span><i class="fa-solid fa-motorcycle"></i>' + (s.fee ? brl(s.fee) : 'Grátis') + '</span></div>'
-    : (it.sub ? '<div class="dd-sub">' + esc(it.sub) + '</div>' : '');
+    : ((it.sub ? '<div class="dd-sub">' + esc(it.sub) + '</div>' : '') + (it.loja_nome ? '<div class="dd-sub"><i class="fa-solid fa-store"></i> ' + esc(it.loja_nome) + '</div>' : ''));
   var clique = it.loja ? ' onclick="openStore(' + it.loja + ')" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'){openStore(' + it.loja + ')}"' : '';
   return '<div class="dd-card dd-' + it.tone + '"' + clique + '>' +
     '<div class="hero-card-bg">' + bg + '</div><div class="hero-card-shade"></div>' +
@@ -1102,9 +1103,10 @@ function abrirSolicitarAcesso() {
     '<div><label class="label" for="sa-loja">Nome do comercio *</label>' +
       '<input class="field" id="sa-loja" placeholder="Ex.: Padaria Pao Quente"></div>' +
     '<div><label class="label" for="sa-cat">Tipo de comercio *</label>' +
-      '<select class="field" id="sa-cat"><option value="">Selecione...</option>' +
+      '<select class="field" id="sa-cat" onchange="document.getElementById(\'sa-cat-outro\').classList.toggle(\'hidden\',this.value!==\'__outro\')"><option value="">Selecione...</option>' +
       cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') +
-      '</select></div>' +
+      '<option value="__outro">Outro</option></select>' +
+      '<input class="field hidden" id="sa-cat-outro" maxlength="60" placeholder="Qual é o tipo de comércio?" style="margin-top:8px"></div>' +
     '<div><label class="label" for="sa-bairro">Bairro *</label>' +
       '<select class="field" id="sa-bairro">' +
       bairros.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('') +
@@ -1137,6 +1139,7 @@ async function enviarSolicitacao() {
   var wa   = (($('sa-wa')   || {}).value || '').replace(/\D/g, '');
   var loja = (($('sa-loja') || {}).value || '').trim();
   var cat  = ($('sa-cat') || {}).value || '';
+  if (cat === '__outro') cat = (($('sa-cat-outro') || {}).value || '').trim();
   var bairroId = Number(($('sa-bairro') || {}).value) || null;
   var msg  = (($('sa-msg')  || {}).value || '').trim();
   var bairroNome = ($('sa-bairro') && $('sa-bairro').selectedOptions[0])

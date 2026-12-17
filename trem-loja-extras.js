@@ -34,7 +34,7 @@
       (a.bloqueada ? 'Acesso bloqueado' : teste ? 'Teste grátis: ' + a.dias + ' dia(s) restante(s)' : 'Pacote ' + (PAC[a.pacote] || '') + ' ativo') + '</b><div class="xs muted">' +
       (a.bloqueada ? 'Escolha um pacote para voltar a vender.' : (teste ? 'Termina em ' : 'Vence em ') + D(a.ate) + (perto ? ' · renove para não bloquear' : '')) + '</div></div>' +
       '<button class="btn btn-soft btn-xs" onclick="lxPacotes()">' + (teste || a.bloqueada ? 'Contratar' : 'Renovar') + '</button>' +
-      '<button class="btn btn-soft btn-xs" onclick="lxMensagens()" aria-label="Mensagens do gestor"><i class="fa-solid fa-comments"></i>' + (info.nao_lidas ? ' <b>' + info.nao_lidas + '</b>' : '') + '</button>';
+      '<button class="btn btn-soft btn-xs" onclick="lxMensagens()" aria-label="Abrir conversas com o gestor"><i class="fa-solid fa-comments"></i> Conversas' + (info.nao_lidas ? ' <b>' + info.nao_lidas + '</b>' : '') + '</button>';
   }
 
   /* ---- bloqueio / escolha de pacote ---- */

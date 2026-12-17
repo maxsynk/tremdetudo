@@ -2,6 +2,7 @@
    Incluir no gestor.html antes de </body>:  <script src="trem-gestor-extras.js"></script> */
 (function () {
   var PAC = { prof:'Profissional (serviços)', destaque_serv:'Destaque (serviços)', vitrine:'Vitrine', cheia:'Loja Cheia', vip:'Shopping VIP' };
+  var PAC_DESC = { prof:'Página de serviços, cadastro de serviços e horários para receber agendamentos.', destaque_serv:'Recursos do Profissional com posição de destaque na vitrine de serviços.', vitrine:'Presença básica no catálogo do bairro para apresentar a loja e seus produtos.', cheia:'Catálogo de produtos ampliado para divulgar uma variedade maior de itens.', vip:'Maior destaque no catálogo e recursos de visibilidade do pacote Shopping VIP.' };
   var TIPO_PAC = { agenda:['prof','destaque_serv'], pedido:['vitrine','cheia','vip'] };
   var LJ = [], conversa = 0, imgBanner = null, imgAviso = null;
   var R = function (c) { return brl((Number(c) || 0) / 100); };
@@ -16,8 +17,8 @@
   document.head.appendChild(css);
 
   var tabs = $('tabs'), ref = $('tab-nova');
-  [['fin', 'Financeiro'], ['div', 'Divulgação'], ['msg', 'Mensagens'], ['rep', 'Repasses'], ['auto', 'Automações']].forEach(function (t) {
-    var b = document.createElement('button'); b.dataset.tab = t[0]; b.textContent = t[1];
+  [['fin', 'Financeiro', 'fa-wallet'], ['div', 'Divulgação', 'fa-bullhorn'], ['msg', 'Conversas', 'fa-comments'], ['rep', 'Repasses', 'fa-money-bill-transfer'], ['auto', 'Automações', 'fa-bolt']].forEach(function (t) {
+    var b = document.createElement('button'); b.dataset.tab = t[0]; b.innerHTML = '<i class="fa-solid ' + t[2] + '"></i> ' + t[1];
     b.setAttribute('onclick', "trocarTab('" + t[0] + "')"); tabs.appendChild(b);
     var s = document.createElement('section'); s.id = 'tab-' + t[0]; s.className = 'stack hidden'; ref.parentNode.appendChild(s);
   });
@@ -50,8 +51,8 @@
         '<input id="fx-obs" class="field" placeholder="Observação (ex: Pix recebido)">' +
         '<button class="btn btn-primary btn-block" onclick="fxPagar()">Ativar pacote</button>' +
         '<div class="row"><input id="fx-dias" class="field" type="number" min="1" max="60" value="7" placeholder="Dias de teste"><button class="btn btn-soft btn-xs" onclick="fxTeste()">Dar teste</button></div><div class="xs muted">O gestor escolhe quantos dias de teste conceder à loja selecionada acima.</div></div>';
-      h += '<div class="card stack"><b>Valores dos pacotes (R$/mês)</b>' + Object.keys(PAC).map(function (k) {
-        return '<div class="row"><label class="grow small" for="pr-' + k + '">' + PAC[k] + '</label><input id="pr-' + k + '" class="field" style="max-width:120px" inputmode="decimal" value="' + ((pr[k] || 0) / 100).toFixed(2).replace('.', ',') + '"></div>'; }).join('') +
+      h += '<div class="card stack"><b>Valores e o que cada pacote oferece (R$/mês)</b>' + Object.keys(PAC).map(function (k) {
+        return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><label class="grow small" for="pr-' + k + '"><b>' + PAC[k] + '</b></label><input id="pr-' + k + '" class="field" style="max-width:120px" inputmode="decimal" value="' + ((pr[k] || 0) / 100).toFixed(2).replace('.', ',') + '"></div><div class="xs muted">' + PAC_DESC[k] + '</div></div>'; }).join('') +
         '<button class="btn btn-primary btn-block" onclick="fxPrecos()">Salvar valores</button></div>';
       h += '<div class="card"><b>Últimos pagamentos</b>' + ((f.ultimas || []).length ? f.ultimas.map(function (m) {
         return '<div class="row between sep"><div><b class="small">' + esc(m.loja_nome) + '</b><div class="xs muted">' + (PAC[m.pacote] || m.pacote) + ' · até ' + D(m.validade_ate) + '</div></div><b>' + R(m.valor_centavos) + '</b></div>'; }).join('') : '<p class="small muted">Nenhum pagamento registrado.</p>') + '</div>';
@@ -95,7 +96,7 @@
         '<label class="btn btn-soft btn-block"><i class="fa-solid fa-image"></i> Imagem<input type="file" accept="image/*" hidden onchange="dvImgBanner(event)"></label><div id="dv-b-prev"></div>' +
         '<button class="btn btn-primary btn-block" onclick="dvCriarBanner()">Publicar</button></div>';
       h += '<div class="card"><b>No ar</b>' + (bn.length ? bn.map(function (b) {
-        return '<div class="row between sep"><div class="grow"><b class="small">' + esc(b.titulo) + '</b><div class="xs muted">' + esc(b.tipo) + (b.loja_nome ? ' · ' + esc(b.loja_nome) : '') + ' · até ' + D(b.fim) + ' · ' + R(b.valor_pago_centavos) + '</div></div>' +
+        return '<div class="card stack" style="margin:10px 0"><div class="row between"><b class="small">' + esc(b.titulo) + '</b><span class="tag">' + esc(b.tipo) + '</span></div><div class="small"><i class="fa-solid fa-store"></i> Anunciante: <b>' + esc(b.loja_nome || 'Trem de Tudo (geral)') + '</b></div>' + (b.texto ? '<div class="xs muted">' + esc(b.texto) + '</div>' : '') + '<div class="xs muted">' + (b.inicio ? 'De ' + D(b.inicio) : 'Imediato') + ' até ' + D(b.fim) + ' · ' + R(b.valor_pago_centavos) + '</div>' +
           '<button class="btn btn-soft btn-xs" onclick="dvAtivo(' + b.id + ',' + (b.ativo ? 0 : 1) + ')">' + (b.ativo ? 'Pausar' : 'Ativar') + '</button> <button class="btn btn-soft btn-xs" onclick="dvDel(' + b.id + ')" aria-label="Excluir"><i class="fa-solid fa-trash"></i></button></div>'; }).join('') : '<p class="small muted">Nenhuma propaganda.</p>') + '</div>';
       h += '<div class="card stack"><b><i class="fa-solid fa-message"></i> Aviso em modal ao abrir o app</b>' +
         '<select id="av-dest" class="field" onchange="$(\'av-loja\').classList.toggle(\'hidden\',this.value!==\'loja\')"><option value="clientes">Clientes (index)</option><option value="lojas">Todas as lojas</option><option value="todos">Todos</option><option value="loja">Uma loja</option></select>' +
