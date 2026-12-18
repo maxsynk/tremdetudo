@@ -44,7 +44,14 @@ document.addEventListener('change', function (ev) {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gestor | Trem de Tudo">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}</style>
+<style>
+.gestor-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;overflow:visible}
+.gestor-topbar .brand{min-width:0}.gestor-marca{display:flex;flex-direction:column;line-height:1.1;background:none!important;color:var(--ink);padding:0!important;box-shadow:none!important}
+.gestor-marca strong{font-size:17px;letter-spacing:-.03em}.gestor-marca span{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.gestor-titulo-pagina{justify-self:center;text-align:center;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gestor-acoes-topo{display:flex;justify-content:flex-end;gap:6px}.gestor-apps{overflow-x:auto;padding:4px 0}.bairro-acoes{display:flex;gap:6px;align-items:center}
+@media(max-width:540px){.gestor-topbar{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.gestor-titulo-pagina{grid-column:1/-1;grid-row:2;justify-self:center}.gestor-topbar .brand{grid-column:1;grid-row:1}.gestor-acoes-topo{grid-column:2;grid-row:1}.gestor-marca strong{font-size:15px}}
+</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -53,16 +60,19 @@ document.addEventListener('change', function (ev) {
 
 <div class="app largo" style="padding-bottom:32px">
 
-  <header class="topbar" id="topbar">
+  <header class="topbar gestor-topbar" id="topbar">
     <div class="brand" id="brand"></div>
-    <button class="iconbtn install-btn hidden" id="btn-instalar-gestor" onclick="__instalarApp()" aria-label="Instalar o Gestor"><i class="fa-solid fa-download"></i></button>
-    <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    <div class="gestor-titulo-pagina">Painel do Gestor</div>
+    <div class="gestor-acoes-topo">
+      <button class="iconbtn install-btn hidden" id="btn-instalar-gestor" onclick="__instalarApp()" aria-label="Instalar o Gestor"><i class="fa-solid fa-download"></i></button>
+      <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    </div>
   </header>
 
   <div class="pad stack">
 
     <!-- ENTRAR -->
-    <div id="bloco-entrar" class="stack">
+    <div id="bloco-entrar" class="stack hidden">
       <div class="card stack">
         <h2 class="h2">Entrar como gestor</h2>
         <p class="small muted">Este painel e o seu. So o gestor cadastra lojas, aprova entregadores e cuida do bairro.</p>
@@ -105,7 +115,7 @@ document.addEventListener('change', function (ev) {
         <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
       </div>
 
-      <nav class="row" aria-label="Abrir aplicativo" style="overflow-x:auto;padding:4px 0">
+      <nav class="row gestor-apps" aria-label="Abrir aplicativo">
         <a class="btn btn-soft btn-xs" href="index.html"><i class="fa-solid fa-house"></i> Index</a>
         <a class="btn btn-soft btn-xs" href="loja.html"><i class="fa-solid fa-store"></i> Loja</a>
         <a class="btn btn-soft btn-xs" href="entregador.html"><i class="fa-solid fa-motorcycle"></i> Entregador</a>
@@ -117,7 +127,6 @@ document.addEventListener('change', function (ev) {
         <button data-tab="lojas" onclick="trocarTab('lojas')">Lojas</button>
         <button data-tab="entregadores" onclick="trocarTab('entregadores')">Entregadores</button>
         <button data-tab="bairro" onclick="trocarTab('bairro')">Bairro</button>
-        <button data-tab="nova" onclick="trocarTab('nova')">Nova loja</button>
       </div>
 
       <!-- LOJAS -->
@@ -125,6 +134,7 @@ document.addEventListener('change', function (ev) {
         <div class="row between">
           <h2 class="h2">Lojas cadastradas</h2>
           <div class="row">
+            <button class="btn btn-primary btn-sm" onclick="alternarNovaLoja()"><i class="fa-solid fa-plus"></i> Nova Loja</button>
             <button class="btn btn-soft btn-sm" onclick="exportarLojas()"><i class="fa-solid fa-file-csv"></i> CSV</button>
             <button class="btn btn-soft btn-sm" onclick="carregarLojas()"><i class="fa-solid fa-rotate"></i></button>
           </div>
@@ -139,7 +149,8 @@ document.addEventListener('change', function (ev) {
       <!-- ENTREGADORES -->
       <section id="tab-entregadores" class="stack hidden">
         <div class="card stack">
-          <h2 class="h2">Cadastrar entregador</h2>
+          <button class="btn btn-soft row between" id="btn-toggle-cad-ent" aria-expanded="false" onclick="alternarCadastroEntregador()"><span><i class="fa-solid fa-user-plus"></i> Cadastrar entregador</span><i class="fa-solid fa-chevron-down" id="seta-cad-ent"></i></button>
+          <div id="cadastro-entregador-area" class="stack hidden">
           <p class="small muted">Cadastre o entregador aqui e entregue a senha a ele. O acesso ja nasce aprovado se voce marcar abaixo.</p>
           <div class="row">
             <select id="d-bairro" class="field"></select>
@@ -151,6 +162,7 @@ document.addEventListener('change', function (ev) {
             <button class="choice" id="ch-pendente" onclick="setAprovado(false, this)">Deixar pendente</button>
           </div>
           <button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador</button>
+          </div>
         </div>
 
         <div class="row between">
@@ -170,6 +182,7 @@ document.addEventListener('change', function (ev) {
         <div class="card stack">
           <h2 class="h2">Bairros</h2>
           <p class="small muted">O projeto comeca por um bairro. Aqui da para cadastrar outros depois.</p>
+          <p class="xs muted">Confira o nome antes de salvar. Se houver lojas ou usuários vinculados, corrija o nome em vez de excluir; assim os cadastros continuam associados ao bairro.</p>
           <div id="lista-bairros"></div>
           <input id="b-nome" class="field" placeholder="Nome do novo bairro" enterkeyhint="done">
           <button class="btn btn-ghost btn-block" onclick="criarBairro()">Adicionar bairro</button>
@@ -294,7 +307,8 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo - Painel do Gestor"><span class="brand-sub-v6">Painel do Gestor</span></span>';
+  $('brand').innerHTML = '<div class="gestor-marca"><strong>Trem de Tudo</strong><span>Tem tudo quanto é trem</span></div>';
+  $('tab-lojas').appendChild($('tab-nova'));
   $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '<option value="__outro">+ Outro tipo...</option>';
   pintarFiltros(); pintarFiltrosEnt(); trocarTab('lojas');
   ligarEnter('l-wa', entrar);
@@ -311,6 +325,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     $('bloco-entrar').classList.remove('hidden');
     return;
   }
+  $('bloco-entrar').classList.add('hidden');
   await carregarTudo();
   
 });
@@ -374,6 +389,19 @@ async function criarPrimeiro() {
 
 function sair() { api.sair(); location.reload(); }
 
+function alternarNovaLoja() {
+  var form = $('tab-nova'), abrir = form.classList.contains('hidden');
+  form.classList.toggle('hidden', !abrir);
+  if (abrir) form.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function alternarCadastroEntregador() {
+  var area = $('cadastro-entregador-area'), btn = $('btn-toggle-cad-ent'), abrir = area.classList.contains('hidden');
+  area.classList.toggle('hidden', !abrir);
+  btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  $('seta-cad-ent').className = 'fa-solid fa-chevron-' + (abrir ? 'up' : 'down');
+}
+
 function trocarTab(t) {
   ['lojas','entregadores','bairro','nova'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
@@ -416,8 +444,28 @@ async function carregarBairros() {
 
 function pintarBairros() {
   $('lista-bairros').innerHTML = BAIRROS.length
-    ? BAIRROS.map(function (b) { return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><b class="small">' + esc(b.nome) + '</b><span class="xs muted">#' + b.id + '</span></div>'; }).join('')
+    ? BAIRROS.map(function (b) { return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b class="small">' + esc(b.nome) + '</b><div class="xs muted">ID ' + b.id + '</div></div><div class="bairro-acoes"><button class="btn btn-soft btn-xs" onclick="editarBairro(' + b.id + ')" aria-label="Editar ' + esc(b.nome) + '"><i class="fa-solid fa-pen"></i> Editar</button><button class="btn btn-ghost btn-xs" onclick="excluirBairro(' + b.id + ')" aria-label="Excluir ' + esc(b.nome) + '"><i class="fa-solid fa-trash"></i></button></div></div>'; }).join('')
     : '<p class="small muted">Nenhum bairro cadastrado.</p>';
+}
+
+async function editarBairro(id) {
+  var bairro = BAIRROS.find(function (b) { return Number(b.id) === Number(id); });
+  if (!bairro) return;
+  var nome = prompt('Corrigir nome do bairro:', bairro.nome);
+  if (nome === null) return;
+  nome = nome.trim();
+  if (!nome) return toast('O nome do bairro não pode ficar vazio.');
+  if (modoVitrine) { bairro.nome = nome; pintarBairros(); return toast('Bairro atualizado na vitrine.'); }
+  try { await tremIr('/api/gestor/bairros/editar', { method:'POST', body:{ bairro_id:id, nome:nome } }); await carregarBairros(); toast('Nome do bairro atualizado.'); }
+  catch (e) { toast(e.message); }
+}
+
+async function excluirBairro(id) {
+  var bairro = BAIRROS.find(function (b) { return Number(b.id) === Number(id); });
+  if (!bairro || !confirm('Excluir o bairro "' + bairro.nome + '"? Só será possível se não houver lojas nem usuários vinculados.')) return;
+  if (modoVitrine) { BAIRROS = BAIRROS.filter(function (b) { return Number(b.id) !== Number(id); }); pintarBairros(); preencherSelects(); return toast('Bairro removido da vitrine.'); }
+  try { await tremIr('/api/gestor/bairros/excluir', { method:'POST', body:{ bairro_id:id } }); await carregarBairros(); toast('Bairro excluído.'); }
+  catch (e) { toast(e.message); }
 }
 
 async function criarBairro() {
@@ -795,12 +843,12 @@ function pintarEntregadores() {
   caixa.innerHTML = lista.map(function (e) {
     return '<div class="card">' +
       '<div class="row between">' +
-        '<div class="row" style="min-width:0">' +
+        '<button type="button" class="row" style="min-width:0;text-align:left;flex:1;background:transparent;padding:0" onclick="verEntregadorGestor(' + e.id + ')" aria-label="Ver dados de ' + esc(e.nome) + '">' +
           '<span class="tile ' + (e.aprovado ? 'ok' : '') + '"><i class="fa-solid fa-' + (e.veiculo === 'bicicleta' ? 'bicycle' : 'motorcycle') + '"></i></span>' +
           '<div style="min-width:0"><div class="bold small ellipsis">' + esc(e.nome) + '</div>' +
           '<div class="xs muted">' + esc(e.veiculo || '') + ' - ' + esc(e.origem === 'loja' ? ('da loja ' + (e.loja_nome || '')) : 'autonomo') + ' - ' + esc(e.bairro || '') + '</div>' +
           '<div class="xs muted">' + esc(e.whatsapp || '') + '</div></div>' +
-        '</div>' +
+        '</button>' +
         '<span class="tag ' + (e.aprovado ? 'ok' : 'bad') + '">' + (e.aprovado ? 'Ativo' : 'Pendente') + '</span>' +
       '</div>' +
       '<div class="acoes">' +
@@ -811,6 +859,21 @@ function pintarEntregadores() {
       '</div>' +
     '</div>';
   }).join('');
+}
+
+function verEntregadorGestor(id) {
+  var e = ENTREGADORES.find(function (x) { return Number(x.id) === Number(id); });
+  if (!e) return;
+  var campos = [
+    ['Nome','nome'],['WhatsApp','whatsapp'],['E-mail','usuario_email'],['Veículo','veiculo'],['Origem','origem'],['Loja','loja_nome'],['Bairro','bairro'],
+    ['CPF','cpf'],['RG','rg'],['Nascimento','nascimento'],['CEP','cep'],['Rua','rua'],['Número','numero'],['Complemento','complemento'],['Referência','referencia'],
+    ['Cidade','cidade'],['UF','uf'],['Modelo do veículo','modelo_veiculo'],['Placa','placa'],['CNH','cnh_numero'],['Categoria CNH','cnh_categoria'],['EAR','cnh_ear'],
+    ['Contato de emergência','emergencia_nome'],['Telefone de emergência','emergencia_tel'],['Tipo da chave Pix','pix_tipo'],['Chave Pix','pix_chave']
+  ];
+  var html = '<div class="grid2">' + campos.filter(function (x) { return e[x[1]] !== undefined && e[x[1]] !== null && String(e[x[1]]).trim(); }).map(function (x) {
+    return '<div class="card" style="padding:10px"><div class="xs muted">' + x[0] + '</div><b class="small">' + esc(e[x[1]]) + '</b></div>';
+  }).join('') + '</div><p class="xs muted">Consulta somente leitura. Para alterar dados, use o botão Editar no cartão.</p>';
+  abrirEdicao('Dados do entregador', html);
 }
 
 function initFormEntregadorGestor() {

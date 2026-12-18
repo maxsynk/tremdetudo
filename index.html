@@ -237,7 +237,7 @@
 
   <div class="addr">
     <i class="fa-solid fa-location-dot pin"></i>
-    <div class="grow"><div class="xs muted">Entregar em</div><div class="bold" id="bairro-label">Boa Vista</div></div>
+    <div class="grow"><div class="xs muted" id="bairro-contexto">Entregar em</div><div class="bold" id="bairro-label">Boa Vista</div></div>
     <i class="fa-solid fa-chevron-down muted xs"></i>
     <select id="bairro" onchange="trocarBairro()" aria-label="Escolher bairro"></select>
   </div>
@@ -466,6 +466,20 @@ function enderecoSalvoTexto() { if (addrSalvo) return addrSalvo; return (USUARIO
 var active = null, svc = null, slot = null, day = 'Hoje';
 var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
 var MEUS_PEDIDOS = [];
+var AREA_VITRINE_KEY = 'tt:area-vitrine';
+function salvarAreaVitrine() { try { localStorage.setItem(AREA_VITRINE_KEY, String($('bairro').value || '')); } catch (_) {} }
+function escolherAreaInicial(opcoes, padrao) {
+  var salvo = ''; try { salvo = localStorage.getItem(AREA_VITRINE_KEY) || ''; } catch (_) {}
+  var existe = Array.prototype.some.call(opcoes, function (o) { return o.value === salvo; });
+  $('bairro').value = existe ? salvo : String(padrao || '');
+  atualizarRotuloArea();
+}
+function atualizarRotuloArea() {
+  var sel = $('bairro'), op = sel && sel.selectedOptions && sel.selectedOptions[0];
+  if (op) $('bairro-label').textContent = op.textContent;
+  var cidadeToda = !!(sel && sel.value === 'cidade');
+  if ($('bairro-contexto')) $('bairro-contexto').textContent = cidadeToda ? 'Explorando a cidade' : 'Entregar em';
+}
 
 /* ---------- modo sem servidor ---------- */
 var BAIRROS = ['Boa Vista'];
@@ -490,8 +504,9 @@ async function cairParaPrototipo() {
     var bairros = await fonte.bairros();
     BAIRROS = (bairros.bairros || []).map(function (b) { return b.nome; });
   } catch (_) { LOJAS = []; BAIRROS = ['Boa Vista']; }
-  $('bairro').innerHTML = BAIRROS.map(function (b, i) { return '<option value="' + (i + 1) + '">' + esc(b) + '</option>'; }).join('') || '<option value="1">Boa Vista</option>';
-  $('bairro-label').textContent = BAIRROS[0] || 'Boa Vista';
+  var ops = BAIRROS.map(function (b, i) { return '<option value="' + (i + 1) + '">' + esc(b) + '</option>'; }).join('') || '<option value="1">Boa Vista</option>';
+  $('bairro').innerHTML = '<option value="cidade">Nova Serrana · toda a cidade</option>' + ops;
+  escolherAreaInicial($('bairro').options, '1');
   render(); updateCart();
 }
 
@@ -512,8 +527,8 @@ document.addEventListener('DOMContentLoaded', async function () {
       var d = await tremApi.bairros();
       BAIRROS_API = d.bairros || [];
       if (!BAIRROS_API.length) throw new Error('Nenhum bairro cadastrado.');
-      $('bairro').innerHTML = BAIRROS_API.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
-      $('bairro-label').textContent = BAIRROS_API[0].nome;
+      $('bairro').innerHTML = '<option value="cidade">Nova Serrana · toda a cidade</option>' + BAIRROS_API.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
+      escolherAreaInicial($('bairro').options, BAIRROS_API[0].id);
       await carregarLojas();
     } catch (e) {
       toast('Nao consegui falar com o servidor. Modo de teste.');
@@ -531,9 +546,9 @@ document.addEventListener('DOMContentLoaded', async function () {
 });
 
 async function trocarBairro() {
+  salvarAreaVitrine();
+  atualizarRotuloArea();
   if (MODO_API) {
-    var sel = $('bairro').selectedOptions && $('bairro').selectedOptions[0];
-    if (sel) $('bairro-label').textContent = sel.textContent;
     await carregarLojas();
     await carregarHomeCfg();
     return;
@@ -542,7 +557,7 @@ async function trocarBairro() {
 }
 
 async function carregarLojas() {
-  var bairroId = Number($('bairro').value);
+  var bairroId = $('bairro').value === 'cidade' ? 0 : Number($('bairro').value);
   try {
     var d = await tremApi.lojas(MODO_API ? bairroId : 0);
     LOJAS = (d.lojas || []).map(lojaApi);
@@ -837,6 +852,7 @@ function storeRow(s) {
       '<div class="grow">' +
         '<h3 class="ellipsis">' + esc(s.name) + '</h3>' +
         '<div class="meta"><span class="star"><i class="fa-solid fa-star"></i></span> <b style="color:var(--ink)">' + rate(s.rating || 0) + '</b> - ' + esc(s.category || '') + (s.dist ? ' - ' + esc(s.dist) : '') + '</div>' +
+        ( $('bairro').value === 'cidade' && s.bairro ? '<div class="meta"><i class="fa-solid fa-location-dot"></i> ' + esc(s.bairro) + '</div>' : '') +
         '<div class="meta ellipsis">' + esc(sub) + '</div>' +
         '<div class="tags">' +
           '<span class="tag ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'Aberto' : 'Fechado') + '</span>' +

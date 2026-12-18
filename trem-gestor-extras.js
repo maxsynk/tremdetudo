@@ -2,18 +2,19 @@
    Incluir no gestor.html antes de </body>:  <script src="trem-gestor-extras.js"></script> */
 (function () {
   var PAC = { prof:'Profissional (serviços)', destaque_serv:'Destaque (serviços)', vitrine:'Vitrine', cheia:'Loja Cheia', vip:'Shopping VIP' };
-  var PAC_DESC = { prof:'Página de serviços, cadastro de serviços e horários para receber agendamentos.', destaque_serv:'Recursos do Profissional com posição de destaque na vitrine de serviços.', vitrine:'Presença básica no catálogo do bairro para apresentar a loja e seus produtos.', cheia:'Catálogo de produtos ampliado para divulgar uma variedade maior de itens.', vip:'Maior destaque no catálogo e recursos de visibilidade do pacote Shopping VIP.' };
+  var PAC_DESC = { prof:'Agenda de serviços, até 5 serviços cadastrados e horários para agendamento.', destaque_serv:'Serviços ilimitados e destaque na vitrine de serviços.', vitrine:'Catálogo de pedidos com até 15 produtos e 1 entregador cadastrado.', cheia:'Catálogo de pedidos com até 60 produtos e entregadores ilimitados.', vip:'Produtos e entregadores ilimitados, com destaque Shopping VIP.' };
   var TIPO_PAC = { agenda:['prof','destaque_serv'], pedido:['vitrine','cheia','vip'] };
-  var LJ = [], conversa = 0, imgBanner = null, imgAviso = null;
+  var LJ = [], conversa = 0, imgBanner = null, imgAviso = null, REP = null, bairrosFiltroMsg = 'todos';
   var R = function (c) { return brl((Number(c) || 0) / 100); };
   var D = function (s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '-'; };
   var go = async function (f) { try { return await f(); } catch (e) { toast(e.message || 'Falha.'); } };
   var optLojas = function (todas) { return (todas ? '<option value="todas">Todas as lojas</option>' : '') + LJ.map(function (l) { return '<option value="' + l.id + '">' + esc(l.nome) + '</option>'; }).join(''); };
+  var optBairros = function (todos) { return (todos ? '<option value="todos">Todos os bairros</option>' : '<option value="">Escolha o bairro</option>') + (window.BAIRROS || []).map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join(''); };
 
   var css = document.createElement('style');
   css.textContent = '.gx-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gx-kpi{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);animation:gxIn .35s both}.gx-kpi b{display:block;font-size:20px}' +
     '.gx-chat{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}.gx-b{max-width:82%;padding:8px 12px;border-radius:14px;font-size:14px;animation:gxIn .25s both}.gx-b.l{background:var(--surface);align-self:flex-start}.gx-b.g{background:var(--brand);color:var(--on-brand);align-self:flex-end}' +
-    '.gx-th{width:100%;max-height:120px;object-fit:cover;border-radius:12px;margin-top:8px}@keyframes gxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.gx-kpi,.gx-b{animation:none}}';
+    '.gx-th{width:100%;max-height:120px;object-fit:cover;border-radius:12px;margin-top:8px}.gx-i{border:1px solid var(--line);background:var(--surface);color:var(--brand);border-radius:50%;width:24px;height:24px;font-weight:800}.gx-conv{width:100%;text-align:left;cursor:pointer}.gx-conv:hover{border-color:var(--brand)}.gx-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gx-section-title{margin:12px 0 0}@keyframes gxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.gx-kpi,.gx-b{animation:none}}';
   document.head.appendChild(css);
 
   var tabs = $('tabs'), ref = $('tab-nova');
@@ -44,6 +45,7 @@
         '<div class="gx-kpi"><span class="small muted">Bloqueadas</span><b style="color:var(--bad)">' + (n.bloqueadas || 0) + '</b></div></div>';
       h += '<div class="card"><b>Vencendo em breve</b>' + ((f.vencendo || []).length ? f.vencendo.map(function (l) {
         return '<div class="row between sep"><span>' + esc(l.nome) + '</span><span class="tag">' + D(l.assinatura_ate || l.trial_ate) + '</span></div>'; }).join('') : '<p class="small muted">Nada vencendo nos próximos dias.</p>') + '</div>';
+      h += '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b>Como ler este painel</b><div class="xs">"Recebido" soma mensalidades registradas, não inclui vendas das lojas. Um pacote é ativado após confirmar o pagamento; o período é calculado em blocos de 30 dias. Teste é temporário e não conta como receita.</div></div></div>';
       h += '<div class="card stack"><b>Registrar pagamento / liberar loja</b>' +
         '<select id="fx-loja" class="field" onchange="fxPacotes()">' + optLojas() + '</select>' +
         '<select id="fx-pac" class="field"></select>' +
@@ -52,7 +54,7 @@
         '<button class="btn btn-primary btn-block" onclick="fxPagar()">Ativar pacote</button>' +
         '<div class="row"><input id="fx-dias" class="field" type="number" min="1" max="60" value="7" placeholder="Dias de teste"><button class="btn btn-soft btn-xs" onclick="fxTeste()">Dar teste</button></div><div class="xs muted">O gestor escolhe quantos dias de teste conceder à loja selecionada acima.</div></div>';
       h += '<div class="card stack"><b>Valores e o que cada pacote oferece (R$/mês)</b>' + Object.keys(PAC).map(function (k) {
-        return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><label class="grow small" for="pr-' + k + '"><b>' + PAC[k] + '</b></label><input id="pr-' + k + '" class="field" style="max-width:120px" inputmode="decimal" value="' + ((pr[k] || 0) / 100).toFixed(2).replace('.', ',') + '"></div><div class="xs muted">' + PAC_DESC[k] + '</div></div>'; }).join('') +
+        return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><label class="grow small" for="pr-' + k + '"><b>' + PAC[k] + '</b></label><input id="pr-' + k + '" class="field" style="max-width:120px" inputmode="decimal" value="' + ((pr[k] || 0) / 100).toFixed(2).replace('.', ',') + '"></div><div class="xs muted">' + PAC_DESC[k] + '</div><div class="xs muted">Cobrança mensal de referência; o campo de ativação permite registrar um valor diferente para negociar uma condição específica.</div></div>'; }).join('') +
         '<button class="btn btn-primary btn-block" onclick="fxPrecos()">Salvar valores</button></div>';
       h += '<div class="card"><b>Últimos pagamentos</b>' + ((f.ultimas || []).length ? f.ultimas.map(function (m) {
         return '<div class="row between sep"><div><b class="small">' + esc(m.loja_nome) + '</b><div class="xs muted">' + (PAC[m.pacote] || m.pacote) + ' · até ' + D(m.validade_ate) + '</div></div><b>' + R(m.valor_centavos) + '</b></div>'; }).join('') : '<p class="small muted">Nenhum pagamento registrado.</p>') + '</div>';
@@ -87,18 +89,20 @@
     await go(async function () {
       await lojas();
       var bn = (await tremIr('/api/gestor/banners')).banners || [], av = (await tremIr('/api/gestor/avisos')).avisos || [];
-      var h = '<div class="card stack"><b><i class="fa-solid fa-bullhorn"></i> Nova propaganda / promoção</b>' +
+      var h = '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b>Como funciona a divulgação</b><div class="xs">Propaganda, promoção, oferta e destaque aparecem na vitrine do app entre as datas escolhidas. Vincule uma loja para identificar o anunciante; escolha um bairro para limitar a exibição àquela região, ou deixe geral. Valores registrados aqui são controle comercial, não cobrança automática. O Push de campanha por bairro alcança clientes logados naquele bairro.</div></div></div>' +
+        '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-bullhorn"></i> Nova propaganda / promoção</b><button class="gx-i" title="Ajuda sobre divulgação" onclick="alert(\'Escolha o formato, identifique o anunciante e defina período e bairro. Promoções podem ser orgânicas; o valor é um registro manual. Para uma oferta com preço reduzido, configure também o preço no catálogo da loja.\')">i</button></div>' +
         '<select id="dv-tipo" class="field"><option value="propaganda">Propaganda paga</option><option value="promocao">Promoção</option><option value="oferta">Oferta</option><option value="destaque">Destaque do dia</option></select>' +
         '<input id="dv-tit" class="field" maxlength="80" placeholder="Título"><input id="dv-txt" class="field" maxlength="200" placeholder="Texto curto">' +
-        '<select id="dv-loja" class="field"><option value="">Sem loja (propaganda geral)</option>' + optLojas() + '</select>' +
+        '<select id="dv-loja" class="field"><option value="">Trem de Tudo (divulgação geral)</option>' + optLojas() + '</select>' +
+        '<select id="dv-bairro" class="field">' + optBairros(true) + '</select>' +
         '<div class="row"><input id="dv-ini" class="field" type="date" aria-label="Início"><input id="dv-fim" class="field" type="date" aria-label="Fim"></div>' +
         '<input id="dv-val" class="field" inputmode="decimal" placeholder="Valor pago pelo anúncio (R$)">' +
         '<label class="btn btn-soft btn-block"><i class="fa-solid fa-image"></i> Imagem<input type="file" accept="image/*" hidden onchange="dvImgBanner(event)"></label><div id="dv-b-prev"></div>' +
         '<button class="btn btn-primary btn-block" onclick="dvCriarBanner()">Publicar</button></div>';
       h += '<div class="card"><b>No ar</b>' + (bn.length ? bn.map(function (b) {
-        return '<div class="card stack" style="margin:10px 0"><div class="row between"><b class="small">' + esc(b.titulo) + '</b><span class="tag">' + esc(b.tipo) + '</span></div><div class="small"><i class="fa-solid fa-store"></i> Anunciante: <b>' + esc(b.loja_nome || 'Trem de Tudo (geral)') + '</b></div>' + (b.texto ? '<div class="xs muted">' + esc(b.texto) + '</div>' : '') + '<div class="xs muted">' + (b.inicio ? 'De ' + D(b.inicio) : 'Imediato') + ' até ' + D(b.fim) + ' · ' + R(b.valor_pago_centavos) + '</div>' +
+        return '<div class="card stack" style="margin:10px 0"><div class="row between"><b class="small">' + esc(b.titulo) + '</b><span class="tag">' + esc(b.tipo) + '</span></div><div class="small"><i class="fa-solid fa-store"></i> Anunciante: <b>' + esc(b.loja_nome || 'Trem de Tudo (geral)') + '</b></div><div class="xs muted"><i class="fa-solid fa-location-dot"></i> Alcance: ' + esc(b.bairro_nome || 'Todos os bairros') + '</div>' + (b.texto ? '<div class="xs muted">' + esc(b.texto) + '</div>' : '') + '<div class="xs muted">' + (b.inicio ? 'De ' + D(b.inicio) : 'Imediato') + ' até ' + D(b.fim) + ' · Valor registrado: ' + R(b.valor_pago_centavos) + '</div>' +
           '<button class="btn btn-soft btn-xs" onclick="dvAtivo(' + b.id + ',' + (b.ativo ? 0 : 1) + ')">' + (b.ativo ? 'Pausar' : 'Ativar') + '</button> <button class="btn btn-soft btn-xs" onclick="dvDel(' + b.id + ')" aria-label="Excluir"><i class="fa-solid fa-trash"></i></button></div>'; }).join('') : '<p class="small muted">Nenhuma propaganda.</p>') + '</div>';
-      h += '<div class="card stack"><b><i class="fa-solid fa-message"></i> Aviso em modal ao abrir o app</b>' +
+      h += '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-message"></i> Aviso em modal e notificação</b><button class="gx-i" title="Ajuda sobre avisos" onclick="alert(\'O aviso aparece dentro do app e pode gerar notificação Push nos dispositivos inscritos. Escolha com cuidado o público e informe uma data de expiração para comunicados temporários.\')">i</button></div>' +
         '<select id="av-dest" class="field" onchange="$(\'av-loja\').classList.toggle(\'hidden\',this.value!==\'loja\')"><option value="clientes">Clientes (index)</option><option value="lojas">Todas as lojas</option><option value="todos">Todos</option><option value="loja">Uma loja</option></select>' +
         '<select id="av-loja" class="field hidden">' + optLojas() + '</select>' +
         '<input id="av-tit" class="field" maxlength="80" placeholder="Título"><textarea id="av-txt" class="field" style="height:90px;padding:12px" maxlength="600" placeholder="Mensagem (ou envie só uma imagem)"></textarea>' +
@@ -110,7 +114,10 @@
     });
   }
   window.dvCriarBanner = function () { go(async function () {
-    await tremIr('/api/gestor/banners', { method: 'POST', body: { tipo: $('dv-tipo').value, titulo: $('dv-tit').value, texto: $('dv-txt').value, loja_id: +$('dv-loja').value || null, inicio: $('dv-ini').value || undefined, fim: $('dv-fim').value || null, valor_pago_centavos: tremCentG($('dv-val').value), imagem: imgBanner && imgBanner.url } });
+    var titulo = $('dv-tit').value.trim(), ini = $('dv-ini').value, fim = $('dv-fim').value;
+    if (!titulo) return toast('Informe o título da divulgação.');
+    if (ini && fim && fim < ini) return toast('A data final precisa ser igual ou posterior ao início.');
+    await tremIr('/api/gestor/banners', { method: 'POST', body: { tipo: $('dv-tipo').value, titulo: titulo, texto: $('dv-txt').value, loja_id: +$('dv-loja').value || null, bairro_id: $('dv-bairro').value === 'todos' ? null : +$('dv-bairro').value || null, inicio: ini || undefined, fim: fim || null, valor_pago_centavos: tremCentG($('dv-val').value), imagem: imgBanner && imgBanner.url } });
     imgBanner = null; toast('Publicado no index.'); pintarDiv(); }); };
   window.dvAtivo = function (id, a) { go(async function () { await tremIr('/api/gestor/banners/editar', { method: 'POST', body: { banner_id: id, ativo: a } }); pintarDiv(); }); };
   window.dvDel = function (id) { confirmar('Excluir propaganda?', 'Ela sai do ar na hora.', 'Excluir').then(function (ok) { if (ok) go(async function () { await tremIr('/api/gestor/banners/excluir', { method: 'POST', body: { banner_id: id } }); pintarDiv(); }); }); };
@@ -124,34 +131,70 @@
     var box = $('tab-msg');
     await go(async function () {
       var cv = (await tremIr('/api/gestor/mensagens')).conversas || [], th = '';
-      if (conversa) { var ms = (await tremIr('/api/gestor/mensagens?loja_id=' + conversa)).mensagens || [];
-        th = '<div class="gx-chat" id="gx-chat">' + ms.map(function (m) { return '<div class="gx-b ' + (m.de === 'gestor' ? 'g' : 'l') + '">' + esc(m.texto) + '</div>'; }).join('') + '</div>'; }
-      box.innerHTML = '<div class="card stack"><b>Conversas</b><select id="ms-loja" class="field" onchange="msAbrir(this.value)"><option value="0">Escolha uma loja...</option>' +
-        cv.map(function (c) { return '<option value="' + c.loja_id + '"' + (c.loja_id === conversa ? ' selected' : '') + '>' + esc(c.loja_nome) + (c.nao_lidas ? ' (' + c.nao_lidas + ' nova)' : '') + '</option>'; }).join('') + '</select>' + th +
-        '<textarea id="ms-txt" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Escreva a mensagem"></textarea>' +
-        '<button class="btn btn-primary btn-block" onclick="msEnviar(false)">Enviar' + (conversa ? ' para esta loja' : '') + '</button>' +
-        '<button class="btn btn-soft btn-block" onclick="msEnviar(true)">Enviar para TODAS as lojas</button></div>';
+      if (conversa) {
+        var ms = (await tremIr('/api/gestor/mensagens?loja_id=' + conversa)).mensagens || [], lojaAtual = cv.find(function (x) { return Number(x.loja_id) === Number(conversa); });
+        th = '<div class="card stack"><div class="row between"><div><b>' + esc(lojaAtual ? lojaAtual.loja_nome : 'Conversa') + '</b><div class="xs muted">' + esc(lojaAtual ? lojaAtual.bairro : '') + '</div></div>' + (lojaAtual && lojaAtual.finalizada ? '<button class="btn btn-soft btn-xs" onclick="msReabrir(' + conversa + ')"><i class="fa-solid fa-folder-open"></i> Reabrir</button>' : '<button class="btn btn-soft btn-xs" onclick="msFinalizar(' + conversa + ')"><i class="fa-solid fa-check"></i> Finalizar</button>') + '</div>' +
+          '<div class="gx-chat" id="gx-chat">' + ms.map(function (m) { return '<div class="gx-b ' + (m.de === 'gestor' ? 'g' : 'l') + '">' + esc(m.texto) + '<div class="xs" style="opacity:.7;margin-top:3px">' + D(m.criado_em) + '</div></div>'; }).join('') + '</div>' +
+          '<textarea id="ms-txt" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Responder a esta loja"></textarea><button class="btn btn-primary btn-block" onclick="msEnviar(false)">Enviar resposta</button><button class="btn btn-ghost btn-xs" onclick="msAbrir(0)">Voltar às conversas</button></div>';
+      }
+      var abertas = cv.filter(function (c) { return !c.finalizada && c.ultima; }), fechadas = cv.filter(function (c) { return !!c.finalizada; });
+      if (bairrosFiltroMsg !== 'todos') {
+        abertas = abertas.filter(function (c) { return String(c.bairro_id || '') === bairrosFiltroMsg; });
+        fechadas = fechadas.filter(function (c) { return String(c.bairro_id || '') === bairrosFiltroMsg; });
+      }
+      var cardConversa = function (c) { return '<button class="card stack gx-conv" onclick="msAbrir(' + c.loja_id + ')"><span class="row between"><b>' + esc(c.loja_nome) + '</b>' + (c.nao_lidas ? '<span class="tag">' + c.nao_lidas + ' nova(s)</span>' : '<span class="xs muted">' + D(c.ultima_em) + '</span>') + '</span><span class="xs muted">' + esc(c.bairro || 'Sem bairro') + '</span><span class="small gx-preview">' + esc(c.ultima || '') + '</span></button>'; };
+      box.innerHTML = '<div class="card stack"><div class="row between"><b>Conversas com as lojas</b><button class="btn btn-soft btn-xs" onclick="pintarMsg()"><i class="fa-solid fa-rotate"></i> Atualizar</button></div>' +
+        '<label class="small">Filtrar conversas por bairro<select id="ms-filtro-bairro" class="field" onchange="msFiltrarBairro(this.value)">' + optBairros(true).replace('value="todos"', 'value="todos"' + (bairrosFiltroMsg === 'todos' ? ' selected' : '')).replace(/value="(\d+)"/g, function (m, id) { return m + (bairrosFiltroMsg === id ? ' selected' : ''); }) + '</select></label>' +
+        (conversa ? th : '<h3 class="h2 gx-section-title">Em aberto (' + abertas.length + ')</h3><div class="stack">' + (abertas.length ? abertas.map(cardConversa).join('') : '<p class="small muted">Nenhuma conversa em aberto neste filtro.</p>') + '</div>') +
+        '<details class="card"><summary><b>Finalizadas (' + fechadas.length + ')</b></summary><div class="stack" style="margin-top:10px">' + (fechadas.length ? fechadas.map(cardConversa).join('') : '<p class="small muted">Ainda não há conversas finalizadas.</p>') + '</div></details>' +
+        '<div class="card stack"><b>Enviar comunicado por bairro</b><p class="xs muted">A mensagem individual acima responde a uma loja. Este envio coletivo alcança somente as lojas ativas do bairro escolhido.</p><select id="ms-bairro" class="field">' + optBairros(false) + '</select><textarea id="ms-txt-bairro" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Mensagem para as lojas deste bairro"></textarea><button class="btn btn-soft btn-block" onclick="msEnviarBairro()">Enviar para o bairro</button></div></div>';
       var c = $('gx-chat'); if (c) c.scrollTop = c.scrollHeight;
     });
   }
   window.msAbrir = function (v) { conversa = +v || 0; pintarMsg(); };
+  window.msFiltrarBairro = function (v) { bairrosFiltroMsg = v || 'todos'; pintarMsg(); };
   window.msEnviar = function (todas) { go(async function () {
     if (!todas && !conversa) return toast('Escolha a loja.');
     await tremIr('/api/gestor/mensagens', { method: 'POST', body: { loja_id: todas ? 'todas' : conversa, texto: $('ms-txt').value } });
     toast('Mensagem enviada.'); pintarMsg(); }); };
+  window.msEnviarBairro = function () { go(async function () {
+    var bairro = $('ms-bairro').value, texto = $('ms-txt-bairro').value.trim();
+    if (!bairro) return toast('Escolha o bairro.');
+    if (!texto) return toast('Escreva a mensagem.');
+    if (!confirm('Enviar esta mensagem a todas as lojas ativas do bairro selecionado?')) return;
+    var r = await tremIr('/api/gestor/mensagens', { method:'POST', body:{ loja_id:'bairro', bairro_id:+bairro, texto:texto } });
+    toast('Mensagem enviada para ' + (r.enviadas || 0) + ' loja(s).'); pintarMsg();
+  }); };
+  window.msFinalizar = function (id) { if (!confirm('Finalizar esta conversa? Ela ficará arquivada e poderá ser aberta novamente.')) return;
+    go(async function () { await tremIr('/api/gestor/mensagens/finalizar', { method:'POST', body:{ loja_id:id } }); conversa = 0; toast('Conversa finalizada.'); pintarMsg(); }); };
+  window.msReabrir = function (id) { go(async function () { await tremIr('/api/gestor/mensagens/reabrir', { method:'POST', body:{ loja_id:id } }); toast('Conversa reaberta.'); pintarMsg(); }); };
 
   /* ---------- REPASSES (auditoria) ---------- */
   async function pintarRep() {
     var box = $('tab-rep'); box.innerHTML = '<p class="small muted">Carregando...</p>';
     await go(async function () {
-      var d = await tremIr('/api/gestor/repasses');
-      var tot = (d.pendentes || []).reduce(function (a, x) { return a + x.a_pagar_centavos; }, 0);
-      box.innerHTML = '<div class="gx-kpis"><div class="gx-kpi"><span class="small muted">A repassar aos entregadores</span><b>' + R(tot) + '</b></div><div class="gx-kpi"><span class="small muted">Divergências</span><b style="color:' + ((d.divergencias || []).length ? 'var(--bad)' : 'inherit') + '">' + (d.divergencias || []).length + '</b></div></div>' +
-        '<div class="card"><b>Pendentes por loja e entregador</b>' + ((d.pendentes || []).length ? d.pendentes.map(function (x) { return '<div class="row between sep"><div><b class="small">' + esc(x.entregador_nome) + '</b><div class="xs muted">' + esc(x.loja_nome) + ' · ' + x.corridas + ' corrida(s) · desde ' + D(x.mais_antiga) + '</div></div><b>' + R(x.a_pagar_centavos) + '</b></div>'; }).join('') : '<p class="small muted">Tudo em dia.</p>') + '</div>' +
-        '<div class="card"><b>Divergências</b>' + ((d.divergencias || []).length ? d.divergencias.map(function (x) { return '<div class="row between sep"><span class="small">Pedido #' + x.id + ' · ' + esc(x.problema) + '</span><span class="tag bad">revisar</span></div>'; }).join('') : '<p class="small muted">Nenhuma.</p>') + '</div>' +
-        '<div class="card"><b>Últimos repasses pagos</b>' + ((d.pagos || []).length ? d.pagos.map(function (x) { return '<div class="row between sep"><span class="small">' + esc(x.entregador_nome) + ' · ' + esc(x.loja_nome) + ' · ' + D(x.repasse_em) + '</span><b>' + R(x.taxa_entregador_centavos) + '</b></div>'; }).join('') : '<p class="small muted">Nada pago ainda.</p>') + '</div>';
+      REP = await tremIr('/api/gestor/repasses');
+      var pend = REP.pendentes || [], diverg = REP.divergencias || [], pagos = REP.pagos || [];
+      var tot = pend.reduce(function (a, x) { return a + (Number(x.a_pagar_centavos) || 0); }, 0);
+      box.innerHTML = '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b>Fluxo recomendado: Pix manual com conferência</b><div class="xs">A loja paga o entregador pelas corridas concluídas e marca o repasse como pago no painel dela, registrando o comprovante. Este painel do gestor consolida pendências e divergências; ele não movimenta dinheiro. Repasse automático ou divisão no recebimento depende de contratar e integrar um provedor de pagamentos.</div></div></div>' +
+        '<div class="gx-kpis"><div class="gx-kpi"><span class="small muted">Pendente para entregadores</span><b>' + R(tot) + '</b><div class="xs muted">Soma de entregas concluídas ainda não marcadas como pagas.</div></div><div class="gx-kpi"><span class="small muted">Divergências</span><b style="color:' + (diverg.length ? 'var(--bad)' : 'inherit') + '">' + diverg.length + '</b><div class="xs muted">Pedidos que precisam de conferência.</div></div></div>' +
+        '<div class="card stack"><b>Localizar repasses</b><input id="rep-busca" class="field" placeholder="Filtrar por loja ou entregador" oninput="renderRepasses()"><div id="rep-listas"></div></div>' +
+        '<div class="card"><b>O que cada etapa significa</b><div class="small sep"><b>1. Conferir:</b> compare entregas concluídas com os valores devidos.</div><div class="small sep"><b>2. Pagar:</b> a loja faz Pix ao entregador (recomendação simples para começar).</div><div class="small sep"><b>3. Registrar:</b> a loja marca as corridas como pagas e guarda o comprovante para auditoria.</div><div class="small sep"><b>4. Acompanhar:</b> o gestor revisa divergências e atrasos, sem confirmar pagamento no lugar da loja.</div></div>';
+      renderRepasses();
     });
   }
+
+  window.renderRepasses = function () {
+    if (!REP) return;
+    var el = $('rep-listas'); if (!el) return;
+    var q = (($('rep-busca') || {}).value || '').trim().toLowerCase();
+    var pend = (REP.pendentes || []).filter(function (x) { return !q || (x.loja_nome + ' ' + x.entregador_nome).toLowerCase().indexOf(q) >= 0; });
+    var diverg = (REP.divergencias || []).filter(function (x) { return !q || (String(x.id) + ' ' + String(x.problema) + ' ' + String(x.loja_nome || '') + ' ' + String(x.entregador_nome || '')).toLowerCase().indexOf(q) >= 0; });
+    var pagos = (REP.pagos || []).filter(function (x) { return !q || (x.loja_nome + ' ' + x.entregador_nome).toLowerCase().indexOf(q) >= 0; });
+    el.innerHTML = '<h3 class="h2">Pendentes por loja e entregador</h3>' + (pend.length ? pend.map(function (x) { return '<div class="row between sep"><div><b class="small">' + esc(x.entregador_nome) + '</b><div class="xs muted">Pagador: ' + esc(x.loja_nome) + ' · ' + x.corridas + ' corrida(s) · mais antiga: ' + D(x.mais_antiga) + '</div></div><b>' + R(x.a_pagar_centavos) + '</b></div>'; }).join('') : '<p class="small muted">Nenhuma pendência corresponde ao filtro.</p>') +
+      '<h3 class="h2">Divergências para revisar</h3>' + (diverg.length ? diverg.map(function (x) { return '<div class="row between sep"><div class="small">Pedido #' + x.id + '<div class="xs muted">' + esc(x.loja_nome || 'Loja') + ' · ' + esc(x.entregador_nome || 'Sem entregador') + '</div><div class="xs muted">' + esc(x.problema) + '</div></div><span class="tag bad">revisar</span></div>'; }).join('') : '<p class="small muted">Nenhuma divergência corresponde ao filtro.</p>') +
+      '<h3 class="h2">Histórico de pagamentos</h3>' + (pagos.length ? pagos.map(function (x) { return '<div class="row between sep"><div class="small">' + esc(x.entregador_nome) + ' · ' + esc(x.loja_nome) + ' · ' + D(x.repasse_em) + (x.repasse_comprovante ? '<div class="xs muted">Comprovante: ' + esc(x.repasse_comprovante) + '</div>' : '') + '</div><b>' + R(x.taxa_entregador_centavos) + '</b></div>'; }).join('') : '<p class="small muted">Nenhum pagamento corresponde ao filtro.</p>');
+  };
 
   /* ---------- AUTOMAÇÕES ---------- */
   var AUTO = [
@@ -167,11 +210,16 @@
   ];
 
   function cardAuto(a, ultima) {
-    return '<div class="card stack"><div class="row between"><b><i class="fa-solid ' + a.ic + '"></i> ' + a.nome + '</b>' +
+    return '<div class="card stack"><div class="row between"><b><i class="fa-solid ' + a.ic + '"></i> ' + a.nome + '</b><button class="gx-i" title="Informações sobre ' + a.nome + '" onclick="autoInfo(\'' + a.id + '\')">i</button>' +
       '<span class="tag">' + (ultima ? 'rodou ' + D(ultima) : 'aguardando') + '</span></div>' +
       '<p class="small muted" style="margin:0">' + a.desc + '</p>' +
       '<div class="xs muted">' + a.quando + '</div></div>';
   }
+
+  window.autoInfo = function (id) {
+    var a = AUTO.find(function (x) { return x.id === id; });
+    if (a) alert(a.nome + '\n\nO que faz: ' + a.desc + '\n\nQuando roda: ' + a.quando + '\n\nUse “Executar agora” para iniciar uma verificação manual; os avisos já enviados não são repetidos.');
+  };
 
   async function pintarAuto() {
     var box = $('tab-auto'); box.innerHTML = '<p class="small muted">Carregando...</p>';
