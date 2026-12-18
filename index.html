@@ -222,6 +222,7 @@
 <body>
 <script src="trem-splash.js"></script>
 <script src="trem-instalar.js"></script>
+<script src="trem-push.js" defer></script>
 
 <div class="app">
 
@@ -1341,6 +1342,7 @@ function addToCart(storeId, itemId) {
   var ex = cart.find(function (c) { return c.item.id === itemId; });
   if (ex) ex.qty++; else cart.push({ storeId:storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, pix:s.pix || '', link:s.link || '', cash:!!s.cash, cashMax:s.cashMax || 0, item:it, qty:1 });
   updateCart();
+  if (window.TremPush) TremPush.acompanharCarrinho(cart);
   var aberto = pedidoAbertoDa(storeId);
   toast(aberto ? (it.name + ' entra no seu pedido em aberto, com o mesmo codigo de entrega') : (it.name + ' na sacola'));
 }
@@ -1390,7 +1392,7 @@ function renderCart() {
   var a = $('addr');
   if (a) ligarEnter('addr', sendOrder);
 }
-function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); updateCart(); renderCart(); }
+function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); updateCart(); renderCart(); if (window.TremPush) TremPush.acompanharCarrinho(cart); }
 function setDelivery(m) { var a=document.getElementById('addr'); if(a) addrSalvo=a.value; delivery = m; renderCart(); }
 function setPay(m) { var a=document.getElementById('addr'); if(a) addrSalvo=a.value; pay = m; renderCart(); }
 function payHtml(c, total) {

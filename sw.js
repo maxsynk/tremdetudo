@@ -2,7 +2,7 @@
    HTML e código (JS/CSS/manifests) SEMPRE vêm da rede; o cache é só rede de
    segurança quando não há internet. Antes havia um timeout de 2,5 s que
    devolvia JS antigo do cache e fazia parecer que o deploy não aconteceu. */
-const CACHE = 'trem-cache-v11';
+const CACHE = 'trem-cache-v12';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',
@@ -14,8 +14,36 @@ const CORE = [
   './apple-touch-icon.png', './icon-192.png', './icon-512.png',
   './trem.css', './api-v3.js', './trem-core.js', './trem-cadastro.js', './trem-splash.js',
   './trem-instalar.js', './trem-index-extras.js', './trem-loja-extras.js',
-  './trem-loja-pagamento.js', './trem-gestor-extras.js'
+  './trem-loja-pagamento.js', './trem-gestor-extras.js', './trem-push.js'
 ];
+
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let d = {};
+    try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data ? event.data.text() : '' }; }
+    const title = String(d.title || 'Trem de Tudo').slice(0, 100);
+    const options = {
+      body: String(d.body || 'Há novidades no seu bairro.').slice(0, 240),
+      icon: './icon-192.png', badge: './icon-192.png',
+      tag: String(d.tag || 'trem-' + Date.now()).slice(0, 100),
+      renotify: false, data: { url: String(d.url || './index.html') }
+    };
+    await self.registration.showNotification(title, options);
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destino = new URL(event.notification.data && event.notification.data.url || './index.html', self.location.origin);
+  const url = destino.origin === self.location.origin ? destino.href : self.location.origin + '/index.html';
+  event.waitUntil((async () => {
+    const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const aba of abas) {
+      if (new URL(aba.url).origin === self.location.origin) { await aba.navigate(url); return aba.focus(); }
+    }
+    return self.clients.openWindow(url);
+  })());
+});
 
 /* ========= INSTALL ========= */
 self.addEventListener('install', (event) => {

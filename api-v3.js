@@ -110,6 +110,11 @@ const api = {
 
   /* chamada genérica autenticada (usada pelo index para rotas novas) */
   ir: (rota, opcoes) => chamar(rota, opcoes),
+  pushChavePublica: () => chamar('/api/push/chave-publica'),
+  pushInscrever: (dados) => chamar('/api/push/inscricoes', { method: 'POST', body: dados }),
+  pushRemover: (endpoint) => chamar('/api/push/remover', { method: 'POST', body: { endpoint } }),
+  pushTeste: () => chamar('/api/push/teste', { method: 'POST', body: {} }),
+  pushCarrinho: (dados) => chamar('/api/push/carrinho', { method: 'POST', body: dados }),
 
   /* público */
   ping: () => chamar('/api/ping'),
