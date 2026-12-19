@@ -523,7 +523,7 @@ async function cairParaPrototipo() {
     BAIRROS = (bairros.bairros || []).map(function (b) { return b.nome; });
   } catch (_) { LOJAS = []; BAIRROS = ['Boa Vista']; }
   var ops = BAIRROS.map(function (b, i) { return '<option value="' + (i + 1) + '">' + esc(b) + '</option>'; }).join('') || '<option value="1">Boa Vista</option>';
-  $('bairro').innerHTML = '<option value="cidade">Nova Serrana · toda a cidade</option>' + ops;
+  $('bairro').innerHTML = '<option value="cidade">Nova Serrana</option>' + ops;
   escolherAreaInicial($('bairro').options, '1');
   render(); updateCart();
 }
