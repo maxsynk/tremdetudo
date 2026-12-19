@@ -39,8 +39,8 @@
 .brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}
 .brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}
 .install-btn{margin-left:2px}
-.brand-col-v6{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0}
-.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:nowrap;margin-top:-3px}
+.brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}
+.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}
 </style>
 
 <style>.tabbar{display:grid!important;grid-template-columns:repeat(3,1fr)!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important}</style>
@@ -228,7 +228,6 @@
 
   <header class="topbar brand-grid" id="topbar">
     <div class="brand" id="brand"></div>
-    <div class="brand-page-title">Vitrine</div>
     <div class="brand-actions">
       <button class="iconbtn install-btn hidden" id="btn-instalar" onclick="__instalarApp()" aria-label="Instalar o Trem de Tudo"><i class="fa-solid fa-download"></i></button>
       <button class="iconbtn" onclick="abrirConta()" aria-label="Conta"><i class="fa-solid fa-user"></i></button>
@@ -513,7 +512,7 @@ async function cairParaPrototipo() {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem tudo quanto é trem</span></span>';
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
   renderCats(); renderChips();
 
   window.addEventListener('scroll', function () {

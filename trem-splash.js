@@ -4,10 +4,10 @@
   try { console.info('[splash] v10 iniciando'); } catch (_) {}
 
   var CFG = {
-    tempo: 3900,           // após load: dá margem para concluir a animação SVG de 2,8s
-    tempoReduzido: 3900,    // a animação da marca completa também com movimento reduzido
+    tempo: 4500,           // aguarda o fim da animação SVG e mantém a marca visível
+    tempoReduzido: 4500,    // não encurta a abertura da marca
     limite: 10000,         // timeout absoluto, somente como proteção
-    tagline: 'Tem tudo quanto é trem',
+    tagline: 'Tem de tudo quanto é trem, UAI!',
     svgEscuro: 'splash_trem_de_tudo-v6.svg',
     svgClaro: 'splash_trem_de_tudo-v6-claro.svg',
     mostrarLogo: true,
@@ -48,8 +48,8 @@
     '#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg,#fff);transition:opacity .45s,visibility .45s}' +
     '#splash.claro{background:var(--bg,#fff)}' +
     '#splash img{width:min(620px,88vw);height:auto}' +
-    '#splash .tagline{font-size:15px;font-weight:600;color:#fff;letter-spacing:.02em;text-align:center;padding:0 20px}' +
-    '#splash.claro .tagline{color:#333}' +
+    '#splash .tagline{font-size:15px;font-weight:700;color:#00C853;letter-spacing:.02em;text-align:center;padding:0 20px}' +
+    '#splash.claro .tagline{color:#00C853}' +
     '#splash .spinner{width:56px;height:56px;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#fff;animation:ts-spin .9s linear infinite}' +
     '#splash.claro .spinner{border-color:rgba(0,0,0,.12);border-top-color:#111}' +
     '@keyframes ts-spin{to{transform:rotate(360deg)}}' +
@@ -78,18 +78,9 @@
   window.addEventListener('load', syncSplash);
 
   /* ===== Decide se mostra ===== */
-  var chave = 'splash-v10-' + ((location.pathname.split('/').pop().replace(/\?.*$/, '')) || 'index');
-  var visto = false;
-  try { visto = sessionStorage.getItem(chave) === '1'; } catch (_) {}
-  if (visto) {
-    try { console.info('[splash] ja exibido nesta sessao, pulando'); } catch (_) {}
-    return;
-  }
   if (suspeitaLoop) {
-    try { sessionStorage.setItem(chave, '1'); } catch (_) {}
     return;
   }
-  try { sessionStorage.setItem(chave, '1'); } catch (_) {}
 
   /* ===== Monta ===== */
   function montar() {

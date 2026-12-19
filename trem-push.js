@@ -21,7 +21,7 @@
     document.head.appendChild(st);
     var b = document.createElement('button'); b.id = 'tt-push-btn'; b.type = 'button'; b.innerHTML = '<i class="fa-solid fa-bell"></i> Ativar avisos';
     b.setAttribute('aria-label', 'Ativar notificações do Trem de Tudo');
-    b.onclick = alternar; top.appendChild(b); atualizarBotao();
+    b.onclick = ativar; top.appendChild(b); atualizarBotao();
   }
   async function atualizarBotao() {
     var b = document.getElementById('tt-push-btn'); if (!b || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
@@ -29,20 +29,18 @@
       var reg = await regAtual(), sub = await reg.pushManager.getSubscription();
       b.classList.toggle('ativo', !!sub);
       b.innerHTML = sub ? '<i class="fa-solid fa-bell"></i> Avisos ativos' : '<i class="fa-regular fa-bell"></i> Ativar avisos';
-      b.setAttribute('aria-label', sub ? 'Desativar notificações do Trem de Tudo' : 'Ativar notificações do Trem de Tudo');
+      b.disabled = !!sub;
+      b.setAttribute('aria-label', sub ? 'Notificações já ativadas neste dispositivo' : 'Ativar notificações do Trem de Tudo');
     } catch (_) {}
   }
-  async function alternar() {
+  async function ativar() {
     var b = document.getElementById('tt-push-btn'); if (b) b.disabled = true;
     try {
       if (!window.api || !api.on()) throw new Error('Notificações disponíveis quando o app está conectado ao servidor.');
       if (papel !== 'cliente' && !temToken()) throw new Error('Entre no app para ativar as notificações do seu perfil.');
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('Este navegador não oferece notificações Push.');
       var reg = await regAtual(), existente = await reg.pushManager.getSubscription();
-      if (existente) {
-        await api.pushRemover(existente.endpoint); await existente.unsubscribe();
-        toast('Notificações desativadas neste dispositivo.');
-      } else {
+      if (!existente) {
         var perm = Notification.permission;
         if (perm !== 'granted') perm = await Notification.requestPermission();
         if (perm !== 'granted') throw new Error('Permissão não concedida. Você pode ativá-la nas configurações do navegador.');
@@ -50,9 +48,9 @@
         var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bytes(pub.chave_publica) });
         await api.pushInscrever({ app: papel, subscription: sub.toJSON(), eventos: eventos });
         toast('Notificações ativadas neste dispositivo.');
-      }
+      } else toast('As notificações já estão ativadas neste dispositivo.');
     } catch (e) { toast(e.message || 'Não consegui configurar as notificações.'); }
-    finally { if (b) b.disabled = false; atualizarBotao(); }
+    finally { atualizarBotao(); if (b && !b.classList.contains('ativo')) b.disabled = false; }
   }
   function acompanharCarrinho(itens) {
     clearTimeout(timerCarrinho);

@@ -709,7 +709,7 @@ async function enviarLogoTroca(id, ev) {
       if (l) l.logo = URL.createObjectURL(blob);
       fecharEdicao(); pintarLojas(); return toast('Logo atualizada (vitrine).');
     }
-    var up = await tremIr('/api/fotos', { method:'POST', body: blob, headers:{ 'Content-Type': blob.type } });
+    var up = await tremIr('/api/gestor/fotos', { method:'POST', body: blob, headers:{ 'Content-Type': blob.type } });
     var url = up.url || up.chave;
     await tremIr('/api/gestor/lojas/editar', { method:'POST', body:{ loja_id:id, logo:url } });
     fecharEdicao();
@@ -780,7 +780,7 @@ async function criarLoja() {
   try {
     var url = null;
     if (logoNova) {
-      var up = await tremIr('/api/fotos', { method:'POST', body: logoNova, headers:{ 'Content-Type': logoNova.type } });
+      var up = await tremIr('/api/gestor/fotos', { method:'POST', body: logoNova, headers:{ 'Content-Type': logoNova.type } });
       url = up.url || up.chave;
     }
     if (url) loja.logo = url;
