@@ -41,6 +41,7 @@
 .install-btn{margin-left:2px}
 .brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}
 .brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}
+#auth-body{display:block!important;overflow-x:hidden}.auth-form-content{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0}.auth-form-content>*{min-width:0}.auth-form-content .row{flex-wrap:wrap}.auth-form-content .row>*{min-width:0;flex:1 1 140px}@media(max-width:480px){#auth-ov .sheet{width:100%;max-width:100%;max-height:92dvh;border-radius:20px 20px 0 0}#auth-ov .sheet-body{padding:16px;overflow-x:hidden}.auth-form-content .field{width:100%;min-width:0}}
 </style>
 
 <style>.tabbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
@@ -66,6 +67,25 @@
 .promo-txt{font-weight:800;font-size:14px;line-height:1.2;color:#1a1a1a}
 .promo-sub{font-size:11px;color:#0B4F2A;margin-top:2px;font-weight:500}
 
+/* Carrossel horizontal de lojas VIP e anunciantes */
+#hl-sec{padding:0 0 8px}
+#hl.hero-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 16px 14px}
+#hl.hero-scroll::-webkit-scrollbar{display:none}
+#hl .dd-card{flex:0 0 clamp(170px,42vw,230px);height:118px;aspect-ratio:auto;scroll-snap-align:start;border:2px solid #f1c75b;border-radius:16px;background:linear-gradient(145deg,#241b08,#111);box-shadow:0 0 11px rgba(245,193,59,.45);animation:vipGoldPulse 2s ease-in-out infinite}
+#hl .dd-card .hero-card-bg{inset:0 0 0 58%;opacity:.75}
+#hl .dd-card .hero-card-bg img{opacity:.8}
+#hl .dd-card .hero-card-shade{background:linear-gradient(90deg,rgba(15,15,15,.95),rgba(15,15,15,.72) 56%,rgba(0,0,0,.12))}
+#hl .dd-card .hero-card-body{left:13px;right:8px;bottom:14px;z-index:1}
+#hl .dd-card .hero-card-body h3{font-size:15px;white-space:normal;max-width:150px}
+#hl .dd-card .hero-meta{font-size:12px;margin-top:7px}
+#hl .dd-card .dd-selo{background:#e6bd54;color:#241b08}
+@keyframes vipGoldPulse{0%,100%{box-shadow:0 0 8px rgba(245,193,59,.35);border-color:#c99c35}50%{box-shadow:0 0 20px rgba(255,215,90,.8);border-color:#ffe084}}
+@media(prefers-reduced-motion:reduce){#hl .dd-card{animation:none}}
+.promo-track{display:flex;gap:10px;overflow-x:auto;padding:0 16px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}.promo-track::-webkit-scrollbar{display:none}.promo-track .promo-banner{flex:0 0 min(90%,460px);text-align:left;font:inherit;color:inherit;scroll-snap-align:start;margin:10px 0 4px}.promo-icon-image{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:0 0 auto}.promo-arrow{color:#0E5A30;font-size:12px}
+.promo-track button.promo-banner{width:auto;background:linear-gradient(135deg,#E8FAF0,#D3F5E1)}
+#anuncios-title{display:block;margin:8px 16px 0;padding:0}
+#anuncios-title h2{font-size:16px;margin:0}
+@media(prefers-reduced-motion:reduce){#hl .dd-card{animation:none}}
 /* Hero 2 por vez */
 .hero-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
   -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 10px;
@@ -245,8 +265,7 @@
 
   <div class="greet" id="greet"></div>
 
-  <!-- Banner promocional rotativo -->
-  <div id="promo-banner"></div>
+  <section id="hl-sec" class="hidden" aria-label="Lojas VIP e destaques"><div class="hero-scroll" id="hl"></div><div class="hero-dots" id="hl-dots"></div></section>
 
   <div class="searchbar">
     <div class="search">
@@ -258,17 +277,9 @@
 
   <div class="cats" id="cats"></div>
 
-  <!-- Destaques: 2 por vez -->
-  <section id="hl-sec" class="hidden">
-    <div class="sec">
-      <div class="row between">
-        <h2 class="h2" id="hl-titulo">Em alta</h2>
-        <button class="btn btn-soft btn-xs" onclick="outroDestaque()" aria-label="Mostrar o proximo destaque"><i class="fa-solid fa-forward-step"></i> Outro</button>
-      </div>
-    </div>
-    <div class="hero-scroll" id="hl"></div>
-    <div class="hero-dots" id="hl-dots"></div>
-  </section>
+  <!-- Anúncios e lançamentos clicáveis para a loja anunciante -->
+  <div class="sec" id="anuncios-title"><div class="row between"><h2 class="h2">Anúncios e lançamentos</h2></div></div>
+  <div id="promo-banner"></div>
 
   <!-- Trilha de produtos -->
   <div id="mais-pedidos"></div>
@@ -546,6 +557,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     cairParaPrototipo();
   }
   await carregarHomeCfg();
+  var linkLojaInicial=Number((new URLSearchParams(location.search)).get('loja')||0);
+  if(linkLojaInicial&&LOJAS.some(function(s){return Number(s.id)===linkLojaInicial;}))setTimeout(function(){openStore(linkLojaInicial);},200);
+  if (USUARIO) carregarCuponsPublicos(); else { var secCupons=$('cupons-publicos'); if(secCupons){secCupons.classList.add('hidden');secCupons.innerHTML='';} }
   // Não abrir Meus pedidos no login: a pessoa entra na aba quando quiser.
   iniciarDestaque();
   iniciarPromo();
@@ -554,10 +568,9 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 async function trocarBairro() {
   salvarAreaVitrine();
-  carregarCuponsPublicos();
-  if (!USUARIO) return; // cupons só são apresentados após autenticação do cliente.
-  carregarCuponsPublicos();
   atualizarRotuloArea();
+  window.__ttVipLockUntil=Date.now()+10000;
+  if (USUARIO) carregarCuponsPublicos();
   if (MODO_API) {
     await carregarLojas();
     await carregarHomeCfg();
@@ -588,7 +601,6 @@ function isFav(id) { return getFavs().indexOf(Number(id)) >= 0; }
 function openFavorites() {
   if (!USUARIO) { toast('Entre na sua conta para ver os favoritos salvos.'); openAuth('login'); return; }
   window.__ttFavoritesOpen = true;
-  window.__ttFavoritesOpen = true;
   var fav = getFavs(), lojas = LOJAS.filter(function (l) { return fav.indexOf(Number(l.id)) >= 0; });
   var host = $('list');
   $('list').scrollIntoView({ behavior:'smooth', block:'start' });
@@ -601,10 +613,10 @@ window.openFavorites = openFavorites; window.storeRow = storeRow; window.setCupo
 function renderCuponsPublicos() {
   var el = $('cupons-publicos'), cs = window.CUPONS_PUBLICOS || [];
   if (!el) return;
-  if (!USUARIO) { el.classList.add('hidden'); el.innerHTML=''; return; } else el.classList.remove('hidden');
-  if (!cs.length) { el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><p class="small muted">As lojas ainda não publicaram cupons ativos.</p>'; return; }
+  if (!USUARIO) { el.classList.add('hidden'); el.innerHTML=''; return; }
   el.classList.remove('hidden');
-  el.innerHTML = '<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons no seu bairro</h2>' + (cs.length ? '<div class="list">' + cs.map(function(c){return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Válido em lojas participantes')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></article>';}).join('')+'</div>' : '<p class="small muted">As lojas ainda não publicaram cupons ativos.</p>');
+  if (!cs.length) { el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><p class="small muted">As lojas ainda não publicaram cupons ativos.</p>'; return; }
+  el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos em todas as regiões</h2><div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
 } window.renderCuponsPublicos = renderCuponsPublicos; window.CUPONS_PUBLICOS = [];
 function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return; fetch(API_URL+'/api/cupons?bairro_id='+(Number(($('bairro')||{}).value)||0)).then(function(r){return r.json()}).then(function(d){window.setCupons(d.cupons||[])}).catch(function(){}); }
 window.addEventListener('load', function(){carregarCuponsPublicos()});
@@ -614,7 +626,7 @@ window.addEventListener('popstate', function(){var stack=['auth-ov','cats-ov','p
 var _ttNavCount=0;function _ttPushState(){if(history.state&&history.state.tremPanel)return;history.pushState({tremPanel:true,seq:++_ttNavCount},'','#app-panel-'+_ttNavCount)}
 ['openCart','openOrders','openParceiros','abrirConta','openStore','abrirMensagensApp'].forEach(function(fn){var original=window[fn];if(typeof original==='function')window[fn]=function(){_ttPushState();return original.apply(this,arguments)}});
 window.openFavorites = openFavorites; window.renderCuponsPublicos = renderCuponsPublicos; window.carregarCuponsPublicos = carregarCuponsPublicos;
-function openCoupons(){if(!USUARIO){toast('Entre na sua conta para ver e salvar cupons.');openAuth('login');return;}var el=$('cupons-publicos');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+function openCoupons(){if(!USUARIO){toast('Entre na sua conta para ver e salvar cupons.');openAuth('login');return;}carregarCuponsPublicos();var el=$('cupons-publicos');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
 window.openCoupons=openCoupons;
 var _ttFavToggleBase=window.toggleFav;
 function toggleFav(id, ev) {
@@ -656,14 +668,16 @@ async function carregarHomeCfg() {
       var d = await r.json();
       var ICO = { promocao:'fa-percent', oferta:'fa-fire', propaganda:'fa-bullhorn' };
       (d.banners || []).forEach(function (b) {
-        if (b.tipo === 'destaque') cfg.anuncios.push({ titulo:b.titulo, texto:b.texto, imagem:b.imagem, loja_id:b.loja_id, loja_nome:b.loja_nome || '' });
-        else cfg.avisos.push({ titulo:b.titulo, sub:b.texto, icone:ICO[b.tipo] || 'fa-bullhorn', loja_id:b.loja_id, loja_nome:b.loja_nome || '' });
+        var item={id:b.id,titulo:b.titulo,texto:b.texto,imagem:b.imagem,loja_id:b.loja_id?Number(b.loja_id):0,loja_nome:b.loja_nome||'',ativo:true};
+        cfg.avisos.push(Object.assign(item,{sub:b.texto,icone:ICO[b.tipo]||'fa-bullhorn'}));
+        if(b.tipo==='destaque')cfg.anuncios.push(item);
       });
       cfg.avisos_on = cfg.avisos.length > 0;
       if (typeof window.TremAviso === 'function' && d.aviso) window.TremAviso(d.aviso);
     }
   } catch (_) {}
-  HOME_CFG = cfg; promoIdx = 0; renderCats(); render();
+  HOME_CFG = cfg; promoIdx = 0; renderCats(); render(); renderPromoBanner(); renderDestaque();
+  if(window.__ttDeepLinkLoja){var dl=window.__ttDeepLinkLoja;window.__ttDeepLinkLoja=0;setTimeout(function(){openStore(dl)},250);}
 }
 function vigente(x) { return x && x.ativo !== false && (!x.ate || x.ate >= hojeISO()); }
 function promosAtivos() {
@@ -679,21 +693,14 @@ function renderPromoBanner() {
   var hasFilter = ($('q').value || '').trim() || flt.open || flt.agenda || flt.top;
   if (hasFilter || !lista.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = '';
-  var p = lista[promoIdx % lista.length];
-  el.innerHTML = '<div class="promo-banner fade-up" onclick="clickPromo()">' +
-    (p.imagem ? '<img src="' + esc(midia(p.imagem)) + '" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;margin-right:8px">' : '<div class="promo-icon"><i class="fa-solid ' + esc(p.icone || 'fa-bullhorn') + '"></i></div>') +
-    '<div class="promo-body">' +
-      '<div class="promo-txt">' + esc(p.titulo) + '</div>' +
-      (p.sub ? '<div class="promo-sub">' + esc(p.sub) + '</div>' : '') +
-      '<div class="promo-sub"><i class="fa-solid fa-store"></i> ' + esc(p.loja_nome || (p.loja_id ? (LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)}) || {}).name || 'Loja participante' : 'Trem de Tudo')) + '</div>' +
-    '</div>' +
-    (lista.length > 1 ? '<i class="fa-solid fa-chevron-right" style="color:#0E5A30;font-size:12px"></i>' : '') +
-  '</div>';
+  el.innerHTML = '<div class="promo-track">' + lista.map(function(p){var nome=p.loja_nome||(p.loja_id?((LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)})||{}).name||'Loja participante'):'Trem de Tudo');return '<button type="button" class="promo-banner fade-up" onclick="clickPromo('+Number(p.loja_id||0)+','+Number(p.id||0)+')">'+(p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-icon-image">':'<span class="promo-icon"><i class="fa-solid '+esc(p.icone||'fa-bullhorn')+'"></i></span>')+'<span class="promo-body"><b class="promo-txt">'+esc(p.titulo)+'</b>'+(p.sub?'<span class="promo-sub">'+esc(p.sub)+'</span>':'')+'<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span><i class="fa-solid fa-chevron-right promo-arrow"></i></button>';}).join('')+'</div>';
 }
-function clickPromo() {
-  var l = promosAtivos(); var p = l.length ? l[promoIdx % l.length] : null;
-  if (p && p.loja_id) openStore(Number(p.loja_id)); else outraPromo();
+function clickPromo(lojaId,id) {
+  if(Number(lojaId)>0){window.__ttDeepLinkLoja=Number(lojaId);if(!$('store-ov').classList.contains('hidden'))return openStore(Number(lojaId));return openStore(Number(lojaId));}
+  var l=promosAtivos(),i=l.findIndex(function(p){return Number(p.id)===Number(id)});if(i>=0){promoIdx=(i+1)%l.length;renderPromoBanner();}
 }
+window.addEventListener('DOMContentLoaded',function(){var id=Number((new URLSearchParams(location.search)).get('loja'));if(id)window.__ttDeepLinkLoja=id;});
+window.addEventListener('load',function(){var id=Number((new URLSearchParams(location.search)).get('loja'));if(id){window.__ttDeepLinkLoja=id;setTimeout(function(){if(LOJAS.some(function(s){return Number(s.id)===id}))openStore(id);},700);}});
 function outraPromo() { var n = promosAtivos().length; if (n < 2) return; promoIdx = (promoIdx + 1) % n; renderPromoBanner(); }
 function iniciarPromo() {
   clearInterval(promoTimer);
@@ -724,10 +731,8 @@ function abrirConta() {
     '<div class="card row">' +
       '<div class="tile brand" id="perfil-avatar">' + (USUARIO.foto ? '<img src="'+esc(midia(USUARIO.foto))+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">' : esc(USUARIO.emoji_perfil || '👤')) + '</div>' +
       '<div class="grow"><div class="bold">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
-      '<label class="btn btn-soft btn-xs" for="cliente-avatar-input">Alterar foto/emoji</label><input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)"><select id="cliente-emoji" class="field" aria-label="Escolher emoji de perfil" onchange="salvarEmojiCliente(this.value)"><option value="">Escolher emoji</option><option>😀</option><option>😎</option><option>🥰</option><option>🐶</option><option>🐱</option><option>🌟</option><option>🍔</option><option>🚲</option></select>' +
-      '<div class="grow"><div class="bold">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
-      '<div class="tile brand"><i class="fa-solid fa-user"></i></div>' +
-      '<div class="grow"><div class="bold">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
+      '<label class="btn btn-soft btn-xs" for="cliente-avatar-input">Alterar foto</label><input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)"><select id="cliente-emoji" class="field" aria-label="Escolher emoji de perfil" onchange="salvarEmojiCliente(this.value)"><option value="">Emoji</option><option>😀</option><option>😎</option><option>🥰</option><option>🐶</option><option>🐱</option><option>🌟</option><option>🍔</option><option>🚲</option></select>' +
+      '<div class="grow"><div class="small muted">Foto ou emoji do perfil</div></div>' +
     '</div>' +
     '<div class="summary">' +
       '<div class="row between muted"><span>Bairro</span><span>' + esc(($('bairro').selectedOptions[0] || {}).textContent || 'Boa Vista') + '</span></div>' +
@@ -764,12 +769,12 @@ function renderAuth() {
     cad += '<div class="row"><div class="grow"><label class="label" for="a-cor">Cor da casa / portão (opcional)</label><input id="a-cor" class="field" placeholder="Portão azul" maxlength="60"></div><div class="grow"><label class="label" for="a-obs">Observação (opcional)</label><input id="a-obs" class="field" placeholder="Ex.: tocar interfone" maxlength="120"></div></div>';
   }
   $('auth-body').innerHTML =
-    cad +
+    '<div class="auth-form-content">' + cad +
     '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel" enterkeyhint="next"></div>' +
     '<div><label class="label" for="a-senha">Senha</label><input id="a-senha" class="field" type="password" placeholder="Minimo 6 caracteres" enterkeyhint="go"></div>' +
     '<button class="btn btn-primary btn-block" id="a-ok" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
     '<button class="btn btn-ghost btn-block" onclick="trocarAuth()">' + (entrar ? 'Nao tenho conta, quero criar' : 'Ja tenho conta, quero entrar') + '</button>' +
-    '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p>';
+    '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p></div>';
   ligarEnter('a-wa', enviarAuth);
   ligarEnter('a-senha', enviarAuth);
   if (!entrar && typeof TremCad !== 'undefined') { TremCad.ligarEndereco('a'); var cpfEl = $('a-cpf'); if (cpfEl) TremCad.ligarMascara('a-cpf', TremCad.mCPF); var waE = $('a-wa'); if (waE) TremCad.ligarMascara('a-wa', TremCad.mTel); }
@@ -952,29 +957,13 @@ function isFiltroAtivo() {
   return !!((($('q')||{}).value || '').trim() || flt.open || flt.agenda || flt.top);
 }
 function itensDestaque() {
-  var itens = [];
-  (HOME_CFG.anuncios || []).forEach(function (a) {
-    if (vigente(a) && String(a.titulo || '').trim()) itens.push({ tone:'ad', selo:'Oferta do dia', icone:'fa-bolt', titulo:a.titulo, sub:a.texto || '', imagem:a.imagem || '', loja:a.loja_id ? Number(a.loja_id) : 0, loja_nome:a.loja_nome || '' });
-  });
-  var lojas = LOJAS.filter(function (s) { return isHighlight(s) && (cat === 'Todos' || s.category === cat); });
-  lojas.forEach(function (s) {
-    var vip = /vip/i.test(String(s.pacote || ''));
-    itens.push({ tone: vip ? 'vip' : 'hot', selo: vip ? 'VIP' : 'Destaque', icone: vip ? 'fa-crown' : 'fa-fire', titulo:s.name, loja:s.id, s:s });
-  });
-  var real = itens.length > 0;
-  if (!real) {
-    LOJAS.filter(function (s) { return s.open && (cat === 'Todos' || s.category === cat); }).slice(0, 4).forEach(function (s) {
-      itens.push({ tone:'alta', selo:'Em alta', icone:'fa-arrow-trend-up', titulo:s.name, loja:s.id, s:s });
-    });
-  }
-  return { itens: itens, real: real };
+  var itens=LOJAS.filter(function(s){return /vip/i.test(String(s.pacote||s.plan||''))&&(cat==='Todos'||s.category===cat);}).slice(0,5).map(function(s){return {tone:'vip',selo:'VIP',icone:'fa-crown',titulo:s.name,loja:s.id,s:s};});
+  return {itens:itens,real:itens.length>0};
 }
 function ddCard(it, um) {
   var s = it.s, foto = (s && s.logo) || it.imagem || '', bg = foto ? '<img src="' + midia(foto) + '" alt="' + esc(it.titulo) + '" loading="lazy">' : '<i class="fa-solid ' + it.icone + ' dd-bgico"></i>';
   var meta = s
-    ? '<div class="hero-meta"><span><i class="fa-solid fa-star"></i>' + rate(s.rating || 0) + '</span>' +
-      '<span><i class="fa-solid fa-clock"></i>' + esc(String(s.time || '30 min').split(' - ')[0]) + '</span>' +
-      '<span><i class="fa-solid fa-motorcycle"></i>' + (s.fee ? brl(s.fee) : 'Grátis') + '</span></div>'
+    ? '<div class="hero-meta"><span><i class="fa-solid fa-star"></i>' + rate(s.rating || 0) + '</span></div>'
     : ((it.sub ? '<div class="dd-sub">' + esc(it.sub) + '</div>' : '') + (it.loja_nome ? '<div class="dd-sub"><i class="fa-solid fa-store"></i> ' + esc(it.loja_nome) + '</div>' : ''));
   var clique = it.loja ? ' onclick="openStore(' + it.loja + ')" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'){openStore(' + it.loja + ')}"' : '';
   return '<div class="dd-card dd-' + it.tone + '"' + clique + '>' +
@@ -983,38 +972,20 @@ function ddCard(it, um) {
     '<div class="hero-card-body"><h3>' + esc(it.titulo) + '</h3>' + meta + '</div></div>';
 }
 function renderDestaque() {
-  var sec = $('hl-sec'), caixa = $('hl'), dots = $('hl-dots');
-  if (!sec || !caixa) return;
-  if (isFiltroAtivo()) { sec.classList.add('hidden'); return; }
-  var r = itensDestaque(), itens = r.itens;
-  if (!itens.length) { sec.classList.add('hidden'); return; }
-
-  var bairro = ($('bairro-label') || {}).textContent || 'seu bairro';
-  $('hl-titulo').innerHTML = r.real
-    ? '<i class="fa-solid fa-fire dd-fogo"></i>Destaques em ' + esc(bairro)
-    : '<i class="fa-solid fa-arrow-trend-up" style="color:#00C853;margin-right:6px"></i>Em alta em ' + esc(bairro);
-
-  var paginas = [];
-  if (itens.length === 1) paginas.push([itens[0]]);
-  else for (var i = 0; i < itens.length; i += 2) paginas.push([itens[i], itens[i + 1] || itens[0]]);
-
-  caixa.className = 'dd-scroll';
-  caixa.innerHTML = paginas.map(function (p) {
-    return '<div class="dd-page' + (p.length === 1 ? ' um' : '') + '">' + p.map(function (it) { return ddCard(it); }).join('') + '</div>';
-  }).join('');
-
-  if (paginas.length > 1) {
-    dots.style.display = '';
-    dots.className = 'hero-dots';
-    dots.innerHTML = paginas.map(function (_, i) {
-      return '<button class="hero-dot' + (i === 0 ? ' on' : '') + '" onclick="scrollHeroTo(' + i + ')" aria-label="Ir para ' + (i + 1) + '"></button>';
-    }).join('');
-    syncHeroDots();
-  } else { dots.style.display = 'none'; dots.innerHTML = ''; }
-
-  var outroBtn = document.querySelector('#hl-sec .row button');
-  if (outroBtn) outroBtn.style.display = paginas.length > 1 ? '' : 'none';
+  var sec=$('hl-sec'),caixa=$('hl'),dots=$('hl-dots');
+  if(destaqueTimer){clearInterval(destaqueTimer);destaqueTimer=null;}
+  if(!sec||!caixa)return;
+  if(isFiltroAtivo()){sec.classList.add('hidden');return;}
+  var itens=itensDestaque().itens;
+  if(!itens.length){sec.classList.add('hidden');return;}
+  caixa.className='hero-scroll';
+  caixa.innerHTML=itens.map(function(it){return ddCard(it);}).join('');
+  if(dots){dots.style.display='none';dots.innerHTML='';}
+  sec.setAttribute('aria-label','Lojas VIP');
   sec.classList.remove('hidden');
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!caixa.dataset.vipScroll){caixa.dataset.vipScroll='1';caixa.addEventListener('scroll',function(){pausarDestaque(5)},{passive:true});}
+  destaqueTimer=setInterval(function(){if(document.hidden||Date.now()<destaquePausa||Date.now()<(window.__ttVipLockUntil||0)||!caixa.clientWidth)return;var end=caixa.scrollWidth-caixa.clientWidth;if(end<8)return;if(caixa.scrollLeft>=end-8)caixa.scrollTo({left:0,behavior:'smooth'});else caixa.scrollBy({left:Math.max(180,caixa.clientWidth*.68),behavior:'smooth'});},4500);
 }
 function _heroPaginas() { var el = $('hl'); return el ? el.querySelectorAll('.dd-page').length : 0; }
 function _heroAtual() { var el = $('hl'); if (!el || !el.clientWidth) return 0; return Math.round(el.scrollLeft / el.clientWidth); }
@@ -1033,6 +1004,7 @@ function outroDestaque() {
 function pausarDestaque(seg) { destaquePausa = Date.now() + (seg * 1000); }
 function iniciarDestaque() {
   clearInterval(destaqueTimer);
+  renderDestaque();
   var el = $('hl'); if (!el) return;
   if (!_heroListenersAtivos) {
     el.addEventListener('mouseenter', function () { destaquePausa = Date.now() + 600000; });
@@ -1276,8 +1248,16 @@ async function enviarSolicitacao() {
 
 /* ===================== PAGINA DA LOJA ===================== */
 async function openStore(id) {
-  var s = LOJAS.find(function (x) { return x.id === id; });
-  if (!s) return;
+  var s = LOJAS.find(function (x) { return Number(x.id) === Number(id); });
+  if (!s && MODO_API) {
+    var bairroAntigo=$('bairro').value;
+    if(bairroAntigo!=='cidade'){
+      $('bairro').value='cidade';atualizarRotuloArea();
+      try{var todas=await tremApi.lojas(0);LOJAS=(todas.lojas||[]).map(lojaApi);s=LOJAS.find(function(x){return Number(x.id)===Number(id)});}catch(_){}
+      $('bairro').value=bairroAntigo;atualizarRotuloArea();carregarLojas();
+    }
+  }
+  if (!s) { toast('Esta loja não está disponível no bairro selecionado.'); return; }
 
   try {
     var d = await tremApi.lojaDetalhe(id);
@@ -1471,7 +1451,8 @@ function renderCart() {
       '<div class="row between muted"><span>Subtotal</span><span>' + brl(sub) + '</span></div>' +
       '<div class="row between muted"><span>Entrega</span><span>' + (fee === 0 ? 'Gratis' : brl(fee)) + '</span></div>' +
       (cupomDesconto?'<div class="row between muted"><span>Desconto</span><span>−'+brl(cupomDesconto/100)+'</span></div>':'')+'<div class="row between total"><span>Total</span><span>' + brl(Math.max(0,sub + fee-cupomDesconto)) + '</span></div></div>' +
-    '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : (pay === 'Dinheiro' ? 'Enviar pedido para a loja' : 'Ja paguei - enviar pedido')) + '</button>' +
+    '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : (pay === 'Dinheiro' ? 'Enviar pedido · '+brl(Math.max(0,sub+fee-cupomDesconto)) : 'Já paguei · '+brl(Math.max(0,sub+fee-cupomDesconto))+' e enviar pedido')) + '</button>' +
+    (cupomDesconto?'<p class="small muted center">Total cobrado após o cupom: <b>'+brl(Math.max(0,sub+fee-cupomDesconto))+'</b></p>':'') +
     '<p class="small muted center">Voce recebe um codigo de 4 digitos. Informe esse codigo na entrega.</p>';
   var a = $('addr');
   if (a) ligarEnter('addr', sendOrder);

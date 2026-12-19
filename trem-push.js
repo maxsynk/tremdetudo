@@ -31,7 +31,9 @@
     document.head.appendChild(st);
     var b = document.createElement('button'); b.id = 'tt-push-btn'; b.type = 'button'; b.innerHTML = '<i class="fa-solid fa-bell"></i> Ativar avisos';
     b.setAttribute('aria-label', 'Ativar notificações do Trem de Tudo');
-    b.onclick = ativar; top.appendChild(b); atualizarBotao();
+    b.onclick = ativar; top.appendChild(b);
+    var g=document.createElement('button');g.id='tt-push-manage';g.type='button';g.className='btn btn-ghost btn-xs hidden';g.textContent='Gerenciar avisos';g.onclick=gerenciarAvisos;top.appendChild(g);
+    atualizarBotao();
     if (papel === 'gestor') {
       var t = document.createElement('button'); t.id = 'tt-push-test'; t.type = 'button'; t.className = 'btn btn-ghost btn-xs hidden';
       t.setAttribute('aria-label','Enviar notificação Push de teste do Gestor');
@@ -55,11 +57,25 @@
     try {
       var reg = await limite(regAtual(), 14000, 'O serviço de notificações não respondeu. Atualize a página e tente novamente.'), sub = await limite(reg.pushManager.getSubscription(), 7000, 'Não consegui consultar a inscrição deste dispositivo.');
       b.classList.toggle('ativo', !!sub);
-      b.innerHTML = sub ? '<i class="fa-solid fa-bell"></i> Avisos ativos' : '<i class="fa-regular fa-bell"></i> Ativar avisos';
-      b.disabled = !!sub;
-      b.setAttribute('aria-label', sub ? 'Notificações já ativadas neste dispositivo' : 'Ativar notificações do Trem de Tudo');
+      b.innerHTML = '<i class="fa-regular fa-bell"></i> Ativar avisos';
+      b.disabled = false;
+      b.classList.toggle('hidden',!!sub);
+      b.setAttribute('aria-label', 'Ativar notificações do Trem de Tudo');
+      var ger=document.getElementById('tt-push-manage');if(ger)ger.classList.toggle('hidden',!sub);
       var teste = document.getElementById('tt-push-test'); if (teste && papel === 'gestor') teste.classList.toggle('hidden', !sub);
     } catch (e) { b.disabled = false; }
+  }
+  async function gerenciarAvisos(){
+    if(!('serviceWorker' in navigator))return;
+    try{
+      var reg=await regAtual(),sub=await reg.pushManager.getSubscription();
+      if(!sub){await atualizarBotao();return;}
+      var ok=confirm('As notificações estão ativas neste dispositivo. Deseja desativá-las?');
+      if(!ok)return;
+      if(window.api&&api.pushRemover)await api.pushRemover(sub.endpoint);
+      await sub.unsubscribe();toast('Notificações desativadas neste dispositivo.');
+    }catch(e){toast(e.message||'Não foi possível alterar as notificações.');}
+    await atualizarBotao();
   }
   async function ativar() {
     var b = document.getElementById('tt-push-btn'); if (b) b.disabled = true;
@@ -82,7 +98,7 @@
         toast('Notificações ativadas neste dispositivo.');
       } else toast('As notificações já estão ativadas neste dispositivo.');
     } catch (e) { toast(e.message || 'Não consegui configurar as notificações.'); }
-    finally { if (b) { b.disabled = false; b.innerHTML = '<i class="fa-regular fa-bell"></i> Ativar avisos'; } await atualizarBotao(); }
+    finally { if (b) { b.disabled = false; } await atualizarBotao(); }
   }
   function acompanharCarrinho(itens) {
     clearTimeout(timerCarrinho);
@@ -94,6 +110,6 @@
       } catch (_) {}
     }, 900);
   }
-  window.TremPush = { atualizar: atualizarBotao, testar: function () { return api.pushTeste(); }, acompanharCarrinho: acompanharCarrinho };
+  window.TremPush = { atualizar: atualizarBotao, testar: function () { return api.pushTeste(); }, acompanharCarrinho: acompanharCarrinho, gerenciar: gerenciarAvisos };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarBotao, { once: true }); else montarBotao();
 })();
