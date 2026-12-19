@@ -43,7 +43,7 @@
 .brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}
 </style>
 
-<style>.tabbar{display:grid!important;grid-template-columns:repeat(3,1fr)!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important}</style>
+<style>.tabbar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
 
 <!-- ================= UPGRADE "bairro vivo" v2 ================= -->
 <style>
@@ -275,6 +275,8 @@
   <!-- Trilhas de lojas -->
   <div id="trails"></div>
 
+  <section id="cupons-publicos" class="sec hidden" aria-label="Cupons disponíveis"></section>
+
   <div class="sec">
     <div class="row between"><h2 class="h2">Comercio e servicos</h2><span class="small muted" id="count"></span></div>
   </div>
@@ -292,6 +294,7 @@
     <button class="tab on" onclick="goHome()"><i class="fa-solid fa-house"></i>Inicio</button>
     <button class="tab" onclick="openOrders()"><i class="fa-solid fa-receipt"></i>Pedidos<span class="dot-new hidden" id="orders-dot"></span></button>
     <button class="tab" onclick="openParceiros()"><i class="fa-solid fa-store"></i>Parceiros</button>
+    <button class="tab" onclick="openFavorites()"><i class="fa-solid fa-heart"></i>Favoritos</button>
   </nav>
 
   <div class="cartbar hidden" id="cartbar" onclick="openCart()">
@@ -451,7 +454,7 @@ function lojaApi(l) {
     fee: (l.taxa_entrega_centavos || 0) / 100,
     min: (l.pedido_minimo_centavos || 0) / 100,
     logo: l.logo || null, bairro: l.bairro || '',
-    rating: l.nota || l.avaliacao || 4.8, reviews: l.avaliacoes || 0,
+    rating: l.nota || l.avaliacao || 4.8, reviews: l.avaliacoes || 0, reviewsList: l.avaliacoes_comentadas || [],
     dist: l.distancia || '-', time: l.tempo || l.tempo_estimado || '30 min', paid: true,
     pix: l.chave_pix || '', link: l.link_pagamento || '', cash: !!l.aceita_dinheiro, cashMax: (l.dinheiro_max_centavos || 0) / 100,
     sections: [], services: [], slots: []
@@ -548,6 +551,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 async function trocarBairro() {
   salvarAreaVitrine();
+  carregarCuponsPublicos();
   atualizarRotuloArea();
   if (MODO_API) {
     await carregarLojas();
@@ -576,6 +580,30 @@ function getFavs() {
   try { return JSON.parse(localStorage.getItem('tt:favs') || '[]'); } catch (_) { return []; }
 }
 function isFav(id) { return getFavs().indexOf(Number(id)) >= 0; }
+function openFavorites() {
+  window.__ttFavoritesOpen = true;
+  window.__ttFavoritesOpen = true;
+  var fav = getFavs(), lojas = LOJAS.filter(function (l) { return fav.indexOf(Number(l.id)) >= 0; });
+  var host = $('list');
+  $('list').scrollIntoView({ behavior:'smooth', block:'start' });
+  if (!fav.length) { host.innerHTML = '<div class="empty"><i class="fa-solid fa-heart"></i><div class="bold">Seus favoritos aparecem aqui</div><div class="small">Toque no coração de uma loja para guardá-la.</div></div>'; return; }
+  if (!lojas.length && MODO_API) { host.innerHTML = '<div class="empty"><i class="fa-solid fa-heart"></i><div class="bold">Carregando favoritos</div><div class="small">Atualize a lista para ver as lojas salvas.</div></div>'; carregarLojas().then(openFavorites); return; }
+  host.innerHTML = lojas.length ? lojas.map(storeRow).join('') : '<div class="empty">Nenhuma loja favorita está disponível neste bairro.</div>';
+  $('count').textContent = lojas.length + ' favorita(s)';
+}
+window.openFavorites = openFavorites; window.storeRow = storeRow; window.setCupons = function (items) { window.CUPONS_PUBLICOS = items || []; renderCuponsPublicos(); };
+function renderCuponsPublicos() {
+  var el = $('cupons-publicos'), cs = window.CUPONS_PUBLICOS || [];
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.innerHTML = '<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons no seu bairro</h2>' + (cs.length ? '<div class="list">' + cs.map(function(c){return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Válido em lojas participantes')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></article>';}).join('')+'</div>' : '<p class="small muted">As lojas ainda não publicaram cupons ativos.</p>');
+} window.renderCuponsPublicos = renderCuponsPublicos; window.CUPONS_PUBLICOS = [];
+function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return; fetch(API_URL+'/api/cupons?bairro_id='+(Number(($('bairro')||{}).value)||0)).then(function(r){return r.json()}).then(function(d){window.setCupons(d.cupons||[])}).catch(function(){}); }
+window.addEventListener('load', function(){carregarCuponsPublicos()});
+window.addEventListener('popstate', function(){var stack=['auth-ov','cats-ov','parceiros-ov','orders-ov','cart-ov','store-ov'];for(var i=0;i<stack.length;i++){var el=$(stack[i]);if(el&&!el.classList.contains('hidden')){el.classList.add('hidden');return}}});
+var _ttNavCount=0;function _ttPushState(){if(history.state&&history.state.tremPanel)return;history.pushState({tremPanel:true,seq:++_ttNavCount},'','#app-panel-'+_ttNavCount)}
+['openCart','openOrders','openParceiros','abrirConta','openStore'].forEach(function(fn){var original=window[fn];if(typeof original==='function')window[fn]=function(){_ttPushState();return original.apply(this,arguments)}});
+window.openFavorites = openFavorites; window.renderCuponsPublicos = renderCuponsPublicos; window.carregarCuponsPublicos = carregarCuponsPublicos;
 function toggleFav(id, ev) {
   if (ev) { ev.stopPropagation(); ev.preventDefault(); }
   var f = getFavs();
@@ -589,7 +617,8 @@ function toggleFav(id, ev) {
     var ic = btn.querySelector('i');
     if (ic) ic.className = 'fa-' + (eraFav ? 'regular' : 'solid') + ' fa-heart';
   });
-  toast(eraFav ? 'Removido dos favoritos' : 'Adicionado aos favoritos ❤️');
+  toast(eraFav ? 'Removido dos favoritos' : 'Adicionado aos favoritos');
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#list') && window.__ttFavoritesOpen) openFavorites();
 }
 
 /* ===================== SAUDAÇÃO ===================== */
@@ -848,6 +877,7 @@ function storeRow(s) {
   var sub = s.type === 'agenda' ? (s.time || 'Agenda')
     : ((s.time || '') + (s.fee ? ' - Entrega ' + brl(s.fee) : ' - Entrega gratis'));
   var fav = isFav(s.id);
+  var reviews = (s.reviewsList || []).filter(function (a) { return a.comentario && String(a.comentario).trim(); }).slice(0, 2);
   return '<div class="store ' + (s.open ? '' : 'closed') + '" onclick="openStore(' + s.id + ')">' +
       marcaDaLoja(s, 'marca lg') +
       '<div class="grow">' +
@@ -860,6 +890,7 @@ function storeRow(s) {
           (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') +
           (s.type === 'agenda' ? '<span class="tag">Agenda</span>' : '') +
         '</div>' +
+        (reviews.length ? '<div class="store-reviews" style="width:100%;padding-left:8px">' + reviews.map(function (a) { return '<div class="xs"><span style="color:#f5a623">' + '★'.repeat(Math.max(1, Math.min(5, Number(a.nota) || 0))) + '</span> ' + esc(a.comentario) + '</div>'; }).join('') + '</div>' : '') +
       '</div>' +
       '<button class="fav-btn ' + (fav ? 'on' : '') + '" data-store="' + s.id + '" onclick="toggleFav(' + s.id + ', event)" aria-label="Favoritar">' +
         '<i class="fa-' + (fav ? 'solid' : 'regular') + ' fa-heart"></i>' +
@@ -1096,7 +1127,7 @@ function renderSejaParceiro() {
     '</div>';
 }
 
-function goHome() { closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
+function goHome() { window.__ttFavoritesOpen=false; closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
 
 /* ===================== SOLICITAR ACESSO AO GESTOR ===================== */
 function abrirSolicitarAcesso() {
@@ -1248,6 +1279,7 @@ async function openStore(id) {
   var info = s.type === 'produtos'
     ? [['Nota', '* ' + rate(s.rating || 0)], ['Tempo', s.time || '30 min'], ['Entrega', s.fee ? brl(s.fee) : 'Gratis']]
     : [['Nota', '* ' + rate(s.rating || 0)], ['Distancia', s.dist || '-'], ['Tipo', 'Agenda']];
+  var reviewsHtml = s.reviewsList && s.reviewsList.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2">Avaliações dos clientes</h2>' + s.reviewsList.slice(0,8).map(function(a){return '<article class="card stack"><div style="color:#f5a623">'+'★'.repeat(Math.max(1,Math.min(5,Number(a.nota)||0)))+'</div>'+(a.cliente_nome?'<b class="small">'+esc(a.cliente_nome)+'</b>':'')+(a.comentario?'<div class="small">'+esc(a.comentario)+'</div>':'')+'<div class="xs muted">'+esc(String(a.criado_em||'').slice(0,10))+'</div>'+(a.resposta_loja?'<div class="notice"><b>Resposta da loja</b><div class="small">'+esc(a.resposta_loja)+'</div></div>':'')+'</article>';}).join('')+'</section>' : '';
 
   var h = '<div style="padding:20px 16px 16px">' +
       '<div class="row" style="align-items:flex-start">' + marcaDaLoja(s, 'marca lg') +
@@ -1306,6 +1338,7 @@ async function openStore(id) {
     '</div>';
   }
 
+  h += reviewsHtml;
   $('s-body').innerHTML = h;
   $('s-body').scrollTop = 0;
   $('store-ov').classList.remove('hidden');

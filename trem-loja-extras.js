@@ -6,6 +6,16 @@
   var D = function (s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '-'; };
   var info = null, bloqueioAberto = false, msgAberta = false;
 
+  window.criarCupomLoja = async function () {
+    var codigo=($('lc-codigo').value||'').trim(), valor=Number($('lc-valor').value), tipo=$('lc-tipo').value;
+    if(!codigo||!valor)return toast('Informe o código e o desconto.');
+    try {
+      await tremIr('/api/comerciante/cupons',{method:'POST',body:{codigo:codigo,titulo:$('lc-titulo').value,descricao:$('lc-desc').value,tipo:tipo,valor:valor,pedido_minimo_centavos:Math.round((Number($('lc-minimo').value)||0)*100),fim:$('lc-fim').value||null}});
+      toast('Cupom publicado para sua loja.'); $('lc-codigo').value=''; $('lc-titulo').value=''; $('lc-desc').value=''; $('lc-valor').value=''; carregarCuponsLoja();
+    } catch(e) { toast(e.message||'Não foi possível publicar o cupom.'); }
+  };
+  async function carregarCuponsLoja(){var el=$('lc-lista');if(!el)return;try{var d=await tremIr('/api/comerciante/cupons');el.innerHTML=(d.cupons||[]).map(function(c){return '<div class="row between sep"><span><b>'+esc(c.codigo)+'</b><small class="muted"> '+esc(c.titulo)+'</small></span><span class="tag '+(c.ativo?'ok':'')+'">'+(c.ativo?'Ativo':'Pausado')+'</span></div>';}).join('')||'<p class="xs muted">Nenhum cupom criado.</p>';}catch(e){el.innerHTML='<p class="xs muted">'+esc(e.message||'Não foi possível carregar cupons.')+'</p>';}} window.carregarCuponsLoja=carregarCuponsLoja; setTimeout(carregarCuponsLoja,1200); window.addEventListener('load',carregarCuponsLoja);
+
   var css = document.createElement('style');
   css.textContent = '.lx-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin:10px 0;animation:lxIn .4s both}' +
     '.lx-bar.warn{border-color:var(--brand);background:var(--brand-soft)}.lx-bar.bad{border-color:var(--bad);background:var(--bad-soft)}' +

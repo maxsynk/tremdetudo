@@ -27,21 +27,22 @@
   function montarBotao() {
     var top = document.querySelector('.topbar'); if (!top || document.getElementById('tt-push-btn')) return;
     var st = document.createElement('style');
-    st.textContent = '#tt-push-btn{border:1px solid var(--line);border-radius:999px;padding:7px 10px;background:var(--surface);color:var(--ink);font-size:11px;font-weight:700;white-space:nowrap}#tt-push-btn.ativo{color:var(--brand-text);border-color:var(--brand-line);background:var(--brand-soft)}';
+    st.textContent = '#tt-push-btn{border:1px solid var(--line);border-radius:999px;padding:7px 10px;background:var(--surface);color:var(--ink);font-size:11px;font-weight:700;white-space:nowrap}#tt-push-btn.ativo{color:var(--brand-text);border-color:var(--brand-line);background:var(--brand-soft)}#tt-push-test{white-space:nowrap}@media(max-width:480px){#tt-push-btn,#tt-push-test{font-size:10px;padding:6px 7px}}';
     document.head.appendChild(st);
     var b = document.createElement('button'); b.id = 'tt-push-btn'; b.type = 'button'; b.innerHTML = '<i class="fa-solid fa-bell"></i> Ativar avisos';
     b.setAttribute('aria-label', 'Ativar notificações do Trem de Tudo');
     b.onclick = ativar; top.appendChild(b); atualizarBotao();
-    if (papel === 'gestor') {
+    {
       var t = document.createElement('button'); t.id = 'tt-push-test'; t.type = 'button'; t.className = 'btn btn-ghost btn-xs hidden';
+      t.setAttribute('aria-label','Enviar notificação Push de teste deste perfil');
       t.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Testar Push';
       t.onclick = async function () {
         t.disabled = true;
         try {
           var r = await api.pushTeste(), s = r && r.resultado || {};
           if (s.aceitas) toast('Teste Push aceito pelo serviço para este dispositivo. Confira as notificações do sistema.');
-          else toast('Teste sem entrega: ' + (s.falhas ? 'houve falha no envio.' : 'este perfil não tem uma inscrição ativa.'));
-        } catch (e) { toast(e.message || 'Não consegui enviar o teste Push.'); }
+          else toast('Teste sem entrega: '+(s.sem_inscricao ? 'este dispositivo não tem inscrição ativa.' : 'houve falha no envio.'));
+        } catch(e) { toast(e.message||'Não consegui enviar o teste Push.'); }
         finally { t.disabled = false; }
       };
       top.appendChild(t);

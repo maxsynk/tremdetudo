@@ -89,6 +89,9 @@
     await go(async function () {
       await lojas();
       var bn = (await tremIr('/api/gestor/banners')).banners || [], av = (await tremIr('/api/gestor/avisos')).avisos || [], cups=(await tremIr('/api/gestor/cupons')).cupons||[], pushSum=await tremIr('/api/gestor/push/resumo');
+      var hojeDiv = new Date().toISOString().slice(0,10);
+      bn = bn.filter(function(b){ return Number(b.ativo)===1 && (!b.inicio || String(b.inicio).slice(0,10)<=hojeDiv) && (!b.fim || String(b.fim).slice(0,10)>=hojeDiv); });
+      bn.sort(function(a,b){return String(a.fim||'9999').localeCompare(String(b.fim||'9999'));});
       var h = '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b>Como funciona a divulgação</b><div class="xs">Propaganda, promoção, oferta e destaque aparecem na vitrine do app entre as datas escolhidas. Vincule uma loja para identificar o anunciante; escolha um bairro para limitar a exibição àquela região, ou deixe geral. Valores registrados aqui são controle comercial, não cobrança automática. O Push de campanha por bairro alcança clientes logados naquele bairro.</div></div></div>' +
         '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-bullhorn"></i> Nova propaganda / promoção</b><button class="gx-i" title="Ajuda sobre divulgação" onclick="alert(\'Escolha o formato, identifique o anunciante e defina período e bairro. Promoções podem ser orgânicas; o valor é um registro manual. Para uma oferta com preço reduzido, configure também o preço no catálogo da loja.\')">i</button></div>' +
         '<select id="dv-tipo" class="field"><option value="propaganda">Propaganda paga</option><option value="promocao">Promoção</option><option value="oferta">Oferta</option><option value="destaque">Destaque do dia</option></select>' +
