@@ -1,13 +1,13 @@
-/* trem-splash.js v9 — anti-loop de SW, some em ~1.8s, chave nova */
+/* trem-splash.js v10 — splash acompanha a animação completa da marca */
 (function () {
   'use strict';
-  try { console.info('[splash] v9 iniciando'); } catch (_) {}
+  try { console.info('[splash] v10 iniciando'); } catch (_) {}
 
   var CFG = {
-    tempo: 4800,           // ms após load (animação do SVG dura ~2,8s)
-    tempoReduzido: 1500,    // quem usa "reduzir movimento"
-    limite: 6000,          // timeout absoluto
-    tagline: 'Tem de tudo quanto é trem, UAI!',
+    tempo: 3900,           // após load: dá margem para concluir a animação SVG de 2,8s
+    tempoReduzido: 3900,    // a animação da marca completa também com movimento reduzido
+    limite: 10000,         // timeout absoluto, somente como proteção
+    tagline: 'Tem tudo quanto é trem',
     svgEscuro: 'splash_trem_de_tudo-v6.svg',
     svgClaro: 'splash_trem_de_tudo-v6-claro.svg',
     mostrarLogo: true,
@@ -45,8 +45,8 @@
 
   /* ===== CSS ===== */
   var css =
-    '#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:transparent;transition:opacity .45s,visibility .45s}' +
-    '#splash.claro{background:transparent}' +
+    '#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg,#fff);transition:opacity .45s,visibility .45s}' +
+    '#splash.claro{background:var(--bg,#fff)}' +
     '#splash img{width:min(620px,88vw);height:auto}' +
     '#splash .tagline{font-size:15px;font-weight:600;color:#fff;letter-spacing:.02em;text-align:center;padding:0 20px}' +
     '#splash.claro .tagline{color:#333}' +
@@ -78,7 +78,7 @@
   window.addEventListener('load', syncSplash);
 
   /* ===== Decide se mostra ===== */
-  var chave = 'splash-v9-' + ((location.pathname.split('/').pop().replace(/\?.*$/, '')) || 'index');
+  var chave = 'splash-v10-' + ((location.pathname.split('/').pop().replace(/\?.*$/, '')) || 'index');
   var visto = false;
   try { visto = sessionStorage.getItem(chave) === '1'; } catch (_) {}
   if (visto) {
@@ -117,9 +117,6 @@
       try { s.classList.add('hide'); } catch (_) {}
       setTimeout(function () { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (_) {} }, 500);
     }
-    s.addEventListener('click', fim);
-    s.addEventListener('touchstart', fim, { passive: true });
-
     if (document.readyState === 'complete') {
       setTimeout(fim, reduz ? CFG.tempoReduzido : CFG.tempo);
     } else {

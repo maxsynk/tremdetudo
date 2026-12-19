@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#4A148C">
+<meta name="theme-color" content="#00C853">
 <title>Painel do Gestor | Trem de Tudo</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -39,19 +39,12 @@ document.addEventListener('change', function (ev) {
 });
 </script>
 <link rel="manifest" href="manifest-gestor.webmanifest">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#00C853">
 <meta name="mobile-web-app-capable" content="yes">\n<meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gestor | Trem de Tudo">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>
-.gestor-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;overflow:visible}
-.gestor-topbar .brand{min-width:0}.gestor-marca{display:flex;flex-direction:column;line-height:1.1;background:none!important;color:var(--ink);padding:0!important;box-shadow:none!important}
-.gestor-marca strong{font-size:17px;letter-spacing:-.03em}.gestor-marca span{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
-.gestor-titulo-pagina{justify-self:center;text-align:center;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.gestor-acoes-topo{display:flex;justify-content:flex-end;gap:6px}.gestor-apps{overflow-x:auto;padding:4px 0}.bairro-acoes{display:flex;gap:6px;align-items:center}
-@media(max-width:540px){.gestor-topbar{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.gestor-titulo-pagina{grid-column:1/-1;grid-row:2;justify-self:center}.gestor-topbar .brand{grid-column:1;grid-row:1}.gestor-acoes-topo{grid-column:2;grid-row:1}.gestor-marca strong{font-size:15px}}
-</style>
+<style>.gestor-apps{overflow-x:auto;padding:4px 0}.bairro-acoes{display:flex;gap:6px;align-items:center}</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -60,10 +53,10 @@ document.addEventListener('change', function (ev) {
 
 <div class="app largo" style="padding-bottom:32px">
 
-  <header class="topbar gestor-topbar" id="topbar">
+  <header class="topbar brand-grid" id="topbar">
     <div class="brand" id="brand"></div>
-    <div class="gestor-titulo-pagina">Painel do Gestor</div>
-    <div class="gestor-acoes-topo">
+    <div class="brand-page-title">Painel do Gestor</div>
+    <div class="brand-actions">
       <button class="iconbtn install-btn hidden" id="btn-instalar-gestor" onclick="__instalarApp()" aria-label="Instalar o Gestor"><i class="fa-solid fa-download"></i></button>
       <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
     </div>
@@ -307,7 +300,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<div class="gestor-marca"><strong>Trem de Tudo</strong><span>Tem tudo quanto é trem</span></div>';
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem tudo quanto é trem</span></span>';
   $('tab-lojas').appendChild($('tab-nova'));
   $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '<option value="__outro">+ Outro tipo...</option>';
   pintarFiltros(); pintarFiltrosEnt(); trocarTab('lojas');

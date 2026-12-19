@@ -29,7 +29,7 @@
 })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#00C853">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Trem de Tudo">
@@ -226,9 +226,10 @@
 
 <div class="app">
 
-  <header class="topbar" id="topbar">
+  <header class="topbar brand-grid" id="topbar">
     <div class="brand" id="brand"></div>
-    <div class="row" style="gap:4px">
+    <div class="brand-page-title">Vitrine</div>
+    <div class="brand-actions">
       <button class="iconbtn install-btn hidden" id="btn-instalar" onclick="__instalarApp()" aria-label="Instalar o Trem de Tudo"><i class="fa-solid fa-download"></i></button>
       <button class="iconbtn" onclick="abrirConta()" aria-label="Conta"><i class="fa-solid fa-user"></i></button>
       <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
@@ -512,7 +513,7 @@ async function cairParaPrototipo() {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem tudo quanto é trem</span></span>';
   renderCats(); renderChips();
 
   window.addEventListener('scroll', function () {
