@@ -10,7 +10,7 @@
       }
       .t-white {
         fill: none;
-        stroke: #00C853;
+        stroke: #FFFFFF;
         stroke-width: 10.5;
         stroke-linejoin: round;
         stroke-linecap: round;
@@ -25,10 +25,6 @@
       }
       .txt-white {
         fill: #FFFFFF;
-        stroke: #00C853;
-        stroke-width: 3.4;
-        stroke-linejoin: round;
-        paint-order: stroke fill;
         font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         font-weight: 800;
         font-style: italic;
