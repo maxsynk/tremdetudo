@@ -27,14 +27,14 @@
   function montarBotao() {
     var top = document.querySelector('.topbar'); if (!top || document.getElementById('tt-push-btn')) return;
     var st = document.createElement('style');
-    st.textContent = '#tt-push-btn{border:1px solid var(--line);border-radius:999px;padding:7px 10px;background:var(--surface);color:var(--ink);font-size:11px;font-weight:700;white-space:nowrap}#tt-push-btn.ativo{color:var(--brand-text);border-color:var(--brand-line);background:var(--brand-soft)}#tt-push-test{white-space:nowrap}@media(max-width:480px){#tt-push-btn,#tt-push-test{font-size:10px;padding:6px 7px}}';
+    st.textContent = '#tt-push-btn{border:1px solid var(--line);border-radius:999px;padding:5px 8px;background:var(--surface);color:var(--ink);font-size:10px;font-weight:700;white-space:nowrap}#tt-push-btn.ativo{color:var(--brand-text);border-color:var(--brand-line);background:var(--brand-soft)}#tt-push-test{white-space:nowrap}@media(max-width:480px){#tt-push-btn,#tt-push-test{font-size:9px;padding:4px 6px}}';
     document.head.appendChild(st);
     var b = document.createElement('button'); b.id = 'tt-push-btn'; b.type = 'button'; b.innerHTML = '<i class="fa-solid fa-bell"></i> Ativar avisos';
     b.setAttribute('aria-label', 'Ativar notificações do Trem de Tudo');
     b.onclick = ativar; top.appendChild(b); atualizarBotao();
-    {
+    if (papel === 'gestor') {
       var t = document.createElement('button'); t.id = 'tt-push-test'; t.type = 'button'; t.className = 'btn btn-ghost btn-xs hidden';
-      t.setAttribute('aria-label','Enviar notificação Push de teste deste perfil');
+      t.setAttribute('aria-label','Enviar notificação Push de teste do Gestor');
       t.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Testar Push';
       t.onclick = async function () {
         t.disabled = true;
@@ -46,6 +46,8 @@
         finally { t.disabled = false; }
       };
       top.appendChild(t);
+    } else {
+      var presente = document.getElementById('tt-push-test'); if (presente) presente.remove();
     }
   }
   async function atualizarBotao() {
@@ -56,7 +58,7 @@
       b.innerHTML = sub ? '<i class="fa-solid fa-bell"></i> Avisos ativos' : '<i class="fa-regular fa-bell"></i> Ativar avisos';
       b.disabled = !!sub;
       b.setAttribute('aria-label', sub ? 'Notificações já ativadas neste dispositivo' : 'Ativar notificações do Trem de Tudo');
-      var teste = document.getElementById('tt-push-test'); if (teste) teste.classList.toggle('hidden', !sub);
+      var teste = document.getElementById('tt-push-test'); if (teste && papel === 'gestor') teste.classList.toggle('hidden', !sub);
     } catch (e) { b.disabled = false; }
   }
   async function ativar() {

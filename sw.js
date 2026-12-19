@@ -25,6 +25,11 @@ self.addEventListener('push', (event) => {
     const options = {
       body: String(d.body || 'Há novidades no seu bairro.').slice(0, 240),
       icon: './icon-192.png', badge: './icon-192.png',
+      image: d.image ? String(d.image).slice(0, 500) : undefined,
+      actions: [],
+      timestamp: Date.now(),
+      vibrate: [120, 60, 120],
+      requireInteraction: false,
       tag: String(d.tag || 'trem-' + Date.now()).slice(0, 100),
       renotify: false, data: { url: String(d.url || './index.html') }
     };

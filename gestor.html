@@ -55,7 +55,6 @@ document.addEventListener('change', function (ev) {
 
   <header class="topbar brand-grid" id="topbar">
     <div class="brand" id="brand"></div>
-    <div class="brand-page-title">Painel do Gestor</div>
     <div class="brand-actions">
       <button class="iconbtn install-btn hidden" id="btn-instalar-gestor" onclick="__instalarApp()" aria-label="Instalar o Gestor"><i class="fa-solid fa-download"></i></button>
       <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
@@ -300,7 +299,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
-  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem tudo quanto é trem</span></span>';
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
   $('tab-lojas').appendChild($('tab-nova'));
   $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '<option value="__outro">+ Outro tipo...</option>';
   pintarFiltros(); pintarFiltrosEnt(); trocarTab('lojas');
