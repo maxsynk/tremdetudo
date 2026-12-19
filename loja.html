@@ -43,7 +43,6 @@
 
   <header class="topbar brand-grid" id="topbar">
     <div class="brand" id="brand"></div>
-    <div class="brand-page-title">Painel da Loja</div>
     <div class="brand-actions">
       <button class="iconbtn install-btn hidden" id="btn-instalar-loja" onclick="__instalarApp()" aria-label="Instalar app"><i class="fa-solid fa-download"></i></button>
       <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
@@ -120,6 +119,10 @@
                 <input id="p-preco" class="field" type="number" step="0.01" inputmode="decimal" placeholder="Preco (R$)" enterkeyhint="next">
                 <input id="p-unidade" class="field" placeholder="Unidade (un, kg)" enterkeyhint="done">
               <textarea id="p-desc" class="field" rows="2" maxlength="300" placeholder="Descrição do produto (opcional)" enterkeyhint="done"></textarea>
+              <label class="small"><input type="checkbox" id="p-controla-estoque"> Controlar estoque</label>
+              <input id="p-estoque" class="field" type="number" min="0" step="1" placeholder="Unidades em estoque">
+              <input id="p-variacoes" class="field" maxlength="500" placeholder="Variações (separe por vírgula; ex: P, M, G)">
+              <input id="p-adicionais" class="field" maxlength="500" placeholder="Adicionais (separe por vírgula; ex: queijo, bacon)">
               </div>
             </div>
           </div>
@@ -323,7 +326,7 @@ var VITRINE = {
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
   initFormEntregadorLoja();
-  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem tudo quanto é trem</span></span>';
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
   trocarTab('pedidos');
   ligarEnter('l-wa', entrar);
   ligarEnter('l-senha', entrar);
@@ -832,6 +835,7 @@ function pintarProdutos() {
           '<input class="field" id="ep-preco" type="number" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '" placeholder="Preco" enterkeyhint="next">' +
           '<input class="field" id="ep-unidade" value="' + esc(it.unidade || 'un') + '" placeholder="Unidade" enterkeyhint="done">' +
         '<textarea class="field" id="ep-desc" rows="2" maxlength="300" placeholder="Descrição (opcional)" enterkeyhint="done">' + esc(it.descricao || '') + '</textarea>' +
+        '<label class="small"><input type="checkbox" id="ep-controla" ' + (it.controla_estoque?'checked':'') + '> Controlar estoque</label><input class="field" id="ep-estoque" type="number" min="0" value="' + (it.estoque||0) + '" placeholder="Estoque"><input class="field" id="ep-variacoes" value="' + esc((function(){try{return JSON.parse(it.variacoes_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Variações separadas por vírgula"><input class="field" id="ep-adicionais" value="' + esc((function(){try{return JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Adicionais separados por vírgula">' +
         '</div>' +
         '<div class="acoes">' +
           '<button class="btn btn-ghost btn-sm" onclick="limparFormItem()">Cancelar</button>' +
@@ -843,7 +847,7 @@ function pintarProdutos() {
         (img ? '<img src="' + img + '" alt="">' : '<i class="fa-solid fa-box-open muted"></i>') +
       '</div>' +
       '<div class="grow" style="min-width:0"><div class="bold small ellipsis">' + esc(it.nome) + '</div>' +
-      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (it.descricao ? ' · ' + esc(it.descricao) : '') + (ativo ? '' : ' - pausado') + '</div>' +
+      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (it.descricao ? ' · ' + esc(it.descricao) : '') + (it.controla_estoque ? ' · estoque: '+(it.estoque||0) : '') + (ativo ? '' : ' - pausado') + '</div>' +
       '<div class="acoes">' +
         '<button class="btn btn-ghost btn-xs" onclick="editarProduto(' + it.id + ')"><i class="fa-solid fa-pen"></i> Editar</button>' +
         '<button class="btn btn-soft btn-xs" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' + (ativo ? 'Pausar' : 'Ativar') + '</button>' +
@@ -861,6 +865,10 @@ function limparFormItem() {
   if ($('p-preco')) $('p-preco').value = '';
   if ($('p-unidade')) $('p-unidade').value = '';
   if ($('p-desc')) $('p-desc').value = '';
+  if ($('p-controla-estoque')) $('p-controla-estoque').checked = false;
+  if ($('p-estoque')) $('p-estoque').value = '';
+  if ($('p-variacoes')) $('p-variacoes').value = '';
+  if ($('p-adicionais')) $('p-adicionais').value = '';
   fotoPronta = null;
   var caixa = $('photo');
   if (caixa) { caixa.classList.remove('has-photo'); caixa.innerHTML = '<i class="fa-solid fa-camera"></i><span>Toque para enviar</span>'; }
@@ -883,7 +891,7 @@ async function salvarEdicaoProduto(id) {
     editandoProduto = null; pintarProdutos(); return toast('Item atualizado (vitrine).');
   }
   try {
-    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade, descricao: (($('ep-desc') || {}).value || '').trim() } });
+    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade, descricao: (($('ep-desc') || {}).value || '').trim(), controla_estoque:$('ep-controla').checked, estoque:+$('ep-estoque').value||0, variacoes:$('ep-variacoes').value, adicionais:$('ep-adicionais').value } });
     editandoProduto = null;
     await carregarProdutos();
     toast('Item atualizado.');
@@ -960,7 +968,7 @@ async function salvarProduto() {
     PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, foto: foto, ativo: 1 });
   } else {
     try {
-      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, foto: foto, descricao: (($('p-desc') || {}).value || '').trim() } });
+      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, variacoes:$('p-variacoes').value, adicionais:$('p-adicionais').value } });
     } catch (e3) { return toast(e3.message); }
     await carregarProdutos();
   }

@@ -54,13 +54,17 @@
   /* ---- mensagens ---- */
   window.lxMensagens = function () {
     if (msgAberta) return; msgAberta = true;
-    tremIr('/api/comerciante/mensagens').then(function (d) {
+    Promise.all([tremIr('/api/comerciante/mensagens'),tremIr('/api/comerciante/respostas-rapidas')]).then(function (dados) {
+      var d=dados[0], respostas=(dados[1].respostas||[]);
       var o = overlay('<h2 class="h2">Mensagens do gestor</h2><div class="lx-chat" id="lx-chat">' + (d.mensagens || []).map(function (m) { return '<div class="lx-b ' + m.de.charAt(0) + '">' + esc(m.texto) + '</div>'; }).join('') + '</div>' +
+        (respostas.length?'<div class="row"><select id="lx-quick" class="field grow"><option value="">Resposta rápida…</option>'+respostas.map(function(x){return '<option value="'+x.id+'">'+esc(x.titulo)+'</option>';}).join('')+'</select><button class="btn btn-soft btn-xs" id="lx-usar">Usar</button></div>':'')+
         '<textarea id="lx-txt" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Escreva para o gestor"></textarea>' +
-        '<div class="row" style="margin-top:10px"><button class="btn btn-soft grow" id="lx-fechar">Fechar</button><button class="btn btn-primary grow" id="lx-env">Enviar</button></div>', true);
+        '<div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-xs" id="lx-salvar">Salvar resposta</button><button class="btn btn-soft grow" id="lx-fechar">Fechar</button><button class="btn btn-primary grow" id="lx-env">Enviar</button></div>', true);
       var c = document.getElementById('lx-chat'); c.scrollTop = c.scrollHeight;
       var fim = function () { msgAberta = false; o.remove(); atualizar(); };
       o.querySelector('#lx-fechar').onclick = fim;
+      if(o.querySelector('#lx-usar'))o.querySelector('#lx-usar').onclick=function(){var r=respostas.find(function(x){return Number(x.id)===Number(o.querySelector('#lx-quick').value)});if(r)o.querySelector('#lx-txt').value=r.texto;};
+      o.querySelector('#lx-salvar').onclick=function(){var texto=o.querySelector('#lx-txt').value.trim();if(!texto)return toast('Escreva a resposta antes de salvar.');var titulo=prompt('Nome curto para esta resposta rápida:');if(!titulo)return;tremIr('/api/comerciante/respostas-rapidas',{method:'POST',body:{titulo:titulo,texto:texto}}).then(function(){toast('Resposta rápida salva.');fim();window.lxMensagens();}).catch(function(e){toast(e.message);});};
       o.querySelector('#lx-env').onclick = function () {
         var t = document.getElementById('lx-txt').value.trim(); if (!t) return;
         tremIr('/api/comerciante/mensagens', { method: 'POST', body: { texto: t } }).then(function () { fim(); window.lxMensagens(); }).catch(function (e) { toast(e.message); });

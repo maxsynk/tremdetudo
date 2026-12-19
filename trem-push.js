@@ -6,6 +6,9 @@
     (location.pathname || '').toLowerCase().endsWith('gestor.html') ? 'gestor' : 'cliente';
   var eventos = ['mensagens', 'pedidos', 'promocoes', 'reengajamento'];
   var timerCarrinho = null;
+  function limite(p, ms, msg) {
+    return Promise.race([p, new Promise(function (_, reject) { setTimeout(function () { reject(new Error(msg)); }, ms); })]);
+  }
   function b64Bytes(s) {
     var x = String(s).replace(/-/g, '+').replace(/_/g, '/');
     while (x.length % 4) x += '=';
@@ -13,7 +16,14 @@
   }
   function toast(msg) { if (typeof window.toast === 'function') window.toast(msg); else alert(msg); }
   function temToken() { return !!(window.api && api.tokenAtual && api.tokenAtual()); }
-  function regAtual() { return navigator.serviceWorker.ready; }
+  async function regAtual() {
+    if (!('serviceWorker' in navigator)) throw new Error('Este navegador não suporta notificações Push.');
+    var reg = await limite(navigator.serviceWorker.getRegistration(), 7000, 'O navegador demorou para localizar o serviço de notificações. Atualize a página e tente novamente.');
+    if (!reg) reg = await limite(navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), 10000, 'Não consegui preparar as notificações. Verifique a conexão e tente novamente.');
+    if (!reg.active) reg = await limite(navigator.serviceWorker.ready, 12000, 'O serviço de notificações ainda não iniciou. Atualize a página e tente novamente.');
+    if (!reg || !reg.active) throw new Error('O serviço de notificações não ficou pronto. Atualize a página e tente novamente.');
+    return reg;
+  }
   function montarBotao() {
     var top = document.querySelector('.topbar'); if (!top || document.getElementById('tt-push-btn')) return;
     var st = document.createElement('style');
@@ -22,16 +32,31 @@
     var b = document.createElement('button'); b.id = 'tt-push-btn'; b.type = 'button'; b.innerHTML = '<i class="fa-solid fa-bell"></i> Ativar avisos';
     b.setAttribute('aria-label', 'Ativar notificações do Trem de Tudo');
     b.onclick = ativar; top.appendChild(b); atualizarBotao();
+    if (papel === 'gestor') {
+      var t = document.createElement('button'); t.id = 'tt-push-test'; t.type = 'button'; t.className = 'btn btn-ghost btn-xs hidden';
+      t.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Testar Push';
+      t.onclick = async function () {
+        t.disabled = true;
+        try {
+          var r = await api.pushTeste(), s = r && r.resultado || {};
+          if (s.aceitas) toast('Teste Push aceito pelo serviço para este dispositivo. Confira as notificações do sistema.');
+          else toast('Teste sem entrega: ' + (s.falhas ? 'houve falha no envio.' : 'este perfil não tem uma inscrição ativa.'));
+        } catch (e) { toast(e.message || 'Não consegui enviar o teste Push.'); }
+        finally { t.disabled = false; }
+      };
+      top.appendChild(t);
+    }
   }
   async function atualizarBotao() {
     var b = document.getElementById('tt-push-btn'); if (!b || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     try {
-      var reg = await regAtual(), sub = await reg.pushManager.getSubscription();
+      var reg = await limite(regAtual(), 14000, 'O serviço de notificações não respondeu. Atualize a página e tente novamente.'), sub = await limite(reg.pushManager.getSubscription(), 7000, 'Não consegui consultar a inscrição deste dispositivo.');
       b.classList.toggle('ativo', !!sub);
       b.innerHTML = sub ? '<i class="fa-solid fa-bell"></i> Avisos ativos' : '<i class="fa-regular fa-bell"></i> Ativar avisos';
       b.disabled = !!sub;
       b.setAttribute('aria-label', sub ? 'Notificações já ativadas neste dispositivo' : 'Ativar notificações do Trem de Tudo');
-    } catch (_) {}
+      var teste = document.getElementById('tt-push-test'); if (teste) teste.classList.toggle('hidden', !sub);
+    } catch (e) { b.disabled = false; }
   }
   async function ativar() {
     var b = document.getElementById('tt-push-btn'); if (b) b.disabled = true;
@@ -39,18 +64,22 @@
       if (!window.api || !api.on()) throw new Error('Notificações disponíveis quando o app está conectado ao servidor.');
       if (papel !== 'cliente' && !temToken()) throw new Error('Entre no app para ativar as notificações do seu perfil.');
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('Este navegador não oferece notificações Push.');
-      var reg = await regAtual(), existente = await reg.pushManager.getSubscription();
+      var reg = await limite(regAtual(), 14000, 'O serviço de notificações não respondeu. Atualize a página e tente novamente.'), existente = await limite(reg.pushManager.getSubscription(), 7000, 'Não consegui consultar a inscrição deste dispositivo.');
       if (!existente) {
         var perm = Notification.permission;
-        if (perm !== 'granted') perm = await Notification.requestPermission();
+        if (perm === 'denied') throw new Error('As notificações estão bloqueadas nas permissões do navegador. Libere-as para este site e tente novamente.');
+        if (perm !== 'granted') perm = await limite(Notification.requestPermission(), 60000, 'A permissão não foi respondida. Tente novamente e aceite as notificações do site.');
         if (perm !== 'granted') throw new Error('Permissão não concedida. Você pode ativá-la nas configurações do navegador.');
-        var pub = await api.pushChavePublica();
-        var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bytes(pub.chave_publica) });
-        await api.pushInscrever({ app: papel, subscription: sub.toJSON(), eventos: eventos });
+        var pub = await limite(api.pushChavePublica(), 10000, 'O servidor não respondeu ao consultar a chave Push.');
+        if (!pub || !pub.chave_publica) throw new Error('O servidor não está com Push configurado.');
+        var sub = await limite(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bytes(pub.chave_publica) }), 15000, 'O navegador não concluiu a inscrição Push. Confira as permissões do site.');
+        try {
+          await limite(api.pushInscrever({ app: papel, subscription: sub.toJSON(), eventos: eventos }), 10000, 'O servidor demorou para salvar esta inscrição.');
+        } catch (e) { try { await sub.unsubscribe(); } catch (_) {} throw e; }
         toast('Notificações ativadas neste dispositivo.');
       } else toast('As notificações já estão ativadas neste dispositivo.');
     } catch (e) { toast(e.message || 'Não consegui configurar as notificações.'); }
-    finally { atualizarBotao(); if (b && !b.classList.contains('ativo')) b.disabled = false; }
+    finally { if (b) { b.disabled = false; b.innerHTML = '<i class="fa-regular fa-bell"></i> Ativar avisos'; } await atualizarBotao(); }
   }
   function acompanharCarrinho(itens) {
     clearTimeout(timerCarrinho);

@@ -4,7 +4,7 @@
   var PAC = { prof:'Profissional (serviços)', destaque_serv:'Destaque (serviços)', vitrine:'Vitrine', cheia:'Loja Cheia', vip:'Shopping VIP' };
   var PAC_DESC = { prof:'Agenda de serviços, até 5 serviços cadastrados e horários para agendamento.', destaque_serv:'Serviços ilimitados e destaque na vitrine de serviços.', vitrine:'Catálogo de pedidos com até 15 produtos e 1 entregador cadastrado.', cheia:'Catálogo de pedidos com até 60 produtos e entregadores ilimitados.', vip:'Produtos e entregadores ilimitados, com destaque Shopping VIP.' };
   var TIPO_PAC = { agenda:['prof','destaque_serv'], pedido:['vitrine','cheia','vip'] };
-  var LJ = [], conversa = 0, imgBanner = null, imgAviso = null, REP = null, bairrosFiltroMsg = 'todos';
+  var LJ = [], conversa = 0, imgBanner = null, imgAviso = null, REP = null, bairrosFiltroMsg = 'todos', MS_RES=[], MS_CUPS=[];
   var R = function (c) { return brl((Number(c) || 0) / 100); };
   var D = function (s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '-'; };
   var go = async function (f) { try { return await f(); } catch (e) { toast(e.message || 'Falha.'); } };
@@ -18,17 +18,17 @@
   document.head.appendChild(css);
 
   var tabs = $('tabs'), ref = $('tab-nova');
-  [['fin', 'Financeiro', 'fa-wallet'], ['div', 'Divulgação', 'fa-bullhorn'], ['msg', 'Conversas', 'fa-comments'], ['rep', 'Repasses', 'fa-money-bill-transfer'], ['auto', 'Automações', 'fa-bolt']].forEach(function (t) {
+    [['fin', 'Financeiro', 'fa-wallet'], ['div', 'Divulgação', 'fa-bullhorn'], ['msg', 'Conversas', 'fa-comments'], ['qual', 'Qualidade', 'fa-star'], ['rep', 'Repasses', 'fa-money-bill-transfer'], ['auto', 'Automações', 'fa-bolt']].forEach(function (t) {
     var b = document.createElement('button'); b.dataset.tab = t[0]; b.innerHTML = '<i class="fa-solid ' + t[2] + '"></i> ' + t[1];
     b.setAttribute('onclick', "trocarTab('" + t[0] + "')"); tabs.appendChild(b);
     var s = document.createElement('section'); s.id = 'tab-' + t[0]; s.className = 'stack hidden'; ref.parentNode.appendChild(s);
   });
-  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'fin', 'div', 'msg', 'rep', 'auto'];
+  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'fin', 'div', 'msg', 'qual', 'rep', 'auto'];
   window.trocarTab = function (t) {
     ABAS.forEach(function (x) { var e = $('tab-' + x); if (e) e.classList.toggle('hidden', x !== t); });
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     if (modoVitrine) return;
-    ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, rep: pintarRep, auto: pintarAuto })[t] && ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, rep: pintarRep, auto: pintarAuto })[t]();
+    ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, qual: pintarQualidade, rep: pintarRep, auto: pintarAuto })[t] && ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, qual: pintarQualidade, rep: pintarRep, auto: pintarAuto })[t]();
   };
   async function lojas() { var d = await tremIr('/api/gestor/lojas'); LJ = d.lojas || []; return LJ; }
 
@@ -88,7 +88,7 @@
     var box = $('tab-div'); box.innerHTML = '<p class="small muted">Carregando...</p>';
     await go(async function () {
       await lojas();
-      var bn = (await tremIr('/api/gestor/banners')).banners || [], av = (await tremIr('/api/gestor/avisos')).avisos || [];
+      var bn = (await tremIr('/api/gestor/banners')).banners || [], av = (await tremIr('/api/gestor/avisos')).avisos || [], cups=(await tremIr('/api/gestor/cupons')).cupons||[], pushSum=await tremIr('/api/gestor/push/resumo');
       var h = '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b>Como funciona a divulgação</b><div class="xs">Propaganda, promoção, oferta e destaque aparecem na vitrine do app entre as datas escolhidas. Vincule uma loja para identificar o anunciante; escolha um bairro para limitar a exibição àquela região, ou deixe geral. Valores registrados aqui são controle comercial, não cobrança automática. O Push de campanha por bairro alcança clientes logados naquele bairro.</div></div></div>' +
         '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-bullhorn"></i> Nova propaganda / promoção</b><button class="gx-i" title="Ajuda sobre divulgação" onclick="alert(\'Escolha o formato, identifique o anunciante e defina período e bairro. Promoções podem ser orgânicas; o valor é um registro manual. Para uma oferta com preço reduzido, configure também o preço no catálogo da loja.\')">i</button></div>' +
         '<select id="dv-tipo" class="field"><option value="propaganda">Propaganda paga</option><option value="promocao">Promoção</option><option value="oferta">Oferta</option><option value="destaque">Destaque do dia</option></select>' +
@@ -102,13 +102,16 @@
       h += '<div class="card"><b>No ar</b>' + (bn.length ? bn.map(function (b) {
         return '<div class="card stack" style="margin:10px 0"><div class="row between"><b class="small">' + esc(b.titulo) + '</b><span class="tag">' + esc(b.tipo) + '</span></div><div class="small"><i class="fa-solid fa-store"></i> Anunciante: <b>' + esc(b.loja_nome || 'Trem de Tudo (geral)') + '</b></div><div class="xs muted"><i class="fa-solid fa-location-dot"></i> Alcance: ' + esc(b.bairro_nome || 'Todos os bairros') + '</div>' + (b.texto ? '<div class="xs muted">' + esc(b.texto) + '</div>' : '') + '<div class="xs muted">' + (b.inicio ? 'De ' + D(b.inicio) : 'Imediato') + ' até ' + D(b.fim) + ' · Valor registrado: ' + R(b.valor_pago_centavos) + '</div>' +
           '<button class="btn btn-soft btn-xs" onclick="dvAtivo(' + b.id + ',' + (b.ativo ? 0 : 1) + ')">' + (b.ativo ? 'Pausar' : 'Ativar') + '</button> <button class="btn btn-soft btn-xs" onclick="dvDel(' + b.id + ')" aria-label="Excluir"><i class="fa-solid fa-trash"></i></button></div>'; }).join('') : '<p class="small muted">Nenhuma propaganda.</p>') + '</div>';
-      h += '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-message"></i> Aviso em modal e notificação</b><button class="gx-i" title="Ajuda sobre avisos" onclick="alert(\'O aviso aparece dentro do app e pode gerar notificação Push nos dispositivos inscritos. Escolha com cuidado o público e informe uma data de expiração para comunicados temporários.\')">i</button></div>' +
-        '<select id="av-dest" class="field" onchange="$(\'av-loja\').classList.toggle(\'hidden\',this.value!==\'loja\')"><option value="clientes">Clientes (index)</option><option value="lojas">Todas as lojas</option><option value="todos">Todos</option><option value="loja">Uma loja</option></select>' +
+      h += '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-ticket"></i> Cupons</b><button class="gx-i" title="Informações sobre cupons" onclick="alert(\'Cupons aceitam validade, limite de usos, pedido mínimo, público de primeira compra, loja e bairro. O desconto é aplicado no total do pedido e não desconta a taxa de entrega.\')">i</button></div><input id="cp-codigo" class="field" maxlength="32" placeholder="Código (ex: BEMVINDO)"><input id="cp-titulo" class="field" maxlength="80" placeholder="Nome do cupom"><div class="row"><select id="cp-tipo" class="field"><option value="valor">Desconto em reais</option><option value="percentual">Desconto percentual</option></select><input id="cp-valor" class="field" type="number" min="1" step="0.01" placeholder="Valor / %"></div><div class="row"><input id="cp-max" class="field" type="number" step="0.01" placeholder="Teto (R$; opcional)"><input id="cp-min" class="field" type="number" step="0.01" placeholder="Pedido mínimo (R$)"></div><div class="row"><input id="cp-total" class="field" type="number" min="0" placeholder="Usos totais (0 = sem limite)"><input id="cp-user" class="field" type="number" min="1" value="1" placeholder="Por cliente"></div><select id="cp-loja" class="field"><option value="">Todas as lojas</option>'+optLojas()+'</select><select id="cp-bairro" class="field">'+optBairros(true)+'</select><select id="cp-publico" class="field"><option value="todos">Todos os clientes</option><option value="novos">Primeira compra</option></select><div class="row"><label class="small grow">Início<input id="cp-ini" class="field" type="date"></label><label class="small grow">Fim<input id="cp-fim" class="field" type="date"></label></div><button class="btn btn-primary btn-block" onclick="cpCriar()">Criar cupom</button>'+(cups.length?cups.map(function(c){return '<div class="row between sep"><div><b>'+esc(c.codigo)+'</b> · '+esc(c.titulo)+'<div class="xs muted">'+(c.tipo==='percentual'?c.valor+'%':R(c.valor))+' · '+c.usados+'/'+(c.limite_total||'∞')+' usos'+(c.loja_nome?' · '+esc(c.loja_nome):'')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+' · '+(c.ativo?'ativo':'pausado')+'</div></div><button class="btn btn-soft btn-xs" onclick="cpAtivo('+c.id+','+(c.ativo?0:1)+')">'+(c.ativo?'Pausar':'Ativar')+'</button></div>';}).join(''):'<p class="xs muted">Nenhum cupom cadastrado.</p>')+'</div>';
+      h += '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-bell"></i> Enviar notificação Push</b><button class="gx-i" title="Ajuda sobre Push" onclick="alert(\'Escolha um público. O sistema envia apenas para dispositivos que ativaram Push e escolheram receber esse tipo de aviso. Promoções têm limite de 3 por pessoa a cada 24 horas. O resultado mostra envios aceitos pelo serviço de Push; a exibição depende das permissões do dispositivo.\')">i</button></div>' +
+        '<select id="av-dest" class="field" onchange="$(\'av-loja\').classList.toggle(\'hidden\',this.value!==\'loja\')"><option value="clientes">Clientes</option><option value="lojas">Lojas</option><option value="entregadores">Entregadores</option><option value="todos">Geral — todos os perfis</option><option value="loja">Uma loja específica</option></select>' +
         '<select id="av-loja" class="field hidden">' + optLojas() + '</select>' +
         '<input id="av-tit" class="field" maxlength="80" placeholder="Título"><textarea id="av-txt" class="field" style="height:90px;padding:12px" maxlength="600" placeholder="Mensagem (ou envie só uma imagem)"></textarea>' +
         '<input id="av-exp" class="field" type="date" aria-label="Expira em">' +
         '<label class="btn btn-soft btn-block"><i class="fa-solid fa-image"></i> Imagem<input type="file" accept="image/*" hidden onchange="dvImgAviso(event)"></label><div id="dv-a-prev"></div>' +
-        '<button class="btn btn-primary btn-block" onclick="dvCriarAviso()">Enviar aviso</button>' +
+        '<button class="btn btn-primary btn-block" onclick="dvCriarAviso()">Enviar Push agora</button><div id="av-resultado" class="xs muted" aria-live="polite"></div>' +
+        '<div class="sep"><b class="small">Inscrições ativas</b><div class="xs muted">'+(pushSum.inscricoes||[]).map(function(x){return esc(x.papel)+': '+x.n}).join(' · ')+'</div><button class="btn btn-ghost btn-xs" onclick="dvPushAtualizar()">Atualizar diagnóstico</button></div>'+
+        ((pushSum.ultimos||[]).length?'<div class="sep"><b class="small">Últimos resultados Push</b>'+(pushSum.ultimos||[]).slice(0,8).map(function(x){return '<div class="row between sep"><span class="xs">'+esc(x.papel)+' · '+esc(x.evento)+' · '+esc(x.titulo||'')+'</span><span class="tag '+(x.resultado==='enviada'?'ok':x.resultado==='falhou'?'bad':'')+'">'+esc(x.resultado)+(x.status_http?' · HTTP '+x.status_http:'')+'</span></div>';}).join('')+'</div>':'')+
         (av.filter(function (a) { return a.ativo; }).map(function (a) { return '<div class="row between sep"><span class="small">' + esc(a.titulo || a.texto || 'Imagem') + ' <span class="tag">' + a.destino + '</span></span><button class="btn btn-soft btn-xs" onclick="dvDelAviso(' + a.id + ')">Retirar</button></div>'; }).join('')) + '</div>';
       box.innerHTML = h;
     });
@@ -122,20 +125,29 @@
   window.dvAtivo = function (id, a) { go(async function () { await tremIr('/api/gestor/banners/editar', { method: 'POST', body: { banner_id: id, ativo: a } }); pintarDiv(); }); };
   window.dvDel = function (id) { confirmar('Excluir propaganda?', 'Ela sai do ar na hora.', 'Excluir').then(function (ok) { if (ok) go(async function () { await tremIr('/api/gestor/banners/excluir', { method: 'POST', body: { banner_id: id } }); pintarDiv(); }); }); };
   window.dvCriarAviso = function () { go(async function () {
-    await tremIr('/api/gestor/avisos', { method: 'POST', body: { destino: $('av-dest').value, loja_id: +$('av-loja').value || null, titulo: $('av-tit').value, texto: $('av-txt').value, expira_em: $('av-exp').value || null, imagem: imgAviso && imgAviso.url } });
-    imgAviso = null; toast('Aviso enviado. Aparece quando abrirem o app.'); pintarDiv(); }); };
+    var d = await tremIr('/api/gestor/avisos', { method: 'POST', body: { destino: $('av-dest').value, loja_id: +$('av-loja').value || null, titulo: $('av-tit').value, texto: $('av-txt').value, expira_em: $('av-exp').value || null, imagem: imgAviso && imgAviso.url } });
+    imgAviso = null;
+    var r = d.resultado || {}, resumo = (r.aceitas || 0) + ' dispositivos aceitos pelo Push; ' + (r.falhas || 0) + ' falhas; ' + (r.limitadas || 0) + ' respeitaram limite de frequência.';
+    toast('Notificação processada. ' + resumo); pintarDiv(); }); };
   window.dvDelAviso = function (id) { go(async function () { await tremIr('/api/gestor/avisos/excluir', { method: 'POST', body: { aviso_id: id } }); pintarDiv(); }); };
+  window.dvPushAtualizar=function(){go(async function(){var r=await tremIr('/api/gestor/push/resumo');toast('Inscrições por perfil: '+(r.inscricoes||[]).map(function(x){return x.papel+' '+x.n}).join(', '));pintarDiv();});};
+  window.cpCriar=function(){go(async function(){var ini=$('cp-ini').value,fim=$('cp-fim').value;if(ini&&fim&&fim<ini)return toast('A validade final deve ser posterior ao início.');await tremIr('/api/gestor/cupons',{method:'POST',body:{codigo:$('cp-codigo').value,titulo:$('cp-titulo').value,tipo:$('cp-tipo').value,valor:+$('cp-valor').value,desconto_max_centavos:tremCentG($('cp-max').value),pedido_minimo_centavos:tremCentG($('cp-min').value),limite_total:+$('cp-total').value||0,limite_por_cliente:+$('cp-user').value||1,loja_id:+$('cp-loja').value||null,bairro_id:$('cp-bairro').value==='todos'?null:+$('cp-bairro').value||null,publico:$('cp-publico').value,inicio:ini||null,fim:fim||null}});toast('Cupom criado.');pintarDiv();});};
+  window.cpAtivo=function(id,a){go(async function(){await tremIr('/api/gestor/cupons/ativo',{method:'POST',body:{cupom_id:id,ativo:a}});pintarDiv();});};
 
   /* ---------- MENSAGENS ---------- */
   async function pintarMsg() {
     var box = $('tab-msg');
     await go(async function () {
       var cv = (await tremIr('/api/gestor/mensagens')).conversas || [], th = '';
+      MS_RES=(await tremIr('/api/gestor/respostas-rapidas')).respostas||[];
+      MS_CUPS=((await tremIr('/api/gestor/cupons')).cupons||[]).filter(function(c){return c.ativo;});
       if (conversa) {
         var ms = (await tremIr('/api/gestor/mensagens?loja_id=' + conversa)).mensagens || [], lojaAtual = cv.find(function (x) { return Number(x.loja_id) === Number(conversa); });
         th = '<div class="card stack"><div class="row between"><div><b>' + esc(lojaAtual ? lojaAtual.loja_nome : 'Conversa') + '</b><div class="xs muted">' + esc(lojaAtual ? lojaAtual.bairro : '') + '</div></div>' + (lojaAtual && lojaAtual.finalizada ? '<button class="btn btn-soft btn-xs" onclick="msReabrir(' + conversa + ')"><i class="fa-solid fa-folder-open"></i> Reabrir</button>' : '<button class="btn btn-soft btn-xs" onclick="msFinalizar(' + conversa + ')"><i class="fa-solid fa-check"></i> Finalizar</button>') + '</div>' +
           '<div class="gx-chat" id="gx-chat">' + ms.map(function (m) { return '<div class="gx-b ' + (m.de === 'gestor' ? 'g' : 'l') + '">' + esc(m.texto) + '<div class="xs" style="opacity:.7;margin-top:3px">' + D(m.criado_em) + '</div></div>'; }).join('') + '</div>' +
-          '<textarea id="ms-txt" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Responder a esta loja"></textarea><button class="btn btn-primary btn-block" onclick="msEnviar(false)">Enviar resposta</button><button class="btn btn-ghost btn-xs" onclick="msAbrir(0)">Voltar às conversas</button></div>';
+          '<div class="row"><select id="ms-resposta" class="field grow"><option value="">Resposta rápida…</option>'+MS_RES.map(function(x){return '<option value="'+x.id+'">'+esc(x.titulo)+'</option>';}).join('')+'</select><button class="btn btn-soft btn-xs" onclick="msUsarResposta()">Usar</button></div>'+
+          (MS_CUPS.length?'<div class="row"><select id="ms-cupom" class="field grow"><option value="">Cupom para enviar no chat…</option>'+MS_CUPS.map(function(x){return '<option value="'+x.id+'">'+esc(x.codigo)+' · '+esc(x.titulo)+'</option>';}).join('')+'</select><button class="btn btn-soft btn-xs" onclick="msUsarCupom()">Inserir</button></div>':'')+
+          '<textarea id="ms-txt" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Responder a esta loja"></textarea><div class="row"><button class="btn btn-ghost btn-xs" onclick="msSalvarResposta()">Salvar como resposta rápida</button><button class="btn btn-primary grow" onclick="msEnviar(false)">Enviar resposta</button></div><button class="btn btn-ghost btn-xs" onclick="msAbrir(0)">Voltar às conversas</button></div>';
       }
       var abertas = cv.filter(function (c) { return !c.finalizada && c.ultima; }), fechadas = cv.filter(function (c) { return !!c.finalizada; });
       if (bairrosFiltroMsg !== 'todos') {
@@ -152,6 +164,9 @@
     });
   }
   window.msAbrir = function (v) { conversa = +v || 0; pintarMsg(); };
+  window.msUsarResposta=function(){var x=MS_RES.find(function(r){return Number(r.id)===Number($('ms-resposta').value)});if(x)$('ms-txt').value=x.texto;};
+  window.msSalvarResposta=function(){go(async function(){var texto=$('ms-txt').value.trim();if(!texto)return toast('Escreva a resposta antes de salvar.');var titulo=prompt('Nome curto para esta resposta rápida:');if(!titulo)return;await tremIr('/api/gestor/respostas-rapidas',{method:'POST',body:{titulo:titulo,texto:texto}});toast('Resposta rápida salva.');pintarMsg();});};
+  window.msUsarCupom=function(){var c=MS_CUPS.find(function(x){return Number(x.id)===Number($('ms-cupom').value)});if(!c)return;var t='Cupom '+c.codigo+': '+c.titulo+'. '+(c.descricao||'Use este código no checkout.')+(c.fim?' Válido até '+D(c.fim)+'.':'');$('ms-txt').value=t;};
   window.msFiltrarBairro = function (v) { bairrosFiltroMsg = v || 'todos'; pintarMsg(); };
   window.msEnviar = function (todas) { go(async function () {
     if (!todas && !conversa) return toast('Escolha a loja.');
@@ -168,6 +183,19 @@
   window.msFinalizar = function (id) { if (!confirm('Finalizar esta conversa? Ela ficará arquivada e poderá ser aberta novamente.')) return;
     go(async function () { await tremIr('/api/gestor/mensagens/finalizar', { method:'POST', body:{ loja_id:id } }); conversa = 0; toast('Conversa finalizada.'); pintarMsg(); }); };
   window.msReabrir = function (id) { go(async function () { await tremIr('/api/gestor/mensagens/reabrir', { method:'POST', body:{ loja_id:id } }); toast('Conversa reaberta.'); pintarMsg(); }); };
+
+  /* ---------- QUALIDADE ---------- */
+  async function pintarQualidade() {
+    var box=$('tab-qual'); box.innerHTML='<p class="small muted">Carregando qualidade e ocorrências...</p>';
+    await go(async function(){
+      var d=await tremIr('/api/gestor/qualidade'), r=d.resumo||{}, oc=d.ocorrencias||[], av=d.avaliacoes||[];
+      box.innerHTML='<div class="gx-kpis"><div class="gx-kpi"><span class="small muted">Pedidos (30 dias)</span><b>'+(r.pedidos||0)+'</b></div><div class="gx-kpi"><span class="small muted">Cancelamentos</span><b>'+(r.cancelados||0)+'</b></div><div class="gx-kpi"><span class="small muted">Concluídos</span><b>'+(r.concluidos||0)+'</b></div><div class="gx-kpi"><span class="small muted">Ocorrências abertas</span><b>'+oc.filter(function(x){return x.status!=='resolvida'}).length+'</b></div></div>'+
+        '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b>Central de qualidade</b><div class="xs">Acompanhe problemas relatados pelos clientes, altere o estado durante a apuração e registre a solução. As notas ajudam a identificar lojas que precisam de atenção.</div></div></div>'+
+        '<div class="card stack"><b>Ocorrências de pedidos</b>'+(oc.length?oc.map(function(x){return '<div class="card stack"><div class="row between"><b>Pedido #'+x.pedido_id+' · '+esc(x.loja_nome)+'</b><span class="tag">'+esc(x.status)+'</span></div><div class="xs muted">'+esc(x.cliente_nome)+' · '+esc(x.categoria)+' · '+D(x.criado_em)+'</div><p class="small">'+esc(x.descricao)+'</p><select id="qo-s-'+x.id+'" class="field"><option value="aberta" '+(x.status==='aberta'?'selected':'')+'>Aberta</option><option value="em_analise" '+(x.status==='em_analise'?'selected':'')+'>Em análise</option><option value="resolvida" '+(x.status==='resolvida'?'selected':'')+'>Resolvida</option></select><textarea id="qo-r-'+x.id+'" class="field" maxlength="800" placeholder="Anotação ou solução registrada">'+esc(x.resposta||'')+'</textarea><button class="btn btn-soft btn-sm" onclick="qualResolver('+x.id+')">Salvar acompanhamento</button></div>';}).join(''):'<p class="small muted">Nenhuma ocorrência registrada.</p>')+'</div>'+
+        '<div class="card stack"><b>Avaliações recentes</b>'+(av.length?av.map(function(x){return '<div class="row between sep"><div><b>'+esc(x.loja_nome)+' · '+('★'.repeat(x.nota))+'</b><div class="xs muted">Pedido #'+x.pedido_id+' · '+esc(x.cliente_nome)+' · '+D(x.criado_em)+'</div>'+(x.comentario?'<div class="small">'+esc(x.comentario)+'</div>':'')+'</div></div>';}).join(''):'<p class="small muted">Ainda não há avaliações.</p>')+'</div>';
+    });
+  }
+  window.qualResolver=function(id){go(async function(){await tremIr('/api/gestor/qualidade/resolver',{method:'POST',body:{ocorrencia_id:id,status:$('qo-s-'+id).value,resposta:$('qo-r-'+id).value}});toast('Acompanhamento salvo.');pintarQualidade();});};
 
   /* ---------- REPASSES (auditoria) ---------- */
   async function pintarRep() {

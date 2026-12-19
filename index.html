@@ -461,7 +461,7 @@ function lojaApi(l) {
 /* ---------- estado ---------- */
 var cat = 'Todos';
 var flt = { open:false, agenda:false, top:false };
-var cart = [], delivery = 'entrega', pay = 'Pix', troco = '', addrSalvo = '';
+var cart = [], delivery = 'entrega', pay = 'Pix', troco = '', addrSalvo = '', codigoCupom='', cupomAplicado='', cupomDesconto=0;
 function enderecoSalvoTexto() { if (addrSalvo) return addrSalvo; return (USUARIO && USUARIO.endereco) || ''; }
 var active = null, svc = null, slot = null, day = 'Hoje';
 var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
@@ -492,7 +492,8 @@ function allItems(s) {
 function normalizarProdutos(lojaId, produtos) {
   var secao = { title: 'Itens da loja', items: [] };
   (produtos || []).forEach(function (p) {
-    secao.items.push({ id: p.id, name: p.nome, desc: p.descricao || '', price: (p.preco_centavos || 0) / 100, unit: p.unidade || 'un', foto: p.foto || null });
+    var parseLista=function(v){try{return JSON.parse(v||'[]')}catch(_){return []}};
+    secao.items.push({ id: p.id, name: p.nome, desc: p.descricao || '', price: (p.preco_centavos || 0) / 100, unit: p.unidade || 'un', foto: p.foto || null, controlaEstoque:!!p.controla_estoque, estoque:Number(p.estoque)||0,variacoes:parseLista(p.variacoes_json),adicionais:parseLista(p.adicionais_json) });
   });
   return [secao];
 }
@@ -1272,11 +1273,11 @@ async function openStore(id) {
             x.items.map(function (it) {
               return '<div class="prod">' +
                 '<div class="grow"><h4>' + esc(it.name) + '</h4><p class="small muted clamp">' + esc(it.desc || '') + '</p>' +
-                  '<div class="price">' + brl(it.price) + ' <span class="xs muted" style="font-weight:500">/ ' + esc(it.unit) + '</span></div></div>' +
+                  '<div class="price">' + brl(it.price) + ' <span class="xs muted" style="font-weight:500">/ ' + esc(it.unit) + '</span></div>' + (it.controlaEstoque?'<div class="xs muted">'+(it.estoque>0?it.estoque+' disponível(is)':'Esgotado')+'</div>':'') + '</div>' +
                 '<div class="prod-img">' +
                   (it.foto ? '<img src="' + midia(it.foto) + '" alt="">'
                     : (it.emoji ? '<span>' + it.emoji + '</span>' : '<i class="fa-solid fa-box-open muted"></i>')) +
-                  '<button class="add" ' + (s.open ? '' : 'disabled') + ' aria-label="Adicionar" onclick="addToCart(' + s.id + ', ' + it.id + ')"><i class="fa-solid fa-plus"></i></button>' +
+                  '<button class="add" ' + (s.open && (!it.controlaEstoque||it.estoque>0) ? '' : 'disabled') + ' aria-label="Adicionar" onclick="addToCart(' + s.id + ', ' + it.id + ')"><i class="fa-solid fa-plus"></i></button>' +
                 '</div>' +
               '</div>';
             }).join('') +
@@ -1351,12 +1352,23 @@ function addToCart(storeId, itemId) {
   if (!s) return;
   var it = allItems(s).find(function (i) { return i.id === itemId; });
   if (!it) return;
+  if(it.controlaEstoque && it.estoque<=0) return toast('Este item está esgotado.');
+  var variacao='';
+  if(it.variacoes&&it.variacoes.length){var vi=prompt('Variação de '+it.name+' (digite o número):\n'+it.variacoes.map(function(x,i){return (i+1)+'. '+x}).join('\n'),'1');if(vi===null)return;var vn=Number(vi);if(!Number.isInteger(vn)||vn<1||vn>it.variacoes.length)return toast('Variação inválida.');variacao=it.variacoes[vn-1];}
+  var adicionais=[];
+  if(it.adicionais&&it.adicionais.length){var ai=prompt('Adicionais de '+it.name+' (números separados por vírgula; deixe vazio para nenhum):\n'+it.adicionais.map(function(x,i){return (i+1)+'. '+x}).join('\n'),'');if(ai===null)return;adicionais=ai.split(',').map(function(x){return Number(x.trim())}).filter(function(x){return Number.isInteger(x)&&x>0&&x<=it.adicionais.length}).map(function(x){return it.adicionais[x-1]});}
   if (cart.length && cart[0].storeId !== storeId) {
     if (!confirm('Sua sacola tem itens de ' + cart[0].storeName + '. Esvaziar e comecar um pedido em ' + s.name + '?')) return;
     cart = [];
   }
-  var ex = cart.find(function (c) { return c.item.id === itemId; });
-  if (ex) ex.qty++; else cart.push({ storeId:storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, pix:s.pix || '', link:s.link || '', cash:!!s.cash, cashMax:s.cashMax || 0, item:it, qty:1 });
+  var key=variacao+'|'+adicionais.join('|');
+  var ex = cart.find(function (c) { return c.item.id === itemId&&c.opcoesKey===key; });
+  if(ex && it.controlaEstoque && ex.qty>=it.estoque) return toast('Você adicionou todas as unidades disponíveis.');
+  var adicionaisCent=adicionais.reduce(function(a,x){var m=String(x).match(/:(\d+(?:[.,]\d{1,2})?)$/);return a+(m?Math.round(Number(m[1].replace(',','.'))*100):0)},0);
+  var nomePedido=it.name+(variacao?' · '+variacao:'')+(adicionais.length?' + '+adicionais.map(function(x){return String(x).replace(/:\d+(?:[.,]\d{1,2})?$/,'')}).join(', '):'');
+  var linhaItem=Object.assign({},it,{name:nomePedido,price:it.price+adicionaisCent/100});
+  if (ex) ex.qty++; else cart.push({ storeId:storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, pix:s.pix || '', link:s.link || '', cash:!!s.cash, cashMax:s.cashMax || 0, item:linhaItem, produtoId:it.id, variacao:variacao, adicionais:adicionais, opcoesKey:key, qty:1 });
+  cupomAplicado='';cupomDesconto=0;
   updateCart();
   if (window.TremPush) TremPush.acompanharCarrinho(cart);
   var aberto = pedidoAbertoDa(storeId);
@@ -1398,17 +1410,19 @@ function renderCart() {
         '<button class="choice ' + (delivery === 'retirada' ? 'on' : '') + '" onclick="setDelivery(\'retirada\')">Retirar na loja</button>' +
       '</div>' +
       (delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="' + esc(enderecoSalvoTexto()) + '" placeholder="Rua, numero e complemento" enterkeyhint="done" oninput="addrSalvo=this.value">' : '') + '</div>' +
-    payHtml(cart[0], sub + fee) +
+    payHtml(cart[0], Math.max(0,sub + fee - cupomDesconto)) +
+    '<div class="card stack"><b>Cupom de desconto</b><div class="row"><input class="field grow" id="ck-cupom" maxlength="32" placeholder="Digite o código do cupom" value="' + esc(codigoCupom) + '" oninput="codigoCupom=this.value.toUpperCase();if(codigoCupom!==cupomAplicado){cupomAplicado=\'\';cupomDesconto=0}"><button class="btn btn-soft btn-sm" onclick="aplicarCupomCheckout()">Aplicar</button></div>'+(cupomAplicado?'<span class="xs" style="color:var(--brand)">Cupom '+esc(cupomAplicado)+' aplicado: −'+brl(cupomDesconto/100)+'</span>':'<span class="xs muted">Valide o cupom antes de pagar. O desconto vale sobre os produtos, não sobre a entrega.</span>')+'</div>' +
     '<div class="summary">' +
       '<div class="row between muted"><span>Subtotal</span><span>' + brl(sub) + '</span></div>' +
       '<div class="row between muted"><span>Entrega</span><span>' + (fee === 0 ? 'Gratis' : brl(fee)) + '</span></div>' +
-      '<div class="row between total"><span>Total</span><span>' + brl(sub + fee) + '</span></div></div>' +
+      (cupomDesconto?'<div class="row between muted"><span>Desconto</span><span>−'+brl(cupomDesconto/100)+'</span></div>':'')+'<div class="row between total"><span>Total</span><span>' + brl(Math.max(0,sub + fee-cupomDesconto)) + '</span></div></div>' +
     '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : (pay === 'Dinheiro' ? 'Enviar pedido para a loja' : 'Ja paguei - enviar pedido')) + '</button>' +
     '<p class="small muted center">Voce recebe um codigo de 4 digitos. Informe esse codigo na entrega.</p>';
   var a = $('addr');
   if (a) ligarEnter('addr', sendOrder);
 }
-function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); updateCart(); renderCart(); if (window.TremPush) TremPush.acompanharCarrinho(cart); }
+function changeQty(i, d) { cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); cupomAplicado='';cupomDesconto=0; updateCart(); renderCart(); if (window.TremPush) TremPush.acompanharCarrinho(cart); }
+async function aplicarCupomCheckout(){if(!USUARIO){toast('Entre na sua conta para validar um cupom.');return;}var cod=(document.getElementById('ck-cupom')||{}).value||'';if(!cod.trim())return toast('Digite o código do cupom.');try{var r=await window.api.ir('/api/cupons/validar',{method:'POST',body:{codigo:cod,loja_id:cart[0].storeId,subtotal_centavos:Math.round(cartSubtotal()*100)}});codigoCupom=r.codigo;cupomAplicado=r.codigo;cupomDesconto=r.desconto_centavos||0;renderCart();toast('Cupom aplicado: desconto de '+brl(cupomDesconto/100)+'.');}catch(e){cupomAplicado='';cupomDesconto=0;toast(e.message||'Cupom inválido.');}}
 function setDelivery(m) { var a=document.getElementById('addr'); if(a) addrSalvo=a.value; delivery = m; renderCart(); }
 function setPay(m) { var a=document.getElementById('addr'); if(a) addrSalvo=a.value; pay = m; renderCart(); }
 function payHtml(c, total) {
@@ -1461,13 +1475,13 @@ async function sendOrder() {
   var c0 = cart[0];
   if (pay === 'Pix' && !c0.pix) { toast('Esta loja nao tem Pix cadastrado.'); return; }
   if (pay === 'Cartao' && !/^https:\/\//i.test(c0.link || '')) { toast('Esta loja nao tem link de pagamento.'); return; }
-  var itens = cart.map(function (c) { return { produto_id: c.item.id, qty: c.qty }; });
+  var itens = cart.map(function (c) { return { produto_id: c.produtoId||c.item.id, qty: c.qty, variacao:c.variacao||'', adicionais:c.adicionais||[] }; });
   var trocoC = pay === 'Dinheiro' ? Math.round((parseFloat(String(troco).replace(',', '.')) || 0) * 100) : 0;
   try {
     var feito = await tremApi.criarPedido({
       loja_id:cart[0].storeId, entrega:delivery, endereco:endereco, pagamento:pay, itens:itens,
       pagamento_status: pay === 'Dinheiro' ? 'dinheiro_na_entrega' : 'informado', referencia:referencia, cor_casa:corCasa,
-      troco_para_centavos: trocoC, taxa_entregador_centavos: Math.round(fee * 100)
+      troco_para_centavos: trocoC, taxa_entregador_centavos: Math.round(fee * 100), cupom:cupomAplicado===codigoCupom?codigoCupom:''
     });
     var cod = feito && (feito.codigo_entrega || feito.codigo);
     if (delivery === 'entrega' && endereco && USUARIO && endereco !== (USUARIO.endereco || '')) {
@@ -1485,7 +1499,7 @@ async function sendOrder() {
       } catch (_) { /* pedido já criado; endereço permanece nesta sessão */ }
     }
     toast((pay === 'Dinheiro' ? '' : 'Pagamento informado, a loja confirma em ate 5 min. ') + (cod ? ('Codigo de entrega: ' + cod) : 'Pedido enviado!'));
-    cart = []; updateCart(); closeCart(); closeStore();
+    cart = []; codigoCupom='';cupomAplicado='';cupomDesconto=0; updateCart(); closeCart(); closeStore();
     // Mantém a tela principal após o login/envio; o cliente abre Pedidos quando quiser.
     $('orders-dot').classList.remove('hidden');
   } catch (e) {
@@ -1530,7 +1544,7 @@ function cartaoPedido(o) {
     '<div class="track-labels"><span>Recebido</span><span>Preparo</span><span>A caminho</span><span>Entregue</span></div>' +
     (codigo ? '<div class="codigo-box"><div><div class="xs">' + (o.entrega === 'retirada' ? 'Codigo de retirada' : 'Codigo de entrega') + '</div><b class="small">' + (o.entrega === 'retirada' ? 'Informe este numero para retirar' : 'Informe este numero na entrega') + '</b></div><span class="codigo">' + esc(codigo) + '</span></div>' : '') +
     '<div class="row between sep"><span class="muted small">' + esc(pagTxt(o)) + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
-    (o.status === 'Cancelado' ? '<div class="x muted center" style="margin-top:10px">Pedido cancelado.</div>' : (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div>'
+    (o.status === 'Cancelado' ? '<div class="x muted center" style="margin-top:10px">Pedido cancelado.</div>' : (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div><div class="row" style="margin-top:8px"><button class="btn btn-soft btn-sm grow" onclick="avaliarPedidoCliente(' + o.id + ')"><i class="fa-solid fa-star"></i> Avaliar</button><button class="btn btn-ghost btn-sm grow" onclick="relatarProblemaPedido(' + o.id + ')"><i class="fa-solid fa-life-ring"></i> Relatar problema</button></div>'
          : '<div class="stack" style="margin-top:10px">' +
            '<button class="btn btn-soft btn-block btn-sm" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>' +
            ((o.status === 'Novo Pedido' || o.status === 'Em Preparo') ? '<button class="btn btn-soft btn-block btn-sm" onclick="editarPedidoCliente(' + o.id + ')">Alterar endereço ou instruções</button><button class="btn btn-perigo btn-block btn-sm" onclick="cancelarPedidoCliente(' + o.id + ')">Cancelar pedido</button>' : '') +
@@ -1545,6 +1559,20 @@ async function cancelarPedidoCliente(id) {
     await renderOrders();
     toast('Pedido cancelado.');
   } catch (e) { toast(e.message || 'Não foi possível cancelar o pedido.'); }
+}
+
+async function avaliarPedidoCliente(id) {
+  var nota=Number(prompt('Como foi sua experiência? Informe uma nota de 1 a 5:', '5'));
+  if(!Number.isInteger(nota)||nota<1||nota>5) return toast('A nota precisa ser de 1 a 5.');
+  var comentario=prompt('Comentário (opcional):',''); if(comentario===null) comentario='';
+  try { await window.api.ir('/api/pedidos/avaliar',{method:'POST',body:{pedido_id:id,nota:nota,comentario:comentario}}); toast('Obrigado pela avaliação!'); }
+  catch(e){toast(e.message||'Não foi possível salvar a avaliação.');}
+}
+async function relatarProblemaPedido(id) {
+  var categoria=prompt('Tipo do problema: entrega, produto, pagamento ou outro','entrega'); if(categoria===null)return;
+  var descricao=prompt('Conte o que aconteceu para a equipe resolver:',''); if(!descricao||!descricao.trim())return;
+  try { await window.api.ir('/api/pedidos/ocorrencia',{method:'POST',body:{pedido_id:id,categoria:categoria,descricao:descricao}}); toast('Relato enviado. A equipe poderá acompanhar a ocorrência.'); }
+  catch(e){toast(e.message||'Não foi possível enviar o relato.');}
 }
 
 async function editarPedidoCliente(id) {
