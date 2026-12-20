@@ -699,7 +699,7 @@ async function carregarHomeCfg() {
       var d = await r.json();
       var ICO = { promocao:'fa-percent', oferta:'fa-fire', propaganda:'fa-bullhorn' };
       (d.banners || []).forEach(function (b) {
-        var item={id:b.id,tipo:b.tipo,titulo:b.titulo,texto:b.texto,sub:b.texto,imagem:b.imagem,loja_id:b.loja_id?Number(b.loja_id):0,loja_nome:b.loja_nome||'',valor_pago_centavos:Number(b.valor_pago_centavos)||0,ativo:true};
+        var item={id:b.id,tipo:b.tipo,titulo:b.titulo,texto:b.texto,sub:b.texto,imagem:b.imagem,loja_id:Number(b.loja_id)||0,loja_nome:b.loja_nome||'',valor_pago_centavos:Number(b.valor_pago_centavos)||0,tem_valor_pago:b.valor_pago_centavos!==undefined&&b.valor_pago_centavos!==null,ativo:true};
         cfg.avisos.push(Object.assign(item,{icone:ICO[b.tipo]||'fa-bullhorn'}));
       });
       cfg.avisos_on = cfg.avisos.length > 0;
@@ -711,10 +711,18 @@ async function carregarHomeCfg() {
   if(window.__ttDeepLinkLoja){var dl=window.__ttDeepLinkLoja;window.__ttDeepLinkLoja=0;setTimeout(function(){openStore(dl)},250);}
 }
 function vigente(x) { var hoje=new Date().toISOString().slice(0,10),fim=String((x&&(x.ate||x.fim))||'').slice(0,10),inicio=String((x&&(x.inicio))||'').slice(0,10);return !!x&&x.ativo!==false&&(!inicio||inicio<=hoje)&&(!fim||fim>=hoje); }
+function lojaDaDivulgacao(a) {
+  if(Number(a.loja_id)>0)return Number(a.loja_id);
+  var texto=String((a.titulo||'')+' '+(a.texto||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  var achou=LOJAS.find(function(s){var nome=String(s.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return nome.length>=4&&texto.indexOf(nome)>=0;});
+  return achou?Number(achou.id):0;
+}
 function promosAtivos() {
   if (!HOME_CFG.avisos_on) return [];
   return (HOME_CFG.avisos || []).filter(function (a) {
-    return vigente(a) && Number(a.valor_pago_centavos)>0 && Number(a.loja_id)>0 && String(a.titulo || '').trim();
+    var pagamentoRegistrado=Number(a.valor_pago_centavos)>0;
+    var apiAntiga=!a.tem_valor_pago;
+    return vigente(a) && (pagamentoRegistrado||apiAntiga) && lojaDaDivulgacao(a)>0 && String(a.titulo || '').trim();
   });
 }
 
@@ -728,8 +736,8 @@ function renderPromoBanner() {
   el.style.display = '';
   var mostra = lista.length > 1 ? [lista[promoIdx % lista.length]] : lista;
   el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos pagos">' + mostra.map(function(p){
-    var nome=p.loja_nome||(p.loja_id?((LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)})||{}).name||'Loja participante'):'Trem de Tudo');
-    return '<button type="button" class="promo-banner fade-up" aria-label="Abrir a loja '+esc(nome)+'" onclick="openStore('+Number(p.loja_id)+')">'+
+    var lojaId=lojaDaDivulgacao(p), loja=LOJAS.find(function(s){return Number(s.id)===lojaId;})||{}, nome=p.loja_nome||loja.name||'Loja participante';
+    return '<button type="button" class="promo-banner fade-up" aria-label="Abrir a loja '+esc(nome)+'" onclick="openStore('+lojaId+')">'+
       (p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-hero-img" onerror="this.style.display=\'none\'">':'')+
       '<span class="promo-content"><span>'+(p.imagem?'':'<span class="promo-icon"><i class="fa-solid '+esc(p.icone||'fa-bullhorn')+'"></i></span>')+'</span>'+
       '<span class="promo-body"><b class="promo-txt">'+esc(p.titulo)+'</b>'+
