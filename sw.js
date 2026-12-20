@@ -2,7 +2,7 @@
    HTML e código (JS/CSS/manifests) SEMPRE vêm da rede; o cache é só rede de
    segurança quando não há internet. Antes havia um timeout de 2,5 s que
    devolvia JS antigo do cache e fazia parecer que o deploy não aconteceu. */
-const CACHE = 'trem-cache-v13';
+const CACHE = 'trem-cache-v14';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',
@@ -17,23 +17,33 @@ const CORE = [
   './trem-loja-pagamento.js', './trem-gestor-extras.js', './trem-push.js'
 ];
 
+const API_BASE = 'https://tremdetudo.maxsynksistemas.workers.dev';
+function urlAbsoluta(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (/^https:/i.test(u)) return u;
+  if (/^(data:|blob:|http:)/i.test(u)) return '';
+  return API_BASE + (u.charAt(0) === '/' ? '' : '/') + u;
+}
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     let d = {};
     try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data ? event.data.text() : '' }; }
+    const img = urlAbsoluta(d.image || d.imagem);
     const title = String(d.title || 'Trem de Tudo').slice(0, 100);
     const options = {
       body: String(d.body || 'Há novidades no seu bairro.').slice(0, 240),
       icon: './icon-192.png', badge: './icon-192.png',
-      image: d.image ? String(d.image).slice(0, 500) : undefined,
-      actions: [{ action: 'abrir', title: 'Abrir' }],
+      actions: [{ action: 'abrir', title: 'Ver agora' }],
       timestamp: Date.now(),
       vibrate: [120, 60, 120],
-      requireInteraction: true,
+      requireInteraction: false,
       tag: String(d.tag || 'trem-' + Date.now()).slice(0, 100),
-      renotify: true, data: { url: String(d.url || './index.html'), image: d.image ? String(d.image) : '' }
+      renotify: true, data: { url: String(d.url || './index.html'), image: img }
     };
-    await self.registration.showNotification(title, options);
+    if (img) options.image = img;   // imagem grande, como Mercado Livre / Shopee
+    try { await self.registration.showNotification(title, options); }
+    catch (_) { delete options.image; await self.registration.showNotification(title, options); }
   })());
 });
 

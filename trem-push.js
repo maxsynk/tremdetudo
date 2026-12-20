@@ -167,7 +167,13 @@
       try {
         if (!temToken()) throw new Error('Entre novamente no Gestor para enviar o teste.');
         if (!await ativar()) throw new Error('Não foi possível registrar este aparelho no Gestor. Confira a permissão de notificações e tente de novo.');
-        var r = await api.pushTeste(), s = (r && r.resultado) || {};
+        var r;
+        try { r = await api.pushTeste(); }
+        catch (e1) {
+          if (e1.status === 403) { try { r = await api.ir('/api/gestor/push/teste', { method: 'POST', body: {} }); } catch (_) { throw e1; } }
+          else throw e1;
+        }
+        var s = (r && r.resultado) || r || {};
         if (s.aceitas) toast('Teste aceito pelo serviço de Push para este aparelho. Confira as notificações do sistema.');
         else toast('Teste sem entrega: ' + (s.sem_inscricao ? 'este aparelho não tem inscrição ativa.' : 'houve falha no envio.'));
       } catch (e) {

@@ -18,10 +18,12 @@ const API_ON = !!API_URL;
 const TOKEN_PREFIX = 'trem-token-v2:';
 const tokenKey = (app) => TOKEN_PREFIX + (app || 'cliente');
 const appAtual = () => {
-  const p = String(location.pathname || '').toLowerCase();
-  if (p.endsWith('loja.html')) return 'comerciante';
-  if (p.endsWith('entregador.html')) return 'entregador';
-  if (p.endsWith('gestor.html')) return 'gestor';
+  // aceita /gestor.html, /gestor e /gestor/ (GitHub Pages abre os três)
+  const p = String(location.pathname || '').toLowerCase().replace(/\/+$/, '').replace(/\.html$/, '');
+  const nome = p.split('/').pop();
+  if (nome === 'loja') return 'comerciante';
+  if (nome === 'entregador') return 'entregador';
+  if (nome === 'gestor') return 'gestor';
   return 'cliente';
 };
 const papelToken = (t) => {
@@ -46,6 +48,9 @@ const getToken = () => {
         if (papel === appAtual()) t = antigo;
       }
     }
+    // token de outro papel nunca é usado nesta tela (era isso que dava 403 / login que não entrava)
+    const pp = papelToken(t);
+    if (t && pp && pp !== appAtual()) { localStorage.removeItem(k); t = ''; }
     return t;
   } catch (_) { return ''; }
 };
@@ -65,7 +70,7 @@ const sessaoRecusada = () => {
 async function chamar(rota, opcoes = {}) {
   if (!API_ON) throw new Error('API não configurada (API_URL vazio).');
   const headers = Object.assign({}, opcoes.headers || {});
-  const token = getToken();
+  const token = opcoes.semToken ? '' : getToken();
   if (token) headers.Authorization = 'Bearer ' + token;
   let body = opcoes.body;
   if (body && !(body instanceof Blob) && !(body instanceof ArrayBuffer)) {
@@ -87,7 +92,7 @@ async function chamar(rota, opcoes = {}) {
   let dados = null;
   try { dados = await r.json(); } catch (_) {}
   if (!r.ok) {
-    if (r.status === 401) {
+    if (r.status === 401 && !opcoes.semToken) {
       limparToken();
       const e = new Error('Sessão expirada ou inválida. Entre novamente.');
       e.status = 401;
@@ -125,12 +130,12 @@ const api = {
 
   /* sessão */
   login: async (app, whatsapp, senha) => {
-    const d = await chamar('/api/login', { method: 'POST', body: { app, whatsapp, senha } });
+    const d = await chamar('/api/login', { method: 'POST', semToken: true, body: { app, whatsapp: String(whatsapp || '').replace(/\D/g, '') || String(whatsapp || '').trim(), senha } });
     // A aplicação usa sua própria chave de token, determinada pelo caminho atual.
     setToken(d.token);
     return d.usuario;
   },
-  cadastro: (dados) => chamar('/api/cadastro', { method: 'POST', body: dados }),
+  cadastro: (dados) => chamar('/api/cadastro', { method: 'POST', semToken: true, body: dados }),
   eu: () => chamar('/api/eu'),
   salvarEndereco: (d) => chamar('/api/perfil/endereco', { method: 'POST', body: d }),
   trocarSenha: (senha_atual, senha_nova) => chamar('/api/senha', { method: 'POST', body: { senha_atual, senha_nova } }),

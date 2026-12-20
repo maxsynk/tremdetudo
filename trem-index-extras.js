@@ -7,7 +7,7 @@
   'use strict';
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function midia(f) { if (!f) return ''; return /^(https?:|data:|blob:)/i.test(f) ? f : ((window.API_URL || '') + f); }
+  function midia(f) { if (!f) return ''; if (/^(https?:|data:|blob:)/i.test(f)) return f; var base = (typeof API_URL !== 'undefined' ? API_URL : (window.API_URL || '')); return base + (f.charAt(0) === '/' ? '' : '/') + f; }
   function toast(m) { if (typeof window.toast === 'function') window.toast(m); }
 
   var K_VISTO = 'tt:msgs-ultimo-id', K_LIDAS = 'tt:msgs-lidas';
@@ -85,6 +85,7 @@
       (itens.length ? itens.map(function (n) {
         var nova = lidas.indexOf(Number(n.id) || 0) < 0;
         return '<button type="button" class="ttv4-msg' + (nova ? ' nova' : '') + '" data-id="' + (Number(n.id) || 0) + '" data-loja="' + (Number(n.loja_id) || 0) + '">' +
+          (n.imagem ? '<img src="' + esc(midia(n.imagem)) + '" alt="" loading="lazy" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block">' : '') +
           '<b>' + esc(n.titulo || 'Aviso') + '</b>' +
           (n.texto ? '<span class="t">' + esc(n.texto) + '</span>' : '') +
           '<span class="d">' + esc(dataCurta(n.criado_em)) + '</span></button>';
