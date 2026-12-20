@@ -661,7 +661,7 @@ function renderCuponsPublicos() {
   if (!cs.length) { el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><p class="small muted">Nenhuma loja publicou cupons válidos nesta região.</p>'; return; }
   el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+'<div class="xs muted">Válido de '+(c.inicio?esc(String(c.inicio).slice(0,10).split('-').reverse().join('/')):'agora')+' até '+(c.fim?esc(String(c.fim).slice(0,10).split('-').reverse().join('/')):'sem data final')+(c.limite_total>0?' · '+Math.max(0,c.limite_total-(c.usados||0))+' restantes':'')+'</div>'+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
 } window.renderCuponsPublicos = renderCuponsPublicos; window.CUPONS_PUBLICOS = [];
-function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return; var v=($('bairro')||{}).value, bairroId=v==='cidade'?0:(Number(v)||0); fetch(API_URL+'/api/cupons?bairro_id='+encodeURIComponent(bairroId)).then(function(r){if(!r.ok)throw new Error('Falha ao carregar cupons');return r.json()}).then(function(d){window.setCupons(d.cupons||[])}).catch(function(){window.setCupons([])}); }
+function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return Promise.resolve([]); var v=($('bairro')||{}).value, bairroId=v==='cidade'?0:(Number(v)||0); return fetch(API_URL+'/api/cupons?bairro_id='+encodeURIComponent(bairroId)).then(function(r){if(!r.ok)throw new Error('Falha ao carregar cupons');return r.json()}).then(function(d){window.setCupons(d.cupons||[]);return d.cupons||[]}).catch(function(){window.setCupons([]);return []}); }
 window.addEventListener('load', function(){carregarCuponsPublicos()});
 document.addEventListener('DOMContentLoaded',function(){setTimeout(carregarCuponsPublicos,0)});
 window.addEventListener('tt:login',function(){setTimeout(carregarCuponsPublicos,100)});
@@ -671,6 +671,8 @@ var _ttNavCount=0;function _ttPushState(){if(history.state&&history.state.tremPa
 window.openFavorites = openFavorites; window.renderCuponsPublicos = renderCuponsPublicos; window.carregarCuponsPublicos = carregarCuponsPublicos;
 function openCoupons(){if(!MODO_API){toast('Os cupons ficam disponíveis quando o app está conectado.');return;}carregarCuponsPublicos();var el=$('cupons-publicos');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
 window.openCoupons=openCoupons;
+function usarCupomPublicado(codigo,lojaId){codigoCupom=String(codigo||'').toUpperCase();if(!cart.length||Number(cart[0].storeId)!==Number(lojaId)){toast('Adicione primeiro um item desta loja à sacola; o código ficará preenchido para aplicar.');openStore(lojaId);return;}closeStore();openCart();setTimeout(function(){var i=document.getElementById('ck-cupom');if(i)i.value=codigoCupom;aplicarCupomCheckout();},80);}
+window.usarCupomPublicado=usarCupomPublicado;
 var _ttFavToggleBase=window.toggleFav;
 function toggleFav(id, ev) {
   if (ev) { ev.stopPropagation(); ev.preventDefault(); }
@@ -1342,6 +1344,7 @@ async function enviarSolicitacao() {
 
 /* ===================== PAGINA DA LOJA ===================== */
 async function openStore(id) {
+  await carregarCuponsPublicos();
   var s = LOJAS.find(function (x) { return Number(x.id) === Number(id); });
   if (!s && MODO_API) {
     var bairroAntigo=$('bairro').value;
@@ -1436,7 +1439,7 @@ async function openStore(id) {
   }
 
   var cuponsLoja = (window.CUPONS_PUBLICOS || []).filter(function(c){ return Number(c.loja_id) === Number(s.id); });
-  var cuponsHtml = cuponsLoja.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons desta loja</h2>' + cuponsLoja.map(function(c){ return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><b class="small">'+esc(c.titulo||'Cupom')+'</b>'+(c.descricao?'<div class="xs muted">'+esc(c.descricao)+'</div>':'')+'<div class="xs muted">Válido de '+(c.inicio?esc(String(c.inicio).slice(0,10).split('-').reverse().join('/')):'agora')+' até '+(c.fim?esc(String(c.fim).slice(0,10).split('-').reverse().join('/')):'sem data final')+(c.limite_total>0?' · '+Math.max(0,c.limite_total-(c.usados||0))+' restantes':'')+'</div>'+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<button class="btn btn-soft btn-xs" onclick="codigoCupom=\''+esc(c.codigo)+'\';toast(\'Cupom copiado para o checkout.\')">Usar cupom</button></article>'; }).join('')+'</section>' : '';
+  var cuponsHtml = cuponsLoja.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons desta loja</h2>' + cuponsLoja.map(function(c){ return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><b class="small">'+esc(c.titulo||'Cupom')+'</b>'+(c.descricao?'<div class="xs muted">'+esc(c.descricao)+'</div>':'')+'<div class="xs muted">Válido de '+(c.inicio?esc(String(c.inicio).slice(0,10).split('-').reverse().join('/')):'agora')+' até '+(c.fim?esc(String(c.fim).slice(0,10).split('-').reverse().join('/')):'sem data final')+(c.limite_total>0?' · '+Math.max(0,c.limite_total-(c.usados||0))+' restantes':'')+'</div>'+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<button class="btn btn-primary btn-xs" onclick="usarCupomPublicado(\''+esc(c.codigo)+'\','+Number(s.id)+')">Usar no meu pedido</button></article>'; }).join('')+'</section>' : '';
   h += cuponsHtml + reviewsHtml;
   $('s-body').innerHTML = h;
   $('s-body').scrollTop = 0;

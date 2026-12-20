@@ -2,7 +2,7 @@
    HTML e código (JS/CSS/manifests) SEMPRE vêm da rede; o cache é só rede de
    segurança quando não há internet. Antes havia um timeout de 2,5 s que
    devolvia JS antigo do cache e fazia parecer que o deploy não aconteceu. */
-const CACHE = 'trem-cache-v12';
+const CACHE = 'trem-cache-v13';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',
@@ -26,12 +26,12 @@ self.addEventListener('push', (event) => {
       body: String(d.body || 'Há novidades no seu bairro.').slice(0, 240),
       icon: './icon-192.png', badge: './icon-192.png',
       image: d.image ? String(d.image).slice(0, 500) : undefined,
-      actions: [],
+      actions: [{ action: 'abrir', title: 'Abrir' }],
       timestamp: Date.now(),
       vibrate: [120, 60, 120],
-      requireInteraction: false,
+      requireInteraction: true,
       tag: String(d.tag || 'trem-' + Date.now()).slice(0, 100),
-      renotify: false, data: { url: String(d.url || './index.html') }
+      renotify: true, data: { url: String(d.url || './index.html'), image: d.image ? String(d.image) : '' }
     };
     await self.registration.showNotification(title, options);
   })());

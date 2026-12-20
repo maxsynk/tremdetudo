@@ -165,11 +165,16 @@
     t.onclick = async function () {
       t.disabled = true;
       try {
-        await reativar();
+        if (!temToken()) throw new Error('Entre novamente no Gestor para enviar o teste.');
+        if (!await ativar()) throw new Error('Não foi possível registrar este aparelho no Gestor. Confira a permissão de notificações e tente de novo.');
         var r = await api.pushTeste(), s = (r && r.resultado) || {};
         if (s.aceitas) toast('Teste aceito pelo serviço de Push para este aparelho. Confira as notificações do sistema.');
         else toast('Teste sem entrega: ' + (s.sem_inscricao ? 'este aparelho não tem inscrição ativa.' : 'houve falha no envio.'));
-      } catch (e) { toast(e.message || 'Não consegui enviar o teste Push.'); }
+      } catch (e) {
+        if (e.status === 403 || /somente o gestor/i.test(e.message || '')) {
+          toast('A sessão atual não foi reconhecida como Gestor pelo servidor. Saia do Gestor, entre novamente e reative os avisos neste aparelho.');
+        } else toast(e.message || 'Não consegui enviar o teste Push.');
+      }
       finally { t.disabled = false; }
     };
     top.appendChild(t);
