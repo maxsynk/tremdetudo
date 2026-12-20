@@ -96,12 +96,13 @@
 #hl .dd-card .dd-selo{background:#e6bd54;color:#241b08}
 @keyframes vipGoldPulse{0%,100%{box-shadow:0 0 8px rgba(245,193,59,.35);border-color:#c99c35}50%{box-shadow:0 0 20px rgba(255,215,90,.8);border-color:#ffe084}}
 @media(prefers-reduced-motion:reduce){#hl .dd-card{animation:none}}
-.promo-track{display:flex;gap:10px;overflow:hidden;padding:0 16px 10px}
+.promo-track{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:0 16px 10px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.promo-track::-webkit-scrollbar{display:none}
 .promo-track .promo-banner{position:relative;display:flex;align-items:flex-end;flex:1 0 100%;width:100%;height:clamp(210px,28vw,300px);margin:0;padding:20px;border:2px solid #00C853;border-radius:18px;overflow:hidden;text-align:left;font:inherit;color:#fff;scroll-snap-align:start;background:linear-gradient(135deg,#123b27,#101512);box-shadow:0 0 9px rgba(0,200,83,.38);animation:promoPulse 2s ease-in-out infinite}
 @keyframes promoPulse{0%,100%{border-color:#00a844;box-shadow:0 0 8px rgba(0,200,83,.35)}50%{border-color:#79ffad;box-shadow:0 0 22px rgba(0,230,118,.8)}}
 .promo-banner:hover{transform:none}
 .promo-banner:active{transform:scale(.99)}
-.promo-banner::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.34) 72%),var(--promo-image,linear-gradient(135deg,#0b6b3a,#111));background-size:cover;background-position:center}
+.promo-banner::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.76),rgba(0,0,0,.34) 72%,rgba(0,0,0,.08))}
 .promo-banner .promo-content{position:relative;z-index:2;display:flex;align-items:flex-end;gap:14px;width:100%;min-width:0}
 .promo-banner .promo-icon-image,.promo-banner .promo-icon{width:54px;height:54px;border-radius:13px;object-fit:cover;flex:0 0 auto}
 .promo-banner .promo-icon{display:flex;align-items:center;justify-content:center;background:rgba(0,200,83,.8);color:white;font-size:22px}
@@ -734,8 +735,8 @@ function renderPromoBanner() {
   var hasFilter = ($('q').value || '').trim() || flt.open || flt.agenda || flt.top;
   if (hasFilter || !lista.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = '';
-  var mostra = lista.length > 1 ? [lista[promoIdx % lista.length]] : lista;
-  el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos pagos">' + mostra.map(function(p){
+  promoIdx=promoIdx%lista.length;
+  el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos pagos">' + lista.map(function(p){
     var lojaId=lojaDaDivulgacao(p), loja=LOJAS.find(function(s){return Number(s.id)===lojaId;})||{}, nome=p.loja_nome||loja.name||'Loja participante';
     return '<button type="button" class="promo-banner fade-up" aria-label="Abrir a loja '+esc(nome)+'" onclick="openStore('+lojaId+')">'+
       (p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-hero-img" onerror="this.style.display=\'none\'">':'')+
@@ -745,6 +746,8 @@ function renderPromoBanner() {
       '<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span>'+
       '<i class="fa-solid fa-chevron-right promo-arrow"></i></span></button>';
   }).join('')+'</div>';
+  var trilho=el.querySelector('.promo-track');
+  if(trilho){trilho.scrollLeft=promoIdx*trilho.clientWidth;trilho.addEventListener('scroll',function(){if(trilho.clientWidth)promoIdx=Math.round(trilho.scrollLeft/trilho.clientWidth);},{passive:true});}
 }
 function clickPromo(lojaId,id) {
   if(Number(lojaId)>0){window.__ttDeepLinkLoja=Number(lojaId);return openStore(Number(lojaId));}
@@ -759,7 +762,9 @@ function iniciarPromo() {
   promoTimer = setInterval(function () {
     if (document.hidden) return;
     var n = Math.min(5,promosAtivos().length); if (n < 2) return;
-    promoIdx = (promoIdx + 1) % n; renderPromoBanner();
+    promoIdx = (promoIdx + 1) % n;
+    var trilho=document.querySelector('#promo-banner .promo-track');
+    if(trilho)trilho.scrollTo({left:promoIdx*trilho.clientWidth,behavior:'smooth'});
   }, 5000);
 }
 
