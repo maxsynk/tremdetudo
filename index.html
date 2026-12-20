@@ -42,6 +42,7 @@
 .brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}
 .brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}
 #auth-ov .sheet{width:min(460px,calc(100vw - 28px));border-radius:24px;overflow:hidden;box-shadow:0 24px 70px rgba(12,34,22,.24)}#auth-ov .sheet-head{padding:20px 22px;border-bottom:1px solid var(--line)}#auth-ov .sheet-body{display:block!important;overflow:auto;padding:24px 24px 28px}.auth-form-content{display:flex;flex-direction:column;gap:15px;width:100%;min-width:0}.auth-form-content>*{min-width:0}.auth-form-content .row{flex-wrap:wrap}.auth-form-content .row>*{min-width:0;flex:1 1 140px}.auth-form-content .label{display:block;margin-bottom:6px;font-weight:700;color:var(--ink)}.auth-form-content .field{min-height:48px;border-radius:12px}.auth-form-content #a-ok{min-height:50px;margin-top:4px}.auth-form-content .auth-intro{padding:0 0 4px}.auth-form-content .auth-intro h2{font-size:24px;margin:0 0 6px}.auth-form-content .auth-intro p{margin:0;line-height:1.5}.auth-notifications{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:2px}.auth-notifications .grow{min-width:0}.auth-notifications .btn{flex:none}@media(max-width:480px){#auth-ov .sheet{width:100%;max-width:100%;max-height:92dvh;border-radius:22px 22px 0 0}#auth-ov .sheet-body{padding:20px 18px 26px}.auth-form-content .field{width:100%;min-width:0}}
+#auth-ov{z-index:12000;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:var(--bg)}#auth-ov .sheet{width:100%;height:100%;max-height:100dvh;border-radius:0;box-shadow:none;display:flex;flex-direction:column}#auth-ov .sheet-body{width:min(560px,100%);margin:0 auto;flex:1}
 </style>
 
 <style>.tabbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
@@ -98,6 +99,7 @@
 .hero-card:active{transform:scale(.97)}
 .hero-card-bg{position:absolute;inset:0}
 .hero-card-bg img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.prod-img{background:var(--surface,#fff)}.prod-img img{object-fit:contain!important;padding:3px}
 .hero-card-shade{position:absolute;inset:0;
   background:linear-gradient(to top,rgba(0,0,0,.85) 0%,rgba(0,0,0,.35) 50%,rgba(0,0,0,0) 100%)}
 .hero-card-body{position:absolute;left:12px;right:12px;bottom:12px}
@@ -330,7 +332,7 @@
 
 <!-- Sacola -->
 <div class="overlay top hidden" id="cart-ov">
-  <div class="sheet">
+  <div class="sheet" style="width:min(560px,calc(100vw - 24px));max-height:94dvh">
     <div class="sheet-head"><b class="h2">Sua sacola</b><button class="iconbtn" onclick="closeCart()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="sheet-body stack" id="cart-body"></div>
   </div>
@@ -778,7 +780,7 @@ function renderAuth() {
     '<button class="btn btn-primary btn-block" id="a-ok" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
     '<button class="btn btn-ghost btn-block" onclick="trocarAuth()">' + (entrar ? 'Nao tenho conta, quero criar' : 'Ja tenho conta, quero entrar') + '</button>' +
     '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p>' +
-    '<div class="auth-notifications"><span class="tile brand"><i class="fa-solid fa-bell"></i></span><div class="grow"><b class="small">Avisos do app</b><div class="xs muted">Ative ou gerencie notificações neste dispositivo.</div></div><button type="button" class="btn btn-soft btn-xs" id="auth-push-activate" onclick="window.TremPush&&TremPush.ativar()">Ativar</button><button type="button" class="btn btn-ghost btn-xs hidden" id="auth-push-manage" onclick="window.TremPush&&TremPush.gerenciar()">Gerenciar</button></div></div>';
+    '</div>';
   ligarEnter('a-wa', enviarAuth);
   ligarEnter('a-senha', enviarAuth);
   if (!entrar && typeof TremCad !== 'undefined') { TremCad.ligarEndereco('a'); var cpfEl = $('a-cpf'); if (cpfEl) TremCad.ligarMascara('a-cpf', TremCad.mCPF); var waE = $('a-wa'); if (waE) TremCad.ligarMascara('a-wa', TremCad.mTel); }
@@ -856,12 +858,14 @@ function escolherCat(c) { fecharCats(); setCat(c); window.scrollTo({ top: 0, beh
 function renderCatsGrid() {
   var q = ($('cats-q').value || '').toLowerCase().trim();
   var lista = todasCats().filter(function (c) { return !q || c.toLowerCase().indexOf(q) >= 0; });
-  $('cats-grid').innerHTML = lista.length ? lista.map(function (c) {
+  $('cats-grid').innerHTML = (lista.length ? lista.map(function (c) {
     var n = c === 'Todos' ? LOJAS.length : LOJAS.filter(function (l) { return l.category === c; }).length;
     return '<button class="cat-tile ' + (c === cat ? 'on' : '') + (n ? '' : ' vazio') + '" data-c="' + esc(c) + '" onclick="escolherCat(this.dataset.c)">' +
       '<i class="fa-solid ' + icone(c) + '"></i><b>' + esc(c) + '</b><span>' + (n ? n + (n === 1 ? ' local' : ' locais') : 'em breve') + '</span></button>';
-  }).join('') : '<div class="small muted" style="grid-column:1/-1;text-align:center;padding:20px">Nenhum tipo encontrado.</div>';
+  }).join('') : '<div class="small muted" style="grid-column:1/-1;text-align:center;padding:20px">Nenhum tipo encontrado.</div>') + '<button class="cat-tile" onclick="pedirOutraCategoria()"><i class="fa-solid fa-ellipsis"></i><b>Outros</b><span>Adicionar tipo</span></button>';
 }
+function pedirOutraCategoria(){var q=$('cats-q');if(!q)return;var area=document.getElementById('cat-outro-area');if(!area){area=document.createElement('div');area.id='cat-outro-area';area.className='row';area.style.cssText='padding:0 16px 12px';area.innerHTML='<input id="cat-outro-nome" class="field grow" maxlength="48" placeholder="Digite o tipo de comércio"><button class="btn btn-primary btn-sm" type="button" onclick="adicionarOutraCategoria()">Buscar</button>';q.parentNode.insertBefore(area,q.nextSibling);}area.classList.remove('hidden');var f=document.getElementById('cat-outro-nome');if(f)f.focus();}
+function adicionarOutraCategoria(){var f=document.getElementById('cat-outro-nome'),nome=(f&&f.value||'').trim();if(!nome)return toast('Digite o tipo de comércio.');$('cats-q').value=nome;renderCatsGrid();toast('Tipo pesquisado: '+nome);}
 
 function renderChips() {
   var box = $('chips'); if (!box) return;
@@ -1348,7 +1352,9 @@ async function openStore(id) {
     '</div>';
   }
 
-  h += reviewsHtml;
+  var cuponsLoja = (window.CUPONS_PUBLICOS || []).filter(function(c){ return Number(c.loja_id) === Number(s.id); });
+  var cuponsHtml = cuponsLoja.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons desta loja</h2>' + cuponsLoja.map(function(c){ return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><b class="small">'+esc(c.titulo||'Cupom')+'</b>'+(c.descricao?'<div class="xs muted">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<button class="btn btn-soft btn-xs" onclick="codigoCupom=\''+esc(c.codigo)+'\';toast(\'Cupom copiado para o checkout.\')">Usar cupom</button></article>'; }).join('')+'</section>' : '';
+  h += cuponsHtml + reviewsHtml;
   $('s-body').innerHTML = h;
   $('s-body').scrollTop = 0;
   $('store-ov').classList.remove('hidden');

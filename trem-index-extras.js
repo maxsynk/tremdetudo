@@ -7,7 +7,7 @@
   window.abrirMensagensApp = async function(){
     var box=document.getElementById('messages-app-body'),ov=document.getElementById('messages-ov');if(!box||!ov)return;ov.classList.remove('hidden');box.innerHTML='<p class="small muted">Carregando mensagens...</p>';
     if(!window.api||!api.temToken||!api.temToken()){box.innerHTML='<p class="small muted">Entre na sua conta para ver as mensagens e avisos.</p><button class="btn btn-primary btn-block" onclick="closeMessagesApp();openAuth(\'login\')">Entrar</button>';return;}
-    try{var d=await api.ir('/api/notificacoes');var ns=(d.notificacoes||[]).slice(0,5);box.innerHTML=ns.length?ns.map(function(n){return '<article class="card stack"><b>'+esc(n.titulo||'Aviso')+'</b><div class="small">'+esc(n.texto||'')+'</div><div class="xs muted">'+esc(n.criado_em||'')+'</div></article>';}).join(''):'<p class="small muted">Você não tem mensagens recentes.</p>';}catch(e){box.innerHTML='<p class="small muted">'+esc(e.message||'Não foi possível carregar mensagens.')+'</p>';}
+    try{var d=await api.ir('/api/notificacoes');var ns=(d.notificacoes||[]).slice(0,7);box.innerHTML=ns.length?ns.map(function(n){return '<article class="card stack"><b>'+esc(n.titulo||'Aviso')+'</b><div class="small">'+esc(n.texto||'')+'</div><div class="xs muted">'+esc(n.criado_em||'')+'</div></article>';}).join(''):'<p class="small muted">Você não tem mensagens recentes.</p>';}catch(e){box.innerHTML='<p class="small muted">'+esc(e.message||'Não foi possível carregar mensagens.')+'</p>';}
   };
   window.closeMessagesApp=function(){var x=document.getElementById('messages-ov');if(x)x.classList.add('hidden');};
   var css = document.createElement('style');
