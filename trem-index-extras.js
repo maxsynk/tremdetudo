@@ -13,7 +13,7 @@
   var K_VISTO = 'tt:msgs-ultimo-id', K_LIDAS = 'tt:msgs-lidas';
   var ultimoId = Number(localStorage.getItem(K_VISTO) || 0);
   var lidas = (function () { try { return JSON.parse(localStorage.getItem(K_LIDAS) || '[]'); } catch (_) { return []; } })();
-  var cache = [], aberto = false, timer = null;
+  var cache = [], aberto = false, timer = null, abertoId = null;
 
   function logado() { return !!(window.api && api.temToken && api.temToken()); }
   function buscar() {
@@ -41,11 +41,21 @@
     '.ttv4-sino-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line,#e5e5e5)}' +
     '.ttv4-sino-head b{font-size:15px}' +
     '.ttv4-sino-lista{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}' +
-    '.ttv4-msg{text-align:left;border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:10px 12px;background:var(--surface,#f7f7f7);cursor:pointer;width:100%;font:inherit;color:inherit;display:block}' +
+    '.ttv4-msg{text-align:left;border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:8px 10px;background:var(--surface,#f7f7f7);cursor:pointer;width:100%;font:inherit;color:inherit;display:block;box-sizing:border-box}' +
     '.ttv4-msg.nova{border-color:var(--brand,#00C853);background:var(--brand-soft,#E6F9EE)}' +
-    '.ttv4-msg b{display:block;font-size:14px;line-height:1.25}' +
-    '.ttv4-msg .t{display:block;font-size:13px;margin-top:3px;white-space:normal;line-height:1.35}' +
-    '.ttv4-msg .d{display:block;font-size:11px;color:var(--muted,#6E6E6E);margin-top:4px}' +
+    '.ttv4-row{display:flex;gap:10px;align-items:center}' +
+    '.ttv4-msg .th{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface-2,#eee);display:block}' +
+    '.ttv4-msg .th.ph{display:grid;place-items:center;color:var(--brand,#00C853);font-size:18px}' +
+    '.ttv4-txt{min-width:0;flex:1}' +
+    '.ttv4-msg b{display:block;font-size:13.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ttv4-msg .t{display:block;font-size:12.5px;margin-top:1px;line-height:1.3;color:var(--muted,#6E6E6E);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ttv4-msg .d{display:block;font-size:10.5px;color:var(--muted,#6E6E6E);margin-top:2px}' +
+    '.ttv4-seta{font-size:11px;color:var(--muted,#6E6E6E);flex:none}' +
+    '.ttv4-msg.open b,.ttv4-msg.open .t{white-space:normal;overflow:visible}' +
+    '.ttv4-msg.open .t{color:inherit;font-size:13.5px}' +
+    '.ttv4-msg.open .th{width:36px;height:36px}' +
+    '.ttv4-det{margin-top:10px;display:flex;flex-direction:column;gap:10px;animation:ttv4Pop .18s ease-out}' +
+    '.ttv4-det .big{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:var(--surface-2,#eee);display:block}' +
     '.ttv4-vazio{padding:18px 12px;text-align:center;font-size:13px;color:var(--muted,#6E6E6E)}' +
     '@keyframes ttv4Pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
     '.av-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;animation:avFade .25s both}' +
@@ -83,22 +93,35 @@
       '<div class="ttv4-sino-head"><b>Mensagens e avisos</b><button type="button" class="btn btn-ghost btn-xs" id="ttv4-sino-x">Fechar</button></div>' +
       '<div class="ttv4-sino-lista">' +
       (itens.length ? itens.map(function (n) {
-        var nova = lidas.indexOf(Number(n.id) || 0) < 0;
-        return '<button type="button" class="ttv4-msg' + (nova ? ' nova' : '') + '" data-id="' + (Number(n.id) || 0) + '" data-loja="' + (Number(n.loja_id) || 0) + '">' +
-          (n.imagem ? '<img src="' + esc(midia(n.imagem)) + '" alt="" loading="lazy" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block">' : '') +
-          '<b>' + esc(n.titulo || 'Aviso') + '</b>' +
-          (n.texto ? '<span class="t">' + esc(n.texto) + '</span>' : '') +
-          '<span class="d">' + esc(dataCurta(n.criado_em)) + '</span></button>';
+        var id = Number(n.id) || 0, nova = lidas.indexOf(id) < 0, aberta = String(id) === String(abertoId), loja = Number(n.loja_id) || 0;
+        var img = n.imagem ? midia(n.imagem) : '';
+        return '<div class="ttv4-msg' + (nova ? ' nova' : '') + (aberta ? ' open' : '') + '" data-id="' + id + '" role="button" tabindex="0" aria-expanded="' + (aberta ? 'true' : 'false') + '">' +
+          '<div class="ttv4-row">' +
+            (img ? '<img class="th" src="' + esc(img) + '" alt="" loading="lazy">' : '<span class="th ph"><i class="fa-solid fa-bell"></i></span>') +
+            '<div class="ttv4-txt"><b>' + esc(n.titulo || 'Aviso') + '</b>' +
+              (n.texto ? '<span class="t">' + esc(n.texto) + '</span>' : '') +
+              '<span class="d">' + esc(dataCurta(n.criado_em)) + '</span></div>' +
+            '<i class="fa-solid fa-chevron-' + (aberta ? 'up' : 'down') + ' ttv4-seta"></i>' +
+          '</div>' +
+          (aberta ? '<div class="ttv4-det">' + (img ? '<img class="big" src="' + esc(img) + '" alt="">' : '') +
+            (loja ? '<button type="button" class="btn btn-primary btn-xs" data-loja="' + loja + '">Abrir loja</button>' : '') + '</div>' : '') +
+        '</div>';
       }).join('') : '<div class="ttv4-vazio">' + (logado() ? 'Você não tem mensagens recentes.' : 'Entre na sua conta para ver as mensagens.') + '</div>') +
       '</div>';
     var x = $('ttv4-sino-x'); if (x) x.onclick = fechar;
     Array.prototype.forEach.call(c.querySelectorAll('.ttv4-msg'), function (b) {
-      b.onclick = function () {
-        var id = Number(b.getAttribute('data-id')) || 0, loja = Number(b.getAttribute('data-loja')) || 0;
-        marcarLida(id); b.classList.remove('nova');
-        if (loja && typeof window.openStore === 'function') { fechar(); window.openStore(loja); return; }
-        if (!logado() && typeof window.openAuth === 'function') { fechar(); window.openAuth('login'); }
+      var alternar = function () {
+        var id = Number(b.getAttribute('data-id')) || 0;
+        marcarLida(id);
+        abertoId = String(abertoId) === String(id) ? null : id;
+        desenhar();
       };
+      b.addEventListener('click', function (ev) {
+        var bl = ev.target.closest ? ev.target.closest('[data-loja]') : null;
+        if (bl) { ev.stopPropagation(); fechar(); if (typeof window.openStore === 'function') window.openStore(Number(bl.getAttribute('data-loja'))); return; }
+        alternar();
+      });
+      b.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } });
     });
   }
   function abrir() {

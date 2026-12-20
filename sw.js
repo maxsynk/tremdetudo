@@ -2,7 +2,7 @@
    HTML e código (JS/CSS/manifests) SEMPRE vêm da rede; o cache é só rede de
    segurança quando não há internet. Antes havia um timeout de 2,5 s que
    devolvia JS antigo do cache e fazia parecer que o deploy não aconteceu. */
-const CACHE = 'trem-cache-v14';
+const CACHE = 'trem-cache-v15';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',
@@ -14,7 +14,7 @@ const CORE = [
   './apple-touch-icon.png', './icon-192.png', './icon-512.png',
   './trem.css', './api-v3.js', './trem-core.js', './trem-cadastro.js', './trem-splash.js',
   './trem-instalar.js', './trem-index-extras.js', './trem-loja-extras.js',
-  './trem-loja-pagamento.js', './trem-gestor-extras.js', './trem-push.js'
+  './trem-loja-pagamento.js', './trem-cupom-editar.js', './trem-gestor-extras.js', './trem-push.js'
 ];
 
 const API_BASE = 'https://tremdetudo.maxsynksistemas.workers.dev';

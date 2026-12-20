@@ -46,6 +46,11 @@
 @keyframes authPop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 #auth-ov .sheet-head{flex:none;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
 #auth-ov .sheet-body{display:block!important;flex:1;overflow-y:auto;padding:20px 22px 26px;-webkit-overflow-scrolling:touch;box-sizing:border-box}
+ #topbar{padding-right:138px!important;min-height:66px}
+#topbar .brand-actions{position:absolute;top:10px;right:10px;gap:6px;flex-wrap:nowrap;z-index:2}
+#topbar .brand-actions .iconbtn{width:38px;height:38px;font-size:15px;position:relative}
+#btn-conta{overflow:hidden;padding:0}
+@media(max-width:400px){#topbar .brand-logo-v6{width:min(150px,44vw)!important}}
 .auth-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--surface)}
 .auth-tabs button{flex:1;border:0;border-radius:11px;padding:11px 8px;font-weight:700;font-size:15px;background:transparent;color:inherit;cursor:pointer;font-family:inherit}
 .auth-tabs button.on{background:var(--brand);color:var(--on-brand,#fff)}
@@ -310,7 +315,7 @@
     <div class="brand" id="brand"></div>
     <div class="brand-actions">
       <button class="iconbtn install-btn hidden" id="btn-instalar" onclick="__instalarApp()" aria-label="Instalar o Trem de Tudo"><i class="fa-solid fa-download"></i></button>
-      <button class="iconbtn" onclick="abrirConta()" aria-label="Conta"><i class="fa-solid fa-user"></i></button>
+      <button class="iconbtn" id="btn-conta" onclick="abrirConta()" aria-label="Conta"><i class="fa-solid fa-user"></i></button>
       <button class="iconbtn" id="tt-messages-btn" onclick="abrirMensagensApp()" aria-label="Mensagens do app"><i class="fa-solid fa-bell"></i><span class="dot-new hidden" id="tt-messages-dot"></span></button>
       <button class="iconbtn" id="theme-btn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
     </div>
@@ -398,6 +403,13 @@
 </div>
 
 <!-- Meus pedidos -->
+<div class="overlay top hidden" id="cupons-ov">
+  <div class="sheet">
+    <div class="sheet-head"><b class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons</b><button class="iconbtn" onclick="closeCoupons()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack" id="cupons-lista"></div>
+  </div>
+</div>
+
 <div class="overlay top hidden" id="orders-ov">
   <div class="sheet">
     <div class="sheet-head"><b class="h2">Meus pedidos</b><button class="iconbtn" onclick="closeOrders()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
@@ -672,21 +684,23 @@ function openFavorites() {
 }
 window.openFavorites = openFavorites; window.storeRow = storeRow; window.setCupons = function (items) { window.CUPONS_PUBLICOS = items || []; renderCuponsPublicos(); };
 function renderCuponsPublicos() {
-  var el = $('cupons-publicos'), cs = window.CUPONS_PUBLICOS || [];
+  var el = $('cupons-lista'), cs = window.CUPONS_PUBLICOS || [], home = $('cupons-publicos');
+  if (home) { home.classList.add('hidden'); home.innerHTML = ''; }
   if (!el) return;
-  el.classList.remove('hidden');
-  if (!cs.length) { el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><p class="small muted">Nenhuma loja publicou cupons válidos nesta região.</p>'; return; }
-  el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+'<div class="xs muted">Válido de '+(c.inicio?esc(String(c.inicio).slice(0,10).split('-').reverse().join('/')):'agora')+' até '+(c.fim?esc(String(c.fim).slice(0,10).split('-').reverse().join('/')):'sem data final')+(c.limite_total>0?' · '+Math.max(0,c.limite_total-(c.usados||0))+' restantes':'')+'</div>'+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
+  if (!cs.length) { el.innerHTML='<p class="small muted">Nenhuma loja publicou cupons válidos nesta região.</p>'; return; }
+  el.innerHTML='<div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+'<div class="xs muted">Válido de '+(c.inicio?esc(String(c.inicio).slice(0,10).split('-').reverse().join('/')):'agora')+' até '+(c.fim?esc(String(c.fim).slice(0,10).split('-').reverse().join('/')):'sem data final')+(c.limite_total>0?' · '+Math.max(0,c.limite_total-(c.usados||0))+' restantes':'')+'</div>'+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="closeCoupons();codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
 } window.renderCuponsPublicos = renderCuponsPublicos; window.CUPONS_PUBLICOS = [];
-function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return Promise.resolve([]); var v=($('bairro')||{}).value, bairroId=v==='cidade'?0:(Number(v)||0); var ids=bairroId?[bairroId,0]:[0]; return Promise.all(ids.map(function(b){return fetch(API_URL+'/api/cupons?bairro_id='+encodeURIComponent(b),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Falha');return r.json()}).then(function(d){return d.cupons||[]}).catch(function(){return []})})).then(function(l){var vis={},tudo=[];l.forEach(function(a){a.forEach(function(c){var k=(c.id||'')+'|'+c.codigo+'|'+(c.loja_id||0);if(!vis[k]){vis[k]=1;tudo.push(c)}})});window.setCupons(tudo);return tudo}); }
+function carregarCuponsPublicos() { var BASE = (typeof API_URL !== 'undefined' ? API_URL : (window.API_URL || '')); if (!MODO_API || !BASE) return Promise.resolve([]); var v=($('bairro')||{}).value, bairroId=v==='cidade'?0:(Number(v)||0); var ids=bairroId?[bairroId,0]:[0]; return Promise.all(ids.map(function(b){return fetch(BASE+'/api/cupons?bairro_id='+encodeURIComponent(b),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Falha');return r.json()}).then(function(d){return d.cupons||[]}).catch(function(){return []})})).then(function(l){var vis={},tudo=[];l.forEach(function(a){a.forEach(function(c){var k=(c.id||'')+'|'+c.codigo+'|'+(c.loja_id||0);if(!vis[k]){vis[k]=1;tudo.push(c)}})});window.setCupons(tudo);return tudo}); }
 window.addEventListener('load', function(){carregarCuponsPublicos()});
 document.addEventListener('DOMContentLoaded',function(){setTimeout(carregarCuponsPublicos,0)});
 window.addEventListener('tt:login',function(){setTimeout(carregarCuponsPublicos,100)});
-window.addEventListener('popstate', function(){var stack=['auth-ov','cats-ov','parceiros-ov','messages-ov','orders-ov','cart-ov','store-ov'];for(var i=0;i<stack.length;i++){var el=$(stack[i]);if(el&&!el.classList.contains('hidden')){el.classList.add('hidden');return}}});
+window.addEventListener('popstate', function(){var stack=['cupons-ov','auth-ov','cats-ov','parceiros-ov','messages-ov','orders-ov','cart-ov','store-ov'];for(var i=0;i<stack.length;i++){var el=$(stack[i]);if(el&&!el.classList.contains('hidden')){el.classList.add('hidden');return}}});
 var _ttNavCount=0;function _ttPushState(){if(history.state&&history.state.tremPanel)return;history.pushState({tremPanel:true,seq:++_ttNavCount},'','#app-panel-'+_ttNavCount)}
-['openCart','openOrders','openParceiros','abrirConta','openStore','abrirMensagensApp'].forEach(function(fn){var original=window[fn];if(typeof original==='function')window[fn]=function(){_ttPushState();return original.apply(this,arguments)}});
+['openCart','openOrders','openCoupons','openParceiros','abrirConta','openStore','abrirMensagensApp'].forEach(function(fn){var original=window[fn];if(typeof original==='function')window[fn]=function(){_ttPushState();return original.apply(this,arguments)}});
 window.openFavorites = openFavorites; window.renderCuponsPublicos = renderCuponsPublicos; window.carregarCuponsPublicos = carregarCuponsPublicos;
-async function openCoupons(){if(!MODO_API){toast('Os cupons ficam disponíveis quando o app está conectado.');return;}var el=$('cupons-publicos');if(el)el.classList.remove('hidden');await carregarCuponsPublicos();el=$('cupons-publicos');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+async function openCoupons(){if(!MODO_API){toast('Os cupons ficam disponíveis quando o app está conectado.');return;}var ov=$('cupons-ov');ov.classList.remove('hidden');$('cupons-lista').innerHTML='<p class="small muted">Carregando cupons…</p>';try{await carregarCuponsPublicos();}catch(_){}renderCuponsPublicos();}
+function closeCoupons(){$('cupons-ov').classList.add('hidden');}
+window.openCoupons=openCoupons;window.closeCoupons=closeCoupons;
 window.openCoupons=openCoupons;
 function usarCupomPublicado(codigo,lojaId){codigoCupom=String(codigo||'').toUpperCase();if(!cart.length||Number(cart[0].storeId)!==Number(lojaId)){toast('Adicione primeiro um item desta loja à sacola; o código ficará preenchido para aplicar.');openStore(lojaId);return;}closeStore();openCart();setTimeout(function(){var i=document.getElementById('ck-cupom');if(i)i.value=codigoCupom;aplicarCupomCheckout();},80);}
 window.usarCupomPublicado=usarCupomPublicado;
@@ -709,7 +723,15 @@ function toggleFav(id, ev) {
 }
 
 /* ===================== SAUDAÇÃO ===================== */
+function atualizarBotaoConta() {
+  var b = $('btn-conta'); if (!b) return;
+  if (USUARIO && USUARIO.foto) { b.innerHTML = '<img src="' + esc(midia(USUARIO.foto)) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">'; b.style.border = '2px solid var(--brand)'; b.setAttribute('aria-label', 'Sua conta'); }
+  else if (USUARIO && USUARIO.emoji_perfil) { b.innerHTML = '<span style="font-size:22px;line-height:1">' + esc(USUARIO.emoji_perfil) + '</span>'; b.style.border = '2px solid var(--brand)'; b.setAttribute('aria-label', 'Sua conta'); }
+  else { b.innerHTML = '<i class="fa-solid fa-user"></i>'; b.style.border = ''; b.setAttribute('aria-label', USUARIO ? 'Sua conta' : 'Entrar'); }
+}
+window.atualizarBotaoConta = atualizarBotaoConta;
 function renderGreeting() {
+  atualizarBotaoConta();
   var el = $('greet'); if (!el) return;
   var h = new Date().getHours();
   var saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -937,6 +959,7 @@ window.setAuthModo = setAuthModo; window.verSenha = verSenha;
 function trocarAuth() { authModo = (authModo === 'login' ? 'cadastro' : 'login'); renderAuth(); }
 
 function renderAuth() {
+  atualizarBotaoConta();
   if (authContaMode && USUARIO) {
     $('auth-title').textContent = 'Sua conta';
     $('auth-body').innerHTML = '<div class="auth-form-content auth-profile">' + htmlConta() + '</div>';
