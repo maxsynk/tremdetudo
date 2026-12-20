@@ -56,6 +56,12 @@
 .auth-form-content .auth-intro{padding:0 0 4px}
 .auth-form-content .auth-intro h2{font-size:24px;margin:0 0 6px}
 .auth-form-content .auth-intro p{margin:0;line-height:1.5}
+.auth-profile{display:flex;flex-direction:column;gap:14px}
+.auth-profile .account-identity{align-items:center;gap:12px}
+.auth-profile .account-controls{align-items:center;gap:10px;flex-wrap:wrap}
+.auth-profile .account-controls .field{flex:1 1 150px}
+.auth-profile .account-summary{padding:14px;border-radius:14px;background:var(--surface)}
+.auth-form-content #a-ok:disabled{opacity:.7;cursor:wait}
 @media(max-width:480px){#auth-ov .sheet-head{padding:16px}#auth-ov .sheet-body{padding:20px 16px 28px}.auth-form-content .row>*{flex-basis:100%}}
 </style>
 
@@ -797,15 +803,13 @@ function abrirConta() {
   openAuth('login', true);
 }
 function htmlConta() {
-  return '<div class="card row">' +
+  return '<section class="card stack account-profile"><div class="row account-identity">' +
       '<div class="tile brand" id="perfil-avatar">' + (USUARIO.foto ? '<img src="'+esc(midia(USUARIO.foto))+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">' : esc(USUARIO.emoji_perfil || '👤')) + '</div>' +
       '<div class="grow"><div class="bold">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
-      '<label class="btn btn-soft btn-xs" for="cliente-avatar-input">Alterar foto</label><input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)"><select id="cliente-emoji" class="field" aria-label="Escolher emoji de perfil" onchange="salvarEmojiCliente(this.value)"><option value="">Emoji</option><option>😀</option><option>😎</option><option>🥰</option><option>🐶</option><option>🐱</option><option>🌟</option><option>🍔</option><option>🚲</option></select>' +
-      '<div class="grow"><div class="small muted">Foto ou emoji do perfil</div></div>' +
-    '</div>' +
-    '<div class="summary">' +
+      '</div><div class="row account-controls"><label class="btn btn-soft btn-xs" for="cliente-avatar-input">Alterar foto</label><input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)"><select id="cliente-emoji" class="field" aria-label="Escolher emoji de perfil" onchange="salvarEmojiCliente(this.value)"><option value="">Escolher emoji</option><option>😀</option><option>😎</option><option>🥰</option><option>🐶</option><option>🐱</option><option>🌟</option><option>🍔</option><option>🚲</option></select></div></section>' +
+    '<section class="summary account-summary">' +
       '<div class="row between muted"><span>Bairro</span><span>' + esc(($('bairro').selectedOptions[0] || {}).textContent || 'Boa Vista') + '</span></div>' +
-    '</div>' +
+    '</section>' +
     '<button class="btn btn-ghost btn-block" onclick="sairConta()"><i class="fa-solid fa-right-from-bracket"></i> Sair da conta</button>' +
     '<p class="small muted center">Seu endereço salvo aparece no carrinho e pode ser ajustado a cada pedido.</p>';
 }
@@ -827,7 +831,7 @@ function trocarAuth() { authModo = (authModo === 'login' ? 'cadastro' : 'login')
 function renderAuth() {
   if (authContaMode && USUARIO) {
     $('auth-title').textContent = 'Sua conta';
-    $('auth-body').innerHTML = '<div class="auth-form-content">' + htmlConta() + '</div>';
+    $('auth-body').innerHTML = '<div class="auth-form-content auth-profile">' + htmlConta() + '</div>';
     return;
   }
   var entrar = authModo === 'login';
@@ -862,7 +866,10 @@ async function enviarAuth() {
   var wa = $('a-wa').value.trim();
   var senha = $('a-senha').value;
   if (!wa || !senha) { toast('Informe WhatsApp e senha.'); return; }
-  if (senha.length < 6) { toast('A senha precisa de 6 caracteres ou mais.'); return; }
+  if (authModo !== 'login' && senha.length < 6) { toast('A senha precisa de 6 caracteres ou mais.'); return; }
+  var botao = $('a-ok');
+  if (botao && botao.disabled) return;
+  if (botao) { botao.disabled = true; botao.textContent = authModo === 'login' ? 'Entrando…' : 'Criando conta…'; }
   try {
     if (authModo === 'login') {
       await tremApi.entrar('cliente', wa, senha);
@@ -897,6 +904,9 @@ async function enviarAuth() {
     if (cart.length && !authContaMode) openCart();
   } catch (e) {
     toast(e.message || 'Nao consegui entrar.');
+  } finally {
+    var atual = $('a-ok');
+    if (atual) { atual.disabled = false; atual.textContent = authModo === 'login' ? 'Entrar' : 'Criar conta e entrar'; }
   }
 }
 
