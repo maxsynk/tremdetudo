@@ -111,6 +111,11 @@
 .promo-banner .promo-txt{display:block;color:#fff;font-size:clamp(20px,3vw,30px);line-height:1.12}
 .promo-banner .promo-sub{display:block;color:#e5f7eb;font-size:13px;margin-top:7px}
 .promo-banner .promo-arrow{color:#fff;font-size:18px}
+.promo-nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:0 16px 8px}
+.promo-nav-btn{width:34px;height:30px;border:1px solid var(--line,#ddd);border-radius:999px;background:var(--card,#fff);color:var(--ink,#222);cursor:pointer}
+.promo-dots{display:flex;align-items:center;justify-content:center;gap:7px}
+.promo-dot{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:#8a8a8a;opacity:.55;cursor:pointer}
+.promo-dot.on{width:20px;border-radius:8px;background:#00C853;opacity:1}
 #anuncios-title{display:block;margin:8px 16px 0;padding:0}
 #anuncios-title h2{font-size:16px;margin:0}
 #hl-title{padding:4px 16px 0}
@@ -736,6 +741,7 @@ function renderPromoBanner() {
   if (hasFilter || !lista.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = '';
   promoIdx=promoIdx%lista.length;
+  var botoes=lista.length>1?'<div class="promo-nav"><button type="button" class="promo-nav-btn" aria-label="Promoção anterior" onclick="moverPromo(-1)"><i class="fa-solid fa-chevron-left"></i></button><div class="promo-dots">'+lista.map(function(_,i){return '<button type="button" class="promo-dot'+(i===promoIdx?' on':'')+'" aria-label="Mostrar promoção '+(i+1)+'" onclick="irPromo('+i+')"></button>';}).join('')+'</div><button type="button" class="promo-nav-btn" aria-label="Próxima promoção" onclick="moverPromo(1)"><i class="fa-solid fa-chevron-right"></i></button></div>':'';
   el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos pagos">' + lista.map(function(p){
     var lojaId=lojaDaDivulgacao(p), loja=LOJAS.find(function(s){return Number(s.id)===lojaId;})||{}, nome=p.loja_nome||loja.name||'Loja participante';
     return '<button type="button" class="promo-banner fade-up" aria-label="Abrir a loja '+esc(nome)+'" onclick="openStore('+lojaId+')">'+
@@ -745,26 +751,28 @@ function renderPromoBanner() {
       (p.sub?'<span class="promo-sub">'+esc(p.sub)+'</span>':'')+
       '<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span>'+
       '<i class="fa-solid fa-chevron-right promo-arrow"></i></span></button>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'+botoes;
   var trilho=el.querySelector('.promo-track');
-  if(trilho){trilho.scrollLeft=promoIdx*trilho.clientWidth;trilho.addEventListener('scroll',function(){if(trilho.clientWidth)promoIdx=Math.round(trilho.scrollLeft/trilho.clientWidth);},{passive:true});}
+  if(trilho){trilho.scrollLeft=promoOffset(trilho,promoIdx);trilho.addEventListener('scroll',function(){var cards=trilho.querySelectorAll('.promo-banner'),alvo=0,dist=Infinity;for(var i=0;i<cards.length;i++){var d=Math.abs(promoOffset(trilho,i)-trilho.scrollLeft);if(d<dist){dist=d;alvo=i;}}promoIdx=alvo;syncPromoDots();},{passive:true});}
 }
+function promoOffset(trilho,i){var cards=trilho?trilho.querySelectorAll('.promo-banner'):[];return cards.length>i?cards[i].offsetLeft-cards[0].offsetLeft:0;}
+function syncPromoDots(){var dots=document.querySelectorAll('#promo-banner .promo-dot');for(var i=0;i<dots.length;i++)dots[i].classList.toggle('on',i===promoIdx);}
+function irPromo(i,behavior){var n=Math.min(5,promosAtivos().length),trilho=document.querySelector('#promo-banner .promo-track');if(n<1||!trilho)return;promoIdx=(i+n)%n;trilho.scrollTo({left:promoOffset(trilho,promoIdx),behavior:behavior||'smooth'});syncPromoDots();}
+function moverPromo(passo){irPromo(promoIdx+passo);}
 function clickPromo(lojaId,id) {
   if(Number(lojaId)>0){window.__ttDeepLinkLoja=Number(lojaId);return openStore(Number(lojaId));}
   var l=promosAtivos().slice(0,5),i=l.findIndex(function(p){return Number(p.id)===Number(id)});if(i>=0){promoIdx=(i+1)%l.length;renderPromoBanner();}
 }
 window.addEventListener('DOMContentLoaded',function(){var id=Number((new URLSearchParams(location.search)).get('loja'));if(id)window.__ttDeepLinkLoja=id;});
 window.addEventListener('load',function(){var id=Number((new URLSearchParams(location.search)).get('loja'));if(id){window.__ttDeepLinkLoja=id;setTimeout(function(){if(LOJAS.some(function(s){return Number(s.id)===id}))openStore(id);},700);}});
-function outraPromo() { var n = Math.min(5,promosAtivos().length); if (n < 2) return; promoIdx = (promoIdx + 1) % n; renderPromoBanner(); }
+function outraPromo() { moverPromo(1); }
 function iniciarPromo() {
   clearInterval(promoTimer);
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   promoTimer = setInterval(function () {
     if (document.hidden) return;
     var n = Math.min(5,promosAtivos().length); if (n < 2) return;
-    promoIdx = (promoIdx + 1) % n;
-    var trilho=document.querySelector('#promo-banner .promo-track');
-    if(trilho)trilho.scrollTo({left:promoIdx*trilho.clientWidth,behavior:'smooth'});
+    var reduzir=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    irPromo(promoIdx+1,reduzir?'auto':'smooth');
   }, 5000);
 }
 
