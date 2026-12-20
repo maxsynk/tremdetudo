@@ -68,25 +68,39 @@
 .promo-txt{font-weight:800;font-size:14px;line-height:1.2;color:#1a1a1a}
 .promo-sub{font-size:11px;color:#0B4F2A;margin-top:2px;font-weight:500}
 
-/* Carrossel horizontal de lojas VIP e anunciantes */
+/* Lojas VIP em cards compactos; até quatro aparecem na largura do desktop. */
 #hl-sec{padding:0 0 8px}
-#hl.hero-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 16px 14px}
+#hl.hero-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 16px 14px}
 #hl.hero-scroll::-webkit-scrollbar{display:none}
-#hl .dd-card{flex:0 0 100%;height:clamp(190px,42vw,340px);aspect-ratio:auto;scroll-snap-align:start;border:2px solid #f1c75b;border-radius:16px;background:linear-gradient(145deg,#241b08,#111);box-shadow:0 0 11px rgba(245,193,59,.45);animation:vipGoldPulse 2s ease-in-out infinite}
+#hl .dd-card{flex:0 0 clamp(160px,calc((100% - 30px)/4),240px);height:auto;aspect-ratio:1.45/1;scroll-snap-align:start;border:2px solid #f1c75b;border-radius:16px;background:linear-gradient(145deg,#241b08,#111);box-shadow:0 0 11px rgba(245,193,59,.45);animation:vipGoldPulse 2s ease-in-out infinite}
 #hl .dd-card .hero-card-bg{inset:0;opacity:.82}
-#hl .dd-card .hero-card-bg img{opacity:.8}#hl .dd-card .hero-card-body h3{max-width:min(78vw,700px);font-size:clamp(20px,4vw,32px)}#hl .dd-card .hero-card-body{left:24px;bottom:24px}#hl .dd-card .hero-card-shade{background:linear-gradient(90deg,rgba(15,15,15,.88),rgba(15,15,15,.38) 62%,rgba(0,0,0,.08))}
-#hl .dd-card .hero-card-shade{background:linear-gradient(90deg,rgba(15,15,15,.95),rgba(15,15,15,.72) 56%,rgba(0,0,0,.12))}
-#hl .dd-card .hero-card-body{left:13px;right:8px;bottom:14px;z-index:1}
-#hl .dd-card .hero-card-body h3{font-size:15px;white-space:normal;max-width:150px}
+#hl .dd-card .hero-card-bg img{opacity:.8}
+#hl .dd-card .hero-card-shade{background:linear-gradient(0deg,rgba(15,15,15,.94),rgba(15,15,15,.12) 75%)}
+#hl .dd-card .hero-card-body{left:12px;right:8px;bottom:12px;z-index:1}
+#hl .dd-card .hero-card-body h3{font-size:14px;white-space:normal;max-width:none}
 #hl .dd-card .hero-meta{font-size:12px;margin-top:7px}
 #hl .dd-card .dd-selo{background:#e6bd54;color:#241b08}
 @keyframes vipGoldPulse{0%,100%{box-shadow:0 0 8px rgba(245,193,59,.35);border-color:#c99c35}50%{box-shadow:0 0 20px rgba(255,215,90,.8);border-color:#ffe084}}
 @media(prefers-reduced-motion:reduce){#hl .dd-card{animation:none}}
-.promo-track{display:flex;gap:10px;overflow-x:auto;padding:0 16px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}.promo-track::-webkit-scrollbar{display:none}.promo-track .promo-banner{flex:0 0 min(90%,460px);text-align:left;font:inherit;color:inherit;scroll-snap-align:start;margin:10px 0 4px}.promo-icon-image{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:0 0 auto}.promo-arrow{color:#0E5A30;font-size:12px}
-.promo-track button.promo-banner{width:auto;background:linear-gradient(135deg,#E8FAF0,#D3F5E1)}
+.promo-track{display:flex;gap:10px;overflow:hidden;padding:0 16px 10px}
+.promo-track .promo-banner{position:relative;display:flex;align-items:flex-end;flex:1 0 100%;width:100%;height:clamp(210px,28vw,300px);margin:0;padding:20px;border:1px solid #b3efcb;border-radius:18px;overflow:hidden;text-align:left;font:inherit;color:#fff;scroll-snap-align:start;background:linear-gradient(135deg,#123b27,#101512);box-shadow:0 12px 28px -18px rgba(0,0,0,.7)}
+.promo-banner:hover{transform:none}
+.promo-banner:active{transform:scale(.99)}
+.promo-banner::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.34) 72%),var(--promo-image,linear-gradient(135deg,#0b6b3a,#111));background-size:cover;background-position:center}
+.promo-banner .promo-content{position:relative;z-index:2;display:flex;align-items:flex-end;gap:14px;width:100%;min-width:0}
+.promo-banner .promo-icon-image,.promo-banner .promo-icon{width:54px;height:54px;border-radius:13px;object-fit:cover;flex:0 0 auto}
+.promo-banner .promo-icon{display:flex;align-items:center;justify-content:center;background:rgba(0,200,83,.8);color:white;font-size:22px}
+.promo-banner .promo-body{min-width:0;flex:1}
+.promo-banner .dd-selo{position:static;display:inline-flex;margin-bottom:8px;background:#e6bd54;color:#241b08}
+.promo-banner .promo-hero-img{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover}
+.promo-banner .promo-txt{display:block;color:#fff;font-size:clamp(20px,3vw,30px);line-height:1.12}
+.promo-banner .promo-sub{display:block;color:#e5f7eb;font-size:13px;margin-top:7px}
+.promo-banner .promo-arrow{color:#fff;font-size:18px}
 #anuncios-title{display:block;margin:8px 16px 0;padding:0}
 #anuncios-title h2{font-size:16px;margin:0}
-@media(prefers-reduced-motion:reduce){#hl .dd-card{animation:none}}
+#hl-title{padding:4px 16px 0}
+#hl-title h2{font-size:16px;margin:0}
+@media(max-width:620px){#hl .dd-card{flex-basis:clamp(160px,44vw,205px)}.promo-track .promo-banner{height:clamp(205px,58vw,270px);padding:16px}}
 /* Hero 2 por vez */
 .hero-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
   -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 10px;
@@ -267,7 +281,8 @@
 
   <div class="greet" id="greet"></div>
 
-  <section id="hl-sec" class="hidden" aria-label="Lojas VIP e destaques"><div class="hero-scroll" id="hl"></div><div class="hero-dots" id="hl-dots"></div></section>
+  <div class="sec" id="anuncios-title"><div class="row between"><h2 class="h2">Anúncios e lançamentos</h2></div></div>
+  <div id="promo-banner"></div>
 
   <div class="searchbar">
     <div class="search">
@@ -279,9 +294,10 @@
 
   <div class="cats" id="cats"></div>
 
-  <!-- Anúncios e lançamentos clicáveis para a loja anunciante -->
-  <div class="sec" id="anuncios-title"><div class="row between"><h2 class="h2">Anúncios e lançamentos</h2></div></div>
-  <div id="promo-banner"></div>
+  <section id="hl-sec" class="hidden" aria-label="Lojas VIP">
+    <div class="sec" id="hl-title"><div class="row between"><h2 class="h2"><i class="fa-solid fa-crown" style="color:#e6bd54"></i> Lojas VIP</h2></div></div>
+    <div class="hero-scroll" id="hl"></div><div class="hero-dots" id="hl-dots"></div>
+  </section>
 
   <!-- Trilha de produtos -->
   <div id="mais-pedidos"></div>
@@ -669,9 +685,8 @@ async function carregarHomeCfg() {
       var d = await r.json();
       var ICO = { promocao:'fa-percent', oferta:'fa-fire', propaganda:'fa-bullhorn' };
       (d.banners || []).forEach(function (b) {
-        var item={id:b.id,tipo:b.tipo,titulo:b.titulo,texto:b.texto,imagem:b.imagem,loja_id:b.loja_id?Number(b.loja_id):0,loja_nome:b.loja_nome||'',ativo:true};
-        if(b.tipo==='destaque')cfg.anuncios.push(item);
-        else cfg.avisos.push(Object.assign(item,{sub:b.texto,icone:ICO[b.tipo]||'fa-bullhorn'}));
+        var item={id:b.id,tipo:b.tipo,titulo:b.titulo,texto:b.texto,sub:b.texto,imagem:b.imagem,loja_id:b.loja_id?Number(b.loja_id):0,loja_nome:b.loja_nome||'',valor_pago_centavos:Number(b.valor_pago_centavos)||0,ativo:true};
+        cfg.avisos.push(Object.assign(item,{icone:ICO[b.tipo]||'fa-bullhorn'}));
       });
       cfg.avisos_on = cfg.avisos.length > 0;
       cfg.avisos_on = cfg.avisos.length > 0;
@@ -684,19 +699,31 @@ async function carregarHomeCfg() {
 function vigente(x) { var hoje=new Date().toISOString().slice(0,10),fim=String((x&&(x.ate||x.fim))||'').slice(0,10),inicio=String((x&&(x.inicio))||'').slice(0,10);return !!x&&x.ativo!==false&&(!inicio||inicio<=hoje)&&(!fim||fim>=hoje); }
 function promosAtivos() {
   if (!HOME_CFG.avisos_on) return [];
-  return (HOME_CFG.avisos || []).filter(function (a) { return vigente(a) && String(a.titulo || '').trim(); });
+  return (HOME_CFG.avisos || []).filter(function (a) {
+    return vigente(a) && Number(a.valor_pago_centavos)>0 && String(a.titulo || '').trim();
+  });
 }
 
 /* ===================== BANNER DE AVISOS ===================== */
 var promoIdx = 0, promoTimer = null;
 function renderPromoBanner() {
-  var el = $('promo-banner'); if (!el) return;
+  var el = $('promo-banner'), title=$('anuncios-title'); if (!el) return;
   var lista = promosAtivos().slice(0,5);
   var hasFilter = ($('q').value || '').trim() || flt.open || flt.agenda || flt.top;
-  if (hasFilter || !lista.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  el.style.display = '';
+  if (hasFilter || !lista.length) { el.style.display = 'none'; if(title)title.style.display='none'; el.innerHTML = ''; return; }
+  el.style.display = ''; if(title)title.style.display='';
   var mostra = lista.length > 1 ? [lista[promoIdx % lista.length]] : lista;
-  el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos">' + mostra.map(function(p){var nome=p.loja_nome||(p.loja_id?((LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)})||{}).name||'Loja participante'):'Trem de Tudo');return '<button type="button" class="promo-banner fade-up" onclick="clickPromo('+Number(p.loja_id||0)+','+Number(p.id||0)+')">'+(p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-icon-image">':'<span class="promo-icon"><i class="fa-solid '+esc(p.icone||'fa-bullhorn')+'"></i></span>')+'<span class="promo-body"><b class="promo-txt">'+esc(p.titulo)+'</b>'+(p.sub?'<span class="promo-sub">'+esc(p.sub)+'</span>':'')+'<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span><i class="fa-solid fa-chevron-right promo-arrow"></i></button>';}).join('')+'</div>';
+  el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos pagos">' + mostra.map(function(p){
+    var nome=p.loja_nome||(p.loja_id?((LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)})||{}).name||'Loja participante'):'Trem de Tudo');
+    var selo=p.tipo==='destaque'?'Lançamento':p.tipo==='propaganda'?'Propaganda':p.tipo==='oferta'?'Oferta':'Promoção';
+    return '<button type="button" class="promo-banner fade-up" onclick="clickPromo('+Number(p.loja_id||0)+','+Number(p.id||0)+')">'+
+      (p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-hero-img">':'')+
+      '<span class="promo-content"><span>'+(p.imagem?'':'<span class="promo-icon"><i class="fa-solid '+esc(p.icone||'fa-bullhorn')+'"></i></span>')+'</span>'+
+      '<span class="promo-body"><span class="dd-selo">'+esc(selo)+' pago</span><b class="promo-txt">'+esc(p.titulo)+'</b>'+
+      (p.sub?'<span class="promo-sub">'+esc(p.sub)+'</span>':'')+
+      '<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span>'+
+      '<i class="fa-solid fa-chevron-right promo-arrow"></i></span></button>';
+  }).join('')+'</div>';
 }
 function clickPromo(lojaId,id) {
   if(Number(lojaId)>0){window.__ttDeepLinkLoja=Number(lojaId);if(!$('store-ov').classList.contains('hidden'))return openStore(Number(lojaId));return openStore(Number(lojaId));}
@@ -966,9 +993,7 @@ function isFiltroAtivo() {
   return !!((($('q')||{}).value || '').trim() || flt.open || flt.agenda || flt.top);
 }
 function itensDestaque() {
-  var itens=LOJAS.filter(function(s){return /vip/i.test(String(s.pacote||s.plan||''))&&(cat==='Todos'||s.category===cat);}).slice(0,5).map(function(s){return {tone:'vip',selo:'VIP',icone:'fa-crown',titulo:s.name,loja:s.id,s:s};});
-  (HOME_CFG.anuncios||[]).filter(vigente).forEach(function(b){if(itens.length<5)itens.push({tone:'ad',selo:'Destaque',icone:'fa-bullhorn',titulo:b.titulo,loja:b.loja_id||0,imagem:b.imagem,sub:b.texto,loja_nome:b.loja_nome});});
-  itens=itens.slice(0,5);
+  var itens=LOJAS.filter(function(s){return /vip/i.test(String(s.pacote||s.plan||''))&&(cat==='Todos'||s.category===cat);}).slice(0,12).map(function(s){return {tone:'vip',selo:'VIP',icone:'fa-crown',titulo:s.name,loja:s.id,s:s};});
   return {itens:itens,real:itens.length>0};
 }
 function ddCard(it, um) {
@@ -992,7 +1017,7 @@ function renderDestaque() {
   caixa.className='hero-scroll';
   caixa.innerHTML=itens.map(function(it){return ddCard(it);}).join('');
   if(dots){dots.style.display='none';dots.innerHTML='';}
-  sec.setAttribute('aria-label','Destaques VIP e anúncios');
+  sec.setAttribute('aria-label','Lojas VIP');
   sec.classList.remove('hidden');
   if(itens.length<2||window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   if(!caixa.dataset.vipScroll){caixa.dataset.vipScroll='1';caixa.addEventListener('scroll',function(){pausarDestaque(5)},{passive:true});}
