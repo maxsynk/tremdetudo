@@ -41,11 +41,28 @@
 .install-btn{margin-left:2px}
 .brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}
 .brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}
-#auth-ov{z-index:12000;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:var(--bg)}
-#auth-ov .sheet{width:100%;height:100%;max-height:100dvh;border-radius:0;box-shadow:none;display:flex;flex-direction:column;background:var(--bg)}
-#auth-ov .sheet-head,#auth-ov .sheet-body{box-sizing:border-box;width:min(560px,100%);margin-left:auto;margin-right:auto}
-#auth-ov .sheet-head{flex:none;padding:18px 22px;border-bottom:1px solid var(--line);background:var(--bg)}
-#auth-ov .sheet-body{display:block!important;flex:1;overflow-y:auto;padding:24px 22px 32px}
+#auth-ov{z-index:12000;padding:16px!important;align-items:center!important;justify-content:center!important;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#auth-ov .sheet{width:min(520px,100%);height:auto;max-height:min(92dvh,880px);border-radius:26px;box-shadow:0 24px 70px rgba(0,0,0,.45);display:flex;flex-direction:column;background:var(--bg);overflow:hidden;animation:authPop .28s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes authPop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+#auth-ov .sheet-head{flex:none;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
+#auth-ov .sheet-body{display:block!important;flex:1;overflow-y:auto;padding:20px 22px 26px;-webkit-overflow-scrolling:touch;box-sizing:border-box}
+.auth-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--surface)}
+.auth-tabs button{flex:1;border:0;border-radius:11px;padding:11px 8px;font-weight:700;font-size:15px;background:transparent;color:inherit;cursor:pointer;font-family:inherit}
+.auth-tabs button.on{background:var(--brand);color:var(--on-brand,#fff)}
+.auth-logo{display:block;margin:0 auto 2px;width:min(210px,60vw);height:60px;object-fit:contain}
+.pw-wrap{position:relative}.pw-wrap .field{padding-right:52px!important}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer}
+.ac-av{width:132px;height:132px;border-radius:50%;margin:2px auto 0;display:grid;place-items:center;background:var(--brand-soft);overflow:hidden;border:4px solid var(--brand);font-size:82px;line-height:1;flex:none}
+.ac-av img{width:100%;height:100%;object-fit:cover;display:block}
+.ac-center{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.ac-emojis{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:100%}
+.ac-emojis button{font-size:24px;line-height:1;padding:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.ac-emojis button.on{border-color:var(--brand);background:var(--brand-soft)}
+.crop-ov{position:fixed;inset:0;z-index:13000;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+.crop-box{width:min(380px,100%);background:var(--bg);border-radius:22px;padding:18px;text-align:center}
+.crop-view{width:min(300px,76vw);height:min(300px,76vw);margin:12px auto;position:relative;overflow:hidden;border-radius:50%;background:#000;touch-action:none;cursor:grab;outline:3px solid var(--brand)}
+.crop-view img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none;pointer-events:none}
+.crop-box input[type=range]{width:100%}
 .auth-form-content{display:flex;flex-direction:column;gap:15px;width:100%;min-width:0}
 .auth-form-content>*{min-width:0}
 .auth-form-content .row{flex-wrap:wrap}
@@ -62,7 +79,7 @@
 .auth-profile .account-controls .field{flex:1 1 150px}
 .auth-profile .account-summary{padding:14px;border-radius:14px;background:var(--surface)}
 .auth-form-content #a-ok:disabled{opacity:.7;cursor:wait}
-@media(max-width:480px){#auth-ov .sheet-head{padding:16px}#auth-ov .sheet-body{padding:20px 16px 28px}.auth-form-content .row>*{flex-basis:100%}}
+@media(max-width:480px){#auth-ov{padding:10px!important}#auth-ov .sheet-head{padding:14px 16px}#auth-ov .sheet-body{padding:18px 16px 24px}.auth-form-content .row>*{flex-basis:100%}}
 </style>
 
 <style>.tabbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
@@ -804,21 +821,102 @@ async function atualizarConta() {
 function abrirConta() {
   openAuth('login', true);
 }
+var EMOJIS_PERFIL = ['😀','😎','🥰','😁','🤩','🙂','👨','👩','🧑','👴','👵','🐶','🐱','🦁','🐼','🦊','🌟','⚽','🎸','🍔','🚲'];
+var contaEmojis = false, contaEditar = false;
 function htmlConta() {
-  return '<section class="card stack account-profile"><div class="row account-identity">' +
-      '<div class="tile brand" id="perfil-avatar">' + (USUARIO.foto ? '<img src="'+esc(midia(USUARIO.foto))+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">' : esc(USUARIO.emoji_perfil || '👤')) + '</div>' +
-      '<div class="grow"><div class="bold">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
-      '</div><div class="row account-controls"><label class="btn btn-soft btn-xs" for="cliente-avatar-input">Alterar foto</label><input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)"><select id="cliente-emoji" class="field" aria-label="Escolher emoji de perfil" onchange="salvarEmojiCliente(this.value)"><option value="">Escolher emoji</option><option>😀</option><option>😎</option><option>🥰</option><option>🐶</option><option>🐱</option><option>🌟</option><option>🍔</option><option>🚲</option></select></div></section>' +
+  var avatar = USUARIO.foto ? '<img src="' + esc(midia(USUARIO.foto)) + '" alt="Sua foto">' : esc(USUARIO.emoji_perfil || '👤');
+  var endTxt = USUARIO.endereco_texto || USUARIO.endereco || [USUARIO.rua, USUARIO.numero, USUARIO.complemento].filter(Boolean).join(', ');
+  return '<section class="card stack account-profile"><div class="ac-center">' +
+      '<div class="ac-av" id="perfil-avatar">' + avatar + '</div>' +
+      '<div><div class="bold" style="font-size:18px">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
+      '<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">' +
+        '<label class="btn btn-soft btn-sm" for="cliente-avatar-input"><i class="fa-solid fa-camera"></i> ' + (USUARIO.foto ? 'Trocar foto' : 'Escolher foto') + '</label>' +
+        '<input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)">' +
+        '<button type="button" class="btn btn-soft btn-sm" onclick="contaEmojis=!contaEmojis;renderAuth()"><i class="fa-regular fa-face-smile"></i> Usar emoji</button></div>' +
+      (contaEmojis ? '<div class="ac-emojis">' + EMOJIS_PERFIL.map(function (e) { return '<button type="button" class="' + (!USUARIO.foto && USUARIO.emoji_perfil === e ? 'on' : '') + '" onclick="salvarEmojiCliente(\'' + e + '\')">' + e + '</button>'; }).join('') + '</div>' : '') +
+    '</div></section>' +
     '<section class="summary account-summary stack">' +
       '<div class="row between muted"><span>Bairro</span><span>' + esc(($('bairro').selectedOptions[0] || {}).textContent || 'Boa Vista') + '</span></div>' +
-      (USUARIO.email?'<div class="row between muted"><span>E-mail</span><span>'+esc(USUARIO.email)+'</span></div>':'') +
-      (USUARIO.cpf?'<div class="row between muted"><span>CPF</span><span>'+esc(USUARIO.cpf)+'</span></div>':'') +
-      ((USUARIO.endereco_texto||USUARIO.endereco||USUARIO.rua)?'<div class="stack"><span class="small muted">Endereço salvo</span><span>'+esc(USUARIO.endereco_texto||USUARIO.endereco||[USUARIO.rua,USUARIO.numero,USUARIO.complemento].filter(Boolean).join(', '))+'</span></div>':'') +
-      (USUARIO.cor_casa?'<div class="row between muted"><span>Referência da casa</span><span>'+esc(USUARIO.cor_casa)+'</span></div>':'') +
-      (USUARIO.observacao?'<div class="row between muted"><span>Observação</span><span>'+esc(USUARIO.observacao)+'</span></div>':'') +
+      (USUARIO.email ? '<div class="row between muted"><span>E-mail</span><span>' + esc(USUARIO.email) + '</span></div>' : '') +
+      (USUARIO.cpf ? '<div class="row between muted"><span>CPF</span><span>' + esc(USUARIO.cpf) + '</span></div>' : '') +
+      (endTxt ? '<div class="stack"><span class="small muted">Endereço salvo</span><span>' + esc(endTxt) + '</span></div>' : '<div class="small muted">Nenhum endereço salvo ainda.</div>') +
+      (USUARIO.referencia ? '<div class="stack"><span class="small muted">Ponto de referência</span><span>' + esc(USUARIO.referencia) + '</span></div>' : '') +
+      (USUARIO.cor_casa ? '<div class="row between muted"><span>Cor da casa</span><span>' + esc(USUARIO.cor_casa) + '</span></div>' : '') +
+      (USUARIO.observacao ? '<div class="row between muted"><span>Observação</span><span>' + esc(USUARIO.observacao) + '</span></div>' : '') +
     '</section>' +
+    (contaEditar
+      ? '<section class="card stack" id="conta-form"><b>Editar endereço e contato</b>' +
+        '<div><label class="label" for="ce-email">E-mail <span class="muted xs">(opcional)</span></label><input id="ce-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email"></div>' +
+        TremCad.enderecoHTML('ce', { semReferencia: false }) +
+        '<div class="row" style="gap:8px"><button type="button" class="btn btn-soft grow" onclick="contaEditar=false;renderAuth()">Cancelar</button><button type="button" class="btn btn-primary grow" id="ce-ok" onclick="salvarEnderecoConta()"><i class="fa-solid fa-check"></i> Salvar</button></div></section>'
+      : '<button type="button" class="btn btn-primary btn-block" onclick="contaEditar=true;renderAuth()"><i class="fa-solid fa-location-dot"></i> ' + (endTxt ? 'Alterar endereço e e-mail' : 'Cadastrar endereço e e-mail') + '</button>') +
     '<button class="btn btn-ghost btn-block" onclick="sairConta()"><i class="fa-solid fa-right-from-bracket"></i> Sair da conta</button>' +
-      '<p class="small muted center">Seu endereço salvo aparece no carrinho e pode ser ajustado a cada pedido.</p>';
+    '<p class="small muted center">Seu endereço salvo aparece no carrinho e pode ser ajustado a cada pedido.</p>';
+}
+function prepararFormConta() {
+  if (!contaEditar || !USUARIO || typeof TremCad === 'undefined') return;
+  var em = $('ce-email'); if (em) em.value = USUARIO.email || '';
+  TremCad.setEndereco('ce', { cep: USUARIO.cep, rua: USUARIO.rua, numero: USUARIO.numero, complemento: USUARIO.complemento, bairro_nome: USUARIO.bairro_nome, cidade: USUARIO.cidade || 'Nova Serrana', uf: USUARIO.uf || 'MG', referencia: USUARIO.referencia });
+  TremCad.ligarEndereco('ce');
+}
+async function salvarEnderecoConta() {
+  var e = TremCad.lerEndereco('ce'), erro = TremCad.validarEndereco(e), email = (($('ce-email') || {}).value || '').trim();
+  if (erro) { toast(erro); return; }
+  if (!TremCad.emailValido(email)) { toast('E-mail inválido.'); return; }
+  var b = $('ce-ok'); if (b) b.disabled = true;
+  try {
+    var corpo = Object.assign({}, e, { email: email, endereco_texto: TremCad.textoEndereco(e) });
+    var d = await api.ir('/api/perfil/endereco', { method: 'POST', body: corpo });
+    USUARIO = d.usuario || Object.assign(USUARIO, e, { email: email, endereco: corpo.endereco_texto, endereco_texto: corpo.endereco_texto });
+    contaEditar = false; renderAuth(); toast('Endereço salvo.');
+  } catch (x) { toast(x.message || 'Não foi possível salvar.'); if (b) b.disabled = false; }
+}
+window.salvarEnderecoConta = salvarEnderecoConta;
+
+/* ---------- recorte da foto (só o rosto) ---------- */
+function abrirRecorte(file) {
+  return new Promise(function (resolve) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onerror = function () { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); resolve(null); };
+    img.onload = function () {
+      var W = img.naturalWidth, H = img.naturalHeight;
+      var o = document.createElement('div'); o.className = 'crop-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+      o.innerHTML = '<div class="crop-box"><b class="h2">Ajuste sua foto</b><p class="small muted" style="margin:4px 0 0">Arraste e use o zoom para deixar só o seu rosto no círculo.</p>' +
+        '<div class="crop-view" id="crop-view"></div>' +
+        '<input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom">' +
+        '<div class="row" style="gap:8px;margin-top:14px"><button type="button" class="btn btn-soft grow" id="crop-no">Cancelar</button><button type="button" class="btn btn-primary grow" id="crop-ok"><i class="fa-solid fa-check"></i> Usar foto</button></div></div>';
+      document.body.appendChild(o);
+      var view = o.querySelector('#crop-view'), zoomEl = o.querySelector('#crop-zoom');
+      var V = view.getBoundingClientRect().width || 280, base = V / Math.min(W, H), z = 1, x = 0, y = 0;
+      img.draggable = false; img.width = W; img.height = H; view.appendChild(img);
+      function clamp() { var s = base * z; x = Math.min(0, Math.max(V - W * s, x)); y = Math.min(0, Math.max(V - H * s, y)); }
+      function draw() { clamp(); img.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (base * z) + ')'; }
+      function setZoom(nz) { nz = Math.min(4, Math.max(1, nz)); var s0 = base * z, cx = (V / 2 - x) / s0, cy = (V / 2 - y) / s0; z = nz; var s1 = base * z; x = V / 2 - cx * s1; y = V / 2 - cy * s1; zoomEl.value = z; draw(); }
+      x = (V - W * base) / 2; y = (V - H * base) / 2; draw();
+      zoomEl.addEventListener('input', function () { setZoom(Number(zoomEl.value)); });
+      view.addEventListener('wheel', function (ev) { ev.preventDefault(); setZoom(z + (ev.deltaY < 0 ? 0.12 : -0.12)); }, { passive: false });
+      var pts = {}, dist0 = 0, z0 = 1;
+      function n() { return Object.keys(pts).length; }
+      view.addEventListener('pointerdown', function (ev) { try { view.setPointerCapture(ev.pointerId); } catch (_) {} pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY }; if (n() === 2) { var k = Object.keys(pts); dist0 = Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y); z0 = z; } });
+      view.addEventListener('pointermove', function (ev) {
+        var p = pts[ev.pointerId]; if (!p) return;
+        if (n() === 2) { pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY }; var k = Object.keys(pts), d = Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y); if (dist0) setZoom(z0 * d / dist0); return; }
+        x += ev.clientX - p.x; y += ev.clientY - p.y; pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY }; draw();
+      });
+      var solta = function (ev) { delete pts[ev.pointerId]; };
+      view.addEventListener('pointerup', solta); view.addEventListener('pointercancel', solta);
+      function fim(blob) { o.remove(); URL.revokeObjectURL(url); resolve(blob); }
+      o.querySelector('#crop-no').onclick = function () { fim(null); };
+      o.querySelector('#crop-ok').onclick = function () {
+        var s = base * z, size = 480, c = document.createElement('canvas'); c.width = c.height = size;
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
+        g.drawImage(img, -x / s, -y / s, V / s, V / s, 0, 0, size, size);
+        var q = 0.9;
+        (function tenta() { c.toBlob(function (b) { if (b && b.size > 140 * 1024 && q > 0.45) { q -= 0.12; tenta(); } else fim(b); }, 'image/jpeg', q); })();
+      };
+    };
+    img.src = url;
+  });
 }
 function openParceiros() { $('parceiros-ov').classList.remove('hidden'); }
 function closeParceiros() { $('parceiros-ov').classList.add('hidden'); }
@@ -827,18 +925,22 @@ function sairConta() {
   tremApi.sair(); USUARIO = null; window.__ttFavoritesOpen=false; toast('Voce saiu da conta.'); renderGreeting();
   if(authContaMode){authModo='login';renderAuth();}else closeConta();
 }
-async function salvarEmojiCliente(emoji){if(!USUARIO||!emoji)return;try{var d=await api.ir('/api/perfil/avatar',{method:'POST',body:{emoji_perfil:emoji}});USUARIO=d.usuario||Object.assign(USUARIO,{emoji_perfil:emoji});abrirConta();toast('Emoji do perfil atualizado.');}catch(e){toast(e.message||'Não foi possível salvar o emoji.');}}
-async function salvarAvatarCliente(ev){var f=ev.target.files&&ev.target.files[0];if(!f||!USUARIO)return;try{var blob=await comprimirImagem(f,400,120*1024);var d=await api.ir('/api/perfil/avatar',{method:'POST',body:blob,headers:{'Content-Type':blob.type}});USUARIO=d.usuario||Object.assign(USUARIO,{foto:d.foto});abrirConta();toast('Foto do perfil atualizada.');}catch(e){toast(e.message||'Não foi possível salvar a foto.');}}
+async function salvarEmojiCliente(emoji){if(!USUARIO||!emoji)return;try{var d=await api.ir('/api/perfil/avatar',{method:'POST',body:{emoji_perfil:emoji}});USUARIO=d.usuario||Object.assign(USUARIO,{emoji_perfil:emoji,foto:null});contaEmojis=false;renderAuth();toast('Emoji do perfil atualizado.');}catch(e){toast(e.message||'Não foi possível salvar o emoji.');}}
+async function salvarAvatarCliente(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f||!USUARIO)return;try{var blob=await abrirRecorte(f);if(!blob)return;var d=await api.ir('/api/perfil/avatar',{method:'POST',body:blob,headers:{'Content-Type':blob.type||'image/jpeg'}});USUARIO=d.usuario||Object.assign(USUARIO,{foto:d.foto,emoji_perfil:null});contaEmojis=false;renderAuth();toast('Foto do perfil atualizada.');}catch(e){toast(e.message||'Não foi possível salvar a foto.');}}
 window.salvarEmojiCliente=salvarEmojiCliente;window.salvarAvatarCliente=salvarAvatarCliente;window.toggleFav=toggleFav;
 
-function openAuth(modo, telaConta) { authModo = modo || 'login'; authContaMode=!!telaConta; renderAuth(); $('auth-ov').classList.remove('hidden'); }
+function openAuth(modo, telaConta) { contaEmojis = false; contaEditar = false; authModo = modo || 'login'; authContaMode=!!telaConta; renderAuth(); $('auth-ov').classList.remove('hidden'); }
 function closeAuth() { $('auth-ov').classList.add('hidden'); authContaMode=false; }
+function setAuthModo(m) { if (authModo === m) return; authModo = m; renderAuth(); }
+function verSenha(b) { var i = $('a-senha'); if (!i) return; var v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.innerHTML = '<i class="fa-regular fa-eye' + (v ? '-slash' : '') + '"></i>'; }
+window.setAuthModo = setAuthModo; window.verSenha = verSenha;
 function trocarAuth() { authModo = (authModo === 'login' ? 'cadastro' : 'login'); renderAuth(); }
 
 function renderAuth() {
   if (authContaMode && USUARIO) {
     $('auth-title').textContent = 'Sua conta';
     $('auth-body').innerHTML = '<div class="auth-form-content auth-profile">' + htmlConta() + '</div>';
+    prepararFormConta();
     return;
   }
   var entrar = authModo === 'login';
@@ -855,11 +957,12 @@ function renderAuth() {
   }
   $('auth-body').innerHTML =
     '<div class="auth-form-content">' +
+    '<img class="auth-logo brand-logo-v6" src="splash_trem_de_tudo-v6-claro.svg" alt="Trem de Tudo">' +
+    '<div class="auth-tabs" role="tablist"><button type="button" role="tab" class="' + (entrar ? 'on' : '') + '" onclick="setAuthModo(\'login\')">Entrar</button><button type="button" role="tab" class="' + (entrar ? '' : 'on') + '" onclick="setAuthModo(\'cadastro\')">Criar conta</button></div>' +
     '<div class="auth-intro"><h2>' + (entrar ? 'Que bom ter você por aqui' : 'Crie sua conta') + '</h2><p class="small muted">' + (entrar ? 'Entre para acompanhar pedidos e aproveitar ofertas do seu bairro.' : 'Cadastre seus dados para pedir nas lojas de Nova Serrana.') + '</p></div>' + cad +
     '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel" enterkeyhint="next"></div>' +
-    '<div><label class="label" for="a-senha">Senha</label><input id="a-senha" class="field" type="password" placeholder="Minimo 6 caracteres" enterkeyhint="go"></div>' +
+    '<div><label class="label" for="a-senha">Senha</label><div class="pw-wrap"><input id="a-senha" class="field" type="password" placeholder="Minimo 6 caracteres" enterkeyhint="go" autocomplete="' + (entrar ? 'current-password' : 'new-password') + '"><button type="button" class="pw-eye" aria-label="Mostrar senha" onclick="verSenha(this)"><i class="fa-regular fa-eye"></i></button></div></div>' +
     '<button class="btn btn-primary btn-block" id="a-ok" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
-    '<button class="btn btn-ghost btn-block" onclick="trocarAuth()">' + (entrar ? 'Nao tenho conta, quero criar' : 'Ja tenho conta, quero entrar') + '</button>' +
     '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p>' +
     '</div>';
   ligarEnter('a-wa', enviarAuth);
