@@ -18,6 +18,8 @@
   document.head.appendChild(css);
 
   var tabs = $('tabs'), ref = $('tab-nova');
+  // As abas extras ficam disponíveis apenas na sessão válida do Gestor.
+  // Não substituir falhas de sessão por modo vitrine: isso mascara 401/403.
     [['fin', 'Financeiro', 'fa-wallet'], ['div', 'Divulgação', 'fa-bullhorn'], ['msg', 'Conversas', 'fa-comments'], ['qual', 'Qualidade', 'fa-star'], ['rep', 'Repasses', 'fa-money-bill-transfer'], ['auto', 'Automações', 'fa-bolt']].forEach(function (t) {
     var b = document.createElement('button'); b.dataset.tab = t[0]; b.innerHTML = '<i class="fa-solid ' + t[2] + '"></i> ' + t[1];
     b.setAttribute('onclick', "trocarTab('" + t[0] + "')"); tabs.appendChild(b);

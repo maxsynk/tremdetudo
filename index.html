@@ -41,7 +41,7 @@
 .install-btn{margin-left:2px}
 .brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}
 .brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}
-#auth-body{display:block!important;overflow-x:hidden}.auth-form-content{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0}.auth-form-content>*{min-width:0}.auth-form-content .row{flex-wrap:wrap}.auth-form-content .row>*{min-width:0;flex:1 1 140px}@media(max-width:480px){#auth-ov .sheet{width:100%;max-width:100%;max-height:92dvh;border-radius:20px 20px 0 0}#auth-ov .sheet-body{padding:16px;overflow-x:hidden}.auth-form-content .field{width:100%;min-width:0}}
+#auth-ov .sheet{width:min(460px,calc(100vw - 28px));border-radius:24px;overflow:hidden;box-shadow:0 24px 70px rgba(12,34,22,.24)}#auth-ov .sheet-head{padding:20px 22px;border-bottom:1px solid var(--line)}#auth-ov .sheet-body{display:block!important;overflow:auto;padding:24px 24px 28px}.auth-form-content{display:flex;flex-direction:column;gap:15px;width:100%;min-width:0}.auth-form-content>*{min-width:0}.auth-form-content .row{flex-wrap:wrap}.auth-form-content .row>*{min-width:0;flex:1 1 140px}.auth-form-content .label{display:block;margin-bottom:6px;font-weight:700;color:var(--ink)}.auth-form-content .field{min-height:48px;border-radius:12px}.auth-form-content #a-ok{min-height:50px;margin-top:4px}.auth-form-content .auth-intro{padding:0 0 4px}.auth-form-content .auth-intro h2{font-size:24px;margin:0 0 6px}.auth-form-content .auth-intro p{margin:0;line-height:1.5}.auth-notifications{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:2px}.auth-notifications .grow{min-width:0}.auth-notifications .btn{flex:none}@media(max-width:480px){#auth-ov .sheet{width:100%;max-width:100%;max-height:92dvh;border-radius:22px 22px 0 0}#auth-ov .sheet-body{padding:20px 18px 26px}.auth-form-content .field{width:100%;min-width:0}}
 </style>
 
 <style>.tabbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
@@ -71,9 +71,9 @@
 #hl-sec{padding:0 0 8px}
 #hl.hero-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 16px 14px}
 #hl.hero-scroll::-webkit-scrollbar{display:none}
-#hl .dd-card{flex:0 0 clamp(170px,42vw,230px);height:118px;aspect-ratio:auto;scroll-snap-align:start;border:2px solid #f1c75b;border-radius:16px;background:linear-gradient(145deg,#241b08,#111);box-shadow:0 0 11px rgba(245,193,59,.45);animation:vipGoldPulse 2s ease-in-out infinite}
-#hl .dd-card .hero-card-bg{inset:0 0 0 58%;opacity:.75}
-#hl .dd-card .hero-card-bg img{opacity:.8}
+#hl .dd-card{flex:0 0 100%;height:clamp(190px,42vw,340px);aspect-ratio:auto;scroll-snap-align:start;border:2px solid #f1c75b;border-radius:16px;background:linear-gradient(145deg,#241b08,#111);box-shadow:0 0 11px rgba(245,193,59,.45);animation:vipGoldPulse 2s ease-in-out infinite}
+#hl .dd-card .hero-card-bg{inset:0;opacity:.82}
+#hl .dd-card .hero-card-bg img{opacity:.8}#hl .dd-card .hero-card-body h3{max-width:min(78vw,700px);font-size:clamp(20px,4vw,32px)}#hl .dd-card .hero-card-body{left:24px;bottom:24px}#hl .dd-card .hero-card-shade{background:linear-gradient(90deg,rgba(15,15,15,.88),rgba(15,15,15,.38) 62%,rgba(0,0,0,.08))}
 #hl .dd-card .hero-card-shade{background:linear-gradient(90deg,rgba(15,15,15,.95),rgba(15,15,15,.72) 56%,rgba(0,0,0,.12))}
 #hl .dd-card .hero-card-body{left:13px;right:8px;bottom:14px;z-index:1}
 #hl .dd-card .hero-card-body h3{font-size:15px;white-space:normal;max-width:150px}
@@ -545,7 +545,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       var d = await tremApi.bairros();
       BAIRROS_API = d.bairros || [];
       if (!BAIRROS_API.length) throw new Error('Nenhum bairro cadastrado.');
-      $('bairro').innerHTML = '<option value="cidade">Nova Serrana · toda a cidade</option>' + BAIRROS_API.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
+      $('bairro').innerHTML = '<option value="cidade">Nova Serrana</option>' + BAIRROS_API.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
       escolherAreaInicial($('bairro').options, BAIRROS_API[0].id);
       await carregarLojas();
     } catch (e) {
@@ -559,7 +559,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   await carregarHomeCfg();
   var linkLojaInicial=Number((new URLSearchParams(location.search)).get('loja')||0);
   if(linkLojaInicial&&LOJAS.some(function(s){return Number(s.id)===linkLojaInicial;}))setTimeout(function(){openStore(linkLojaInicial);},200);
-  if (USUARIO) carregarCuponsPublicos(); else { var secCupons=$('cupons-publicos'); if(secCupons){secCupons.classList.add('hidden');secCupons.innerHTML='';} }
+  carregarCuponsPublicos();
   // Não abrir Meus pedidos no login: a pessoa entra na aba quando quiser.
   iniciarDestaque();
   iniciarPromo();
@@ -570,7 +570,7 @@ async function trocarBairro() {
   salvarAreaVitrine();
   atualizarRotuloArea();
   window.__ttVipLockUntil=Date.now()+10000;
-  if (USUARIO) carregarCuponsPublicos();
+  carregarCuponsPublicos();
   if (MODO_API) {
     await carregarLojas();
     await carregarHomeCfg();
@@ -613,12 +613,11 @@ window.openFavorites = openFavorites; window.storeRow = storeRow; window.setCupo
 function renderCuponsPublicos() {
   var el = $('cupons-publicos'), cs = window.CUPONS_PUBLICOS || [];
   if (!el) return;
-  if (!USUARIO) { el.classList.add('hidden'); el.innerHTML=''; return; }
   el.classList.remove('hidden');
-  if (!cs.length) { el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><p class="small muted">As lojas ainda não publicaram cupons ativos.</p>'; return; }
-  el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos em todas as regiões</h2><div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
+  if (!cs.length) { el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><p class="small muted">Nenhuma loja publicou cupons válidos nesta região.</p>'; return; }
+  el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
 } window.renderCuponsPublicos = renderCuponsPublicos; window.CUPONS_PUBLICOS = [];
-function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return; fetch(API_URL+'/api/cupons?bairro_id='+(Number(($('bairro')||{}).value)||0)).then(function(r){return r.json()}).then(function(d){window.setCupons(d.cupons||[])}).catch(function(){}); }
+function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return; var v=($('bairro')||{}).value, bairroId=v==='cidade'?0:(Number(v)||0); fetch(API_URL+'/api/cupons?bairro_id='+encodeURIComponent(bairroId)).then(function(r){if(!r.ok)throw new Error('Falha ao carregar cupons');return r.json()}).then(function(d){window.setCupons(d.cupons||[])}).catch(function(){window.setCupons([])}); }
 window.addEventListener('load', function(){carregarCuponsPublicos()});
 document.addEventListener('DOMContentLoaded',function(){setTimeout(carregarCuponsPublicos,0)});
 window.addEventListener('tt:login',function(){setTimeout(carregarCuponsPublicos,100)});
@@ -626,7 +625,7 @@ window.addEventListener('popstate', function(){var stack=['auth-ov','cats-ov','p
 var _ttNavCount=0;function _ttPushState(){if(history.state&&history.state.tremPanel)return;history.pushState({tremPanel:true,seq:++_ttNavCount},'','#app-panel-'+_ttNavCount)}
 ['openCart','openOrders','openParceiros','abrirConta','openStore','abrirMensagensApp'].forEach(function(fn){var original=window[fn];if(typeof original==='function')window[fn]=function(){_ttPushState();return original.apply(this,arguments)}});
 window.openFavorites = openFavorites; window.renderCuponsPublicos = renderCuponsPublicos; window.carregarCuponsPublicos = carregarCuponsPublicos;
-function openCoupons(){if(!USUARIO){toast('Entre na sua conta para ver e salvar cupons.');openAuth('login');return;}carregarCuponsPublicos();var el=$('cupons-publicos');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+function openCoupons(){if(!MODO_API){toast('Os cupons ficam disponíveis quando o app está conectado.');return;}carregarCuponsPublicos();var el=$('cupons-publicos');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
 window.openCoupons=openCoupons;
 var _ttFavToggleBase=window.toggleFav;
 function toggleFav(id, ev) {
@@ -668,10 +667,11 @@ async function carregarHomeCfg() {
       var d = await r.json();
       var ICO = { promocao:'fa-percent', oferta:'fa-fire', propaganda:'fa-bullhorn' };
       (d.banners || []).forEach(function (b) {
-        var item={id:b.id,titulo:b.titulo,texto:b.texto,imagem:b.imagem,loja_id:b.loja_id?Number(b.loja_id):0,loja_nome:b.loja_nome||'',ativo:true};
-        cfg.avisos.push(Object.assign(item,{sub:b.texto,icone:ICO[b.tipo]||'fa-bullhorn'}));
+        var item={id:b.id,tipo:b.tipo,titulo:b.titulo,texto:b.texto,imagem:b.imagem,loja_id:b.loja_id?Number(b.loja_id):0,loja_nome:b.loja_nome||'',ativo:true};
         if(b.tipo==='destaque')cfg.anuncios.push(item);
+        else cfg.avisos.push(Object.assign(item,{sub:b.texto,icone:ICO[b.tipo]||'fa-bullhorn'}));
       });
+      cfg.avisos_on = cfg.avisos.length > 0;
       cfg.avisos_on = cfg.avisos.length > 0;
       if (typeof window.TremAviso === 'function' && d.aviso) window.TremAviso(d.aviso);
     }
@@ -679,7 +679,7 @@ async function carregarHomeCfg() {
   HOME_CFG = cfg; promoIdx = 0; renderCats(); render(); renderPromoBanner(); renderDestaque();
   if(window.__ttDeepLinkLoja){var dl=window.__ttDeepLinkLoja;window.__ttDeepLinkLoja=0;setTimeout(function(){openStore(dl)},250);}
 }
-function vigente(x) { return x && x.ativo !== false && (!x.ate || x.ate >= hojeISO()); }
+function vigente(x) { var hoje=new Date().toISOString().slice(0,10),fim=String((x&&(x.ate||x.fim))||'').slice(0,10),inicio=String((x&&(x.inicio))||'').slice(0,10);return !!x&&x.ativo!==false&&(!inicio||inicio<=hoje)&&(!fim||fim>=hoje); }
 function promosAtivos() {
   if (!HOME_CFG.avisos_on) return [];
   return (HOME_CFG.avisos || []).filter(function (a) { return vigente(a) && String(a.titulo || '').trim(); });
@@ -689,24 +689,26 @@ function promosAtivos() {
 var promoIdx = 0, promoTimer = null;
 function renderPromoBanner() {
   var el = $('promo-banner'); if (!el) return;
-  var lista = promosAtivos();
+  var lista = promosAtivos().slice(0,5);
   var hasFilter = ($('q').value || '').trim() || flt.open || flt.agenda || flt.top;
   if (hasFilter || !lista.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = '';
-  el.innerHTML = '<div class="promo-track">' + lista.map(function(p){var nome=p.loja_nome||(p.loja_id?((LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)})||{}).name||'Loja participante'):'Trem de Tudo');return '<button type="button" class="promo-banner fade-up" onclick="clickPromo('+Number(p.loja_id||0)+','+Number(p.id||0)+')">'+(p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-icon-image">':'<span class="promo-icon"><i class="fa-solid '+esc(p.icone||'fa-bullhorn')+'"></i></span>')+'<span class="promo-body"><b class="promo-txt">'+esc(p.titulo)+'</b>'+(p.sub?'<span class="promo-sub">'+esc(p.sub)+'</span>':'')+'<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span><i class="fa-solid fa-chevron-right promo-arrow"></i></button>';}).join('')+'</div>';
+  var mostra = lista.length > 1 ? [lista[promoIdx % lista.length]] : lista;
+  el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos">' + mostra.map(function(p){var nome=p.loja_nome||(p.loja_id?((LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)})||{}).name||'Loja participante'):'Trem de Tudo');return '<button type="button" class="promo-banner fade-up" onclick="clickPromo('+Number(p.loja_id||0)+','+Number(p.id||0)+')">'+(p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-icon-image">':'<span class="promo-icon"><i class="fa-solid '+esc(p.icone||'fa-bullhorn')+'"></i></span>')+'<span class="promo-body"><b class="promo-txt">'+esc(p.titulo)+'</b>'+(p.sub?'<span class="promo-sub">'+esc(p.sub)+'</span>':'')+'<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span><i class="fa-solid fa-chevron-right promo-arrow"></i></button>';}).join('')+'</div>';
 }
 function clickPromo(lojaId,id) {
   if(Number(lojaId)>0){window.__ttDeepLinkLoja=Number(lojaId);if(!$('store-ov').classList.contains('hidden'))return openStore(Number(lojaId));return openStore(Number(lojaId));}
-  var l=promosAtivos(),i=l.findIndex(function(p){return Number(p.id)===Number(id)});if(i>=0){promoIdx=(i+1)%l.length;renderPromoBanner();}
+  var l=promosAtivos().slice(0,5),i=l.findIndex(function(p){return Number(p.id)===Number(id)});if(i>=0){promoIdx=(i+1)%l.length;renderPromoBanner();}
 }
 window.addEventListener('DOMContentLoaded',function(){var id=Number((new URLSearchParams(location.search)).get('loja'));if(id)window.__ttDeepLinkLoja=id;});
 window.addEventListener('load',function(){var id=Number((new URLSearchParams(location.search)).get('loja'));if(id){window.__ttDeepLinkLoja=id;setTimeout(function(){if(LOJAS.some(function(s){return Number(s.id)===id}))openStore(id);},700);}});
-function outraPromo() { var n = promosAtivos().length; if (n < 2) return; promoIdx = (promoIdx + 1) % n; renderPromoBanner(); }
+function outraPromo() { var n = Math.min(5,promosAtivos().length); if (n < 2) return; promoIdx = (promoIdx + 1) % n; renderPromoBanner(); }
 function iniciarPromo() {
   clearInterval(promoTimer);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   promoTimer = setInterval(function () {
     if (document.hidden) return;
-    var n = promosAtivos().length; if (n < 2) return;
+    var n = Math.min(5,promosAtivos().length); if (n < 2) return;
     promoIdx = (promoIdx + 1) % n; renderPromoBanner();
   }, 5000);
 }
@@ -769,16 +771,19 @@ function renderAuth() {
     cad += '<div class="row"><div class="grow"><label class="label" for="a-cor">Cor da casa / portão (opcional)</label><input id="a-cor" class="field" placeholder="Portão azul" maxlength="60"></div><div class="grow"><label class="label" for="a-obs">Observação (opcional)</label><input id="a-obs" class="field" placeholder="Ex.: tocar interfone" maxlength="120"></div></div>';
   }
   $('auth-body').innerHTML =
-    '<div class="auth-form-content">' + cad +
+    '<div class="auth-form-content">' +
+    '<div class="auth-intro"><h2>' + (entrar ? 'Que bom ter você por aqui' : 'Crie sua conta') + '</h2><p class="small muted">' + (entrar ? 'Entre para acompanhar pedidos e aproveitar ofertas do seu bairro.' : 'Cadastre seus dados para pedir nas lojas de Nova Serrana.') + '</p></div>' + cad +
     '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel" enterkeyhint="next"></div>' +
     '<div><label class="label" for="a-senha">Senha</label><input id="a-senha" class="field" type="password" placeholder="Minimo 6 caracteres" enterkeyhint="go"></div>' +
     '<button class="btn btn-primary btn-block" id="a-ok" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
     '<button class="btn btn-ghost btn-block" onclick="trocarAuth()">' + (entrar ? 'Nao tenho conta, quero criar' : 'Ja tenho conta, quero entrar') + '</button>' +
-    '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p></div>';
+    '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p>' +
+    '<div class="auth-notifications"><span class="tile brand"><i class="fa-solid fa-bell"></i></span><div class="grow"><b class="small">Avisos do app</b><div class="xs muted">Ative ou gerencie notificações neste dispositivo.</div></div><button type="button" class="btn btn-soft btn-xs" id="auth-push-activate" onclick="window.TremPush&&TremPush.ativar()">Ativar</button><button type="button" class="btn btn-ghost btn-xs hidden" id="auth-push-manage" onclick="window.TremPush&&TremPush.gerenciar()">Gerenciar</button></div></div>';
   ligarEnter('a-wa', enviarAuth);
   ligarEnter('a-senha', enviarAuth);
   if (!entrar && typeof TremCad !== 'undefined') { TremCad.ligarEndereco('a'); var cpfEl = $('a-cpf'); if (cpfEl) TremCad.ligarMascara('a-cpf', TremCad.mCPF); var waE = $('a-wa'); if (waE) TremCad.ligarMascara('a-wa', TremCad.mTel); }
   var wa = $('a-wa'); if (wa) wa.focus();
+  if (window.TremPush) TremPush.atualizar();
 }
 
 async function enviarAuth() {
@@ -958,6 +963,8 @@ function isFiltroAtivo() {
 }
 function itensDestaque() {
   var itens=LOJAS.filter(function(s){return /vip/i.test(String(s.pacote||s.plan||''))&&(cat==='Todos'||s.category===cat);}).slice(0,5).map(function(s){return {tone:'vip',selo:'VIP',icone:'fa-crown',titulo:s.name,loja:s.id,s:s};});
+  (HOME_CFG.anuncios||[]).filter(vigente).forEach(function(b){if(itens.length<5)itens.push({tone:'ad',selo:'Destaque',icone:'fa-bullhorn',titulo:b.titulo,loja:b.loja_id||0,imagem:b.imagem,sub:b.texto,loja_nome:b.loja_nome});});
+  itens=itens.slice(0,5);
   return {itens:itens,real:itens.length>0};
 }
 function ddCard(it, um) {
@@ -981,11 +988,11 @@ function renderDestaque() {
   caixa.className='hero-scroll';
   caixa.innerHTML=itens.map(function(it){return ddCard(it);}).join('');
   if(dots){dots.style.display='none';dots.innerHTML='';}
-  sec.setAttribute('aria-label','Lojas VIP');
+  sec.setAttribute('aria-label','Destaques VIP e anúncios');
   sec.classList.remove('hidden');
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(itens.length<2||window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   if(!caixa.dataset.vipScroll){caixa.dataset.vipScroll='1';caixa.addEventListener('scroll',function(){pausarDestaque(5)},{passive:true});}
-  destaqueTimer=setInterval(function(){if(document.hidden||Date.now()<destaquePausa||Date.now()<(window.__ttVipLockUntil||0)||!caixa.clientWidth)return;var end=caixa.scrollWidth-caixa.clientWidth;if(end<8)return;if(caixa.scrollLeft>=end-8)caixa.scrollTo({left:0,behavior:'smooth'});else caixa.scrollBy({left:Math.max(180,caixa.clientWidth*.68),behavior:'smooth'});},4500);
+  destaqueTimer=setInterval(function(){if(document.hidden||Date.now()<destaquePausa||Date.now()<(window.__ttVipLockUntil||0)||!caixa.clientWidth)return;var end=caixa.scrollWidth-caixa.clientWidth;if(end<8)return;if(caixa.scrollLeft>=end-8)caixa.scrollTo({left:0,behavior:'smooth'});else caixa.scrollBy({left:caixa.clientWidth,behavior:'smooth'});},4500);
 }
 function _heroPaginas() { var el = $('hl'); return el ? el.querySelectorAll('.dd-page').length : 0; }
 function _heroAtual() { var el = $('hl'); if (!el || !el.clientWidth) return 0; return Math.round(el.scrollLeft / el.clientWidth); }
@@ -1251,8 +1258,8 @@ async function openStore(id) {
   var s = LOJAS.find(function (x) { return Number(x.id) === Number(id); });
   if (!s && MODO_API) {
     var bairroAntigo=$('bairro').value;
-    if(bairroAntigo!=='cidade'){
-      $('bairro').value='cidade';atualizarRotuloArea();
+    if(Number(bairroAntigo)!==0){
+      $('bairro').value='0';atualizarRotuloArea();
       try{var todas=await tremApi.lojas(0);LOJAS=(todas.lojas||[]).map(lojaApi);s=LOJAS.find(function(x){return Number(x.id)===Number(id)});}catch(_){}
       $('bairro').value=bairroAntigo;atualizarRotuloArea();carregarLojas();
     }
@@ -1263,6 +1270,7 @@ async function openStore(id) {
     var d = await tremApi.lojaDetalhe(id);
     var det = lojaApi(Object.assign({}, d.loja, { bairro: d.loja.bairro }));
     if (det.type === 'produtos') det.sections = normalizarProdutos(id, d.produtos || []);
+    if (Array.isArray(d.avaliacoes)) { det.reviewsList = d.avaliacoes; det.reviews = d.avaliacoes.length; }
     if (det.type === 'agenda') det.services = (d.servicos || []).map(function (v) {
       return { id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min' };
     });

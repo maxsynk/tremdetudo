@@ -37,6 +37,7 @@
     if (papel === 'gestor') {
       var t = document.createElement('button'); t.id = 'tt-push-test'; t.type = 'button'; t.className = 'btn btn-ghost btn-xs hidden';
       t.setAttribute('aria-label','Enviar notificação Push de teste do Gestor');
+      t.style.display='none';
       t.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Testar Push';
       t.onclick = async function () {
         t.disabled = true;
@@ -48,6 +49,8 @@
         finally { t.disabled = false; }
       };
       top.appendChild(t);
+      document.addEventListener('tt:gestor-login',function(){if(document.getElementById('tt-push-test')===t){t.style.display='';t.classList.remove('hidden');}});
+      document.addEventListener('tt:gestor-logout',function(){if(document.getElementById('tt-push-test')===t){t.style.display='none';t.classList.add('hidden');}});
     } else {
       var presente = document.getElementById('tt-push-test'); if (presente) presente.remove();
     }
@@ -62,7 +65,10 @@
       b.classList.toggle('hidden',!!sub);
       b.setAttribute('aria-label', 'Ativar notificações do Trem de Tudo');
       var ger=document.getElementById('tt-push-manage');if(ger)ger.classList.toggle('hidden',!sub);
-      var teste = document.getElementById('tt-push-test'); if (teste && papel === 'gestor') teste.classList.toggle('hidden', !sub);
+      var authAtivar=document.getElementById('auth-push-activate');if(authAtivar)authAtivar.classList.toggle('hidden',!!sub);
+      var authGer=document.getElementById('auth-push-manage');if(authGer)authGer.classList.toggle('hidden',!sub);
+      var teste = document.getElementById('tt-push-test'); if (teste && papel === 'gestor') teste.classList.toggle('hidden', !sub); if(teste)teste.style.display=(sub&&document.getElementById('painel')&&!document.getElementById('painel').classList.contains('hidden'))?'':'none';
+      var authOv=document.getElementById('auth-ov');if(authOv&&!authOv.classList.contains('hidden')){var authAtivar2=document.getElementById('auth-push-activate');if(authAtivar2)authAtivar2.classList.toggle('hidden',!!sub);var authGer2=document.getElementById('auth-push-manage');if(authGer2)authGer2.classList.toggle('hidden',!sub);}
     } catch (e) { b.disabled = false; }
   }
   async function gerenciarAvisos(){

@@ -89,6 +89,7 @@
         <button data-tab="catalogo" onclick="trocarTab('catalogo')">Catalogo</button>
         <button data-tab="agenda" onclick="trocarTab('agenda')">Agenda</button>
         <button data-tab="repasses" onclick="trocarTab('repasses')">Repasses</button>
+        <button data-tab="cupons" onclick="trocarTab('cupons')">Cupons</button>
         <button data-tab="avaliacoes" onclick="trocarTab('avaliacoes')">Avaliações</button>
         <button data-tab="ajustes" onclick="trocarTab('ajustes')">Ajustes</button>
       </div>
@@ -185,7 +186,10 @@
         <h2 class="h2">Repasses aos entregadores</h2>
         <p class="small muted">Taxa de entrega das corridas concluidas. Pague o entregador por Pix e marque como pago.</p>
         <div class="stack" id="lista-repasses"></div>
-        <section class="card stack" id="loja-cupom-area"><h2 class="h2">Cupons da loja</h2><p class="small muted">Crie um cupom para aparecer na vitrine.</p><input id="lc-codigo" class="field" maxlength="32" placeholder="Código (ex.: MAX10)"><input id="lc-titulo" class="field" maxlength="80" placeholder="Nome do cupom"><textarea id="lc-desc" class="field" maxlength="240" placeholder="Detalhes e regras"></textarea><div class="row"><select id="lc-tipo" class="field"><option value="valor">Desconto em reais</option><option value="percentual">Desconto percentual</option></select><input id="lc-valor" class="field" type="number" min="1" step="0.01" placeholder="Valor / %"></div><div class="row"><input id="lc-minimo" class="field" type="number" min="0" step="0.01" placeholder="Pedido mínimo (R$)"><input id="lc-fim" class="field" type="date" aria-label="Validade final"></div><button class="btn btn-primary btn-block" onclick="criarCupomLoja()">Publicar cupom</button><div id="lc-lista"></div></section>
+      </section>
+
+      <section id="tab-cupons" class="stack hidden">
+        <div class="card stack" id="loja-cupom-area"><h2 class="h2">Cupons da loja</h2><p class="small muted">Crie um cupom de desconto para divulgar aos clientes. Ele aparecerá na vitrine enquanto estiver válido.</p><input id="lc-codigo" class="field" maxlength="32" placeholder="Código (ex.: MAX10)"><input id="lc-titulo" class="field" maxlength="80" placeholder="Nome do cupom"><textarea id="lc-desc" class="field" maxlength="240" placeholder="Detalhes e regras"></textarea><div class="row"><select id="lc-tipo" class="field"><option value="valor">Desconto em reais</option><option value="percentual">Desconto percentual</option></select><input id="lc-valor" class="field" type="number" min="1" step="0.01" placeholder="Valor / %"></div><div class="row"><input id="lc-minimo" class="field" type="number" min="0" step="0.01" placeholder="Pedido mínimo (R$)"><input id="lc-fim" class="field" type="date" aria-label="Validade final"></div><button class="btn btn-primary btn-block" onclick="criarCupomLoja()">Publicar cupom</button><div id="lc-lista"></div></div>
       </section>
 
       <section id="tab-avaliacoes" class="stack hidden"><h2 class="h2">Avaliações dos clientes</h2><div id="lista-avaliacoes-loja" class="stack"></div></section>
@@ -405,7 +409,7 @@ async function carregarTudo() {
 
 function trocarTab(t) {
   tab = t;
-  ['pedidos','catalogo','agenda','repasses','avaliacoes','ajustes'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+  ['pedidos','catalogo','agenda','repasses','cupons','avaliacoes','ajustes'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   if (t === 'avaliacoes' && window.carregarAvaliacoesLoja) window.carregarAvaliacoesLoja();
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
   // O formulário é inserido quando a aba fica visível. Isso evita que um

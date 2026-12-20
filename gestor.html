@@ -318,6 +318,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     return;
   }
   $('bloco-entrar').classList.add('hidden');
+  document.dispatchEvent(new Event('tt:gestor-login'));
   await carregarTudo();
   
 });
@@ -327,7 +328,7 @@ async function conferirPapel() {
     var d = await tremIr('/api/eu');
     USUARIO = d.usuario || null;
     var p = String((USUARIO && (USUARIO.papel || USUARIO.tipo)) || '').toLowerCase();
-    if (p && p !== 'gestor') return false;
+    if (p !== 'gestor') return false;
     return true;
   } catch (_) { return false; }
 }
@@ -359,6 +360,7 @@ async function entrar() {
     var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
     if (p && p !== 'gestor') { api.sair(); return toast('Este acesso nao e de gestor.'); }
     $('bloco-entrar').classList.add('hidden');
+    document.dispatchEvent(new Event('tt:gestor-login'));
     await carregarTudo();
     
   } catch (e) { toast(e.message || 'Nao consegui entrar.'); }
@@ -379,7 +381,7 @@ async function criarPrimeiro() {
   } catch (e) { toast(e.message); }
 }
 
-function sair() { api.sair(); location.reload(); }
+function sair() { document.dispatchEvent(new Event('tt:gestor-logout')); api.sair(); location.reload(); }
 
 function alternarNovaLoja() {
   var form = $('tab-nova'), abrir = form.classList.contains('hidden');
