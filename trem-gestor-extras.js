@@ -78,9 +78,29 @@
   function tremCentG(v) { return Math.round(Number(String(v).replace(',', '.')) * 100) || 0; }
 
   /* ---------- DIVULGAÇÃO: anúncios + aviso em modal ---------- */
+  async function comprimirImagemBanner(file) {
+    if (!file || String(file.type).indexOf('image/') !== 0) throw new Error('Escolha uma imagem.');
+    var img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    var escala = Math.min(1, 1200 / img.width, 675 / img.height);
+    var w = Math.max(1, Math.round(img.width * escala)), h = Math.max(1, Math.round(img.height * escala));
+    var qualidade = .78, blob = null;
+    for (var i = 0; i < 10; i++) {
+      var canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, w, h);
+      blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/webp', qualidade); });
+      if (!blob || blob.type !== 'image/webp') blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', qualidade); });
+      if (blob && blob.size <= 140 * 1024) break;
+      if (qualidade > .5) qualidade -= .08;
+      else { w = Math.max(1, Math.round(w * .85)); h = Math.max(1, Math.round(h * .85)); qualidade = .72; }
+    }
+    if (img.close) img.close();
+    if (!blob || blob.size > 140 * 1024) throw new Error('Imagem grande demais. Use uma imagem deitada e tente novamente.');
+    return blob;
+  }
   async function enviarImg(ev) {
     var f = ev.target.files[0]; if (!f) return null;
-    var blob = await comprimirImagem(f, 900, 140 * 1024);
+    var blob = await comprimirImagemBanner(f);
     var r = await tremIr('/api/gestor/fotos', { method: 'POST', body: blob });
     return { url: r.url, previa: URL.createObjectURL(blob) };
   }
@@ -103,7 +123,7 @@
         '<select id="dv-bairro" class="field">' + optBairros(true) + '</select>' +
         '<div class="row"><input id="dv-ini" class="field" type="date" aria-label="Início"><input id="dv-fim" class="field" type="date" aria-label="Fim"></div>' +
         '<input id="dv-val" class="field" inputmode="decimal" placeholder="Valor pago pelo anúncio (R$)">' +
-        '<label class="btn btn-soft btn-block"><i class="fa-solid fa-image"></i> Imagem<input type="file" accept="image/*" hidden onchange="dvImgBanner(event)"></label><div id="dv-b-prev"></div>' +
+        '<label class="btn btn-soft btn-block"><i class="fa-solid fa-image"></i> Imagem<input type="file" accept="image/*" hidden onchange="dvImgBanner(event)"></label><div class="xs muted">Imagem deitada, ideal 16:9. O app reduz para até 1200 × 675 px e 140 KB em WebP ou JPEG.</div><div id="dv-b-prev"></div>' +
         '<button class="btn btn-primary btn-block" onclick="dvCriarBanner()">Publicar</button></div>';
       h += '<div class="card"><b>No ar</b>' + (bn.length ? bn.map(function (b) {
         return '<div class="card stack" style="margin:10px 0"><div class="row between"><b class="small">' + esc(b.titulo) + '</b><span class="tag">' + esc(b.tipo) + '</span> <span class="tag ' + (b._vigente?'ok':'bad') + '">' + (b._vigente?'No ar':'Pausada/fora da validade') + '</span></div><div class="small"><i class="fa-solid fa-store"></i> Anunciante: <b>' + (b.loja_id ? '<a href="index.html?loja='+Number(b.loja_id)+'" target="_blank" rel="noopener" class="bold">'+esc(b.loja_nome||'Ver loja')+'</a>' : '<b>Trem de Tudo (geral)</b>') + '</div><div class="xs muted"><i class="fa-solid fa-location-dot"></i> Alcance: ' + esc(b.bairro_nome || 'Todos os bairros') + '</div>' + (b.texto ? '<div class="xs muted">' + esc(b.texto) + '</div>' : '') + '<div class="xs muted">' + (b.inicio ? 'De ' + D(b.inicio) : 'Imediato') + ' até ' + D(b.fim) + ' · Valor registrado: ' + R(b.valor_pago_centavos) + '</div>' +
