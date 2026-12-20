@@ -9,10 +9,12 @@
   window.responderAvaliacaoLoja=async function(id){var el=$('av-resp-'+id),resposta=el&&el.value.trim();if(!resposta)return toast('Escreva sua resposta.');try{await tremIr('/api/comerciante/avaliacoes/responder',{method:'POST',body:{avaliacao_id:id,resposta:resposta}});toast('Resposta publicada.');carregarAvaliacoesLoja();}catch(e){toast(e.message||'Não foi possível responder.');}};
 
   window.criarCupomLoja = async function () {
-    var codigo=($('lc-codigo').value||'').trim(), valor=Number($('lc-valor').value), tipo=$('lc-tipo').value;
+    var codigo=($('lc-codigo').value||'').trim(), valor=Number($('lc-valor').value), tipo=$('lc-tipo').value, inicio=$('lc-inicio').value, fim=$('lc-fim').value, limite=Number($('lc-limite').value)||0;
     if(!codigo||!valor)return toast('Informe o código e o desconto.');
+    if(!inicio||!fim||fim<inicio)return toast('Informe o início e o fim válidos da promoção.');
+    if(limite<1)return toast('Informe quantos cupons serão válidos.');
     try {
-      await tremIr('/api/comerciante/cupons',{method:'POST',body:{codigo:codigo,titulo:$('lc-titulo').value,descricao:$('lc-desc').value,tipo:tipo,valor:valor,pedido_minimo_centavos:Math.round((Number($('lc-minimo').value)||0)*100),fim:$('lc-fim').value||null}});
+      await tremIr('/api/comerciante/cupons',{method:'POST',body:{codigo:codigo,titulo:$('lc-titulo').value,descricao:$('lc-desc').value,tipo:tipo,valor:valor,pedido_minimo_centavos:Math.round((Number($('lc-minimo').value)||0)*100),inicio:inicio,fim:fim,limite_total:limite}});
       toast('Cupom publicado para sua loja.'); $('lc-codigo').value=''; $('lc-titulo').value=''; $('lc-desc').value=''; $('lc-valor').value=''; carregarCuponsLoja();
     } catch(e) { toast(e.message||'Não foi possível publicar o cupom.'); }
   };

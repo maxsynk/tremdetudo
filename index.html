@@ -507,7 +507,7 @@ function ligarEnter(id, fn) {
 function lojaApi(l) {
   return {
     id: l.id, name: l.nome, category: l.categoria || 'Servicos',
-    type: (l.tipo === 'agenda' ? 'agenda' : 'produtos'),
+  type: (l.tipo === 'agenda' ? 'agenda' : 'produtos'), commerceType: l.categoria || l.tipo || 'geral',
     open: !!l.aberta, plan: l.plano || 'basico', pacote: l.pacote || '',
     fee: (l.taxa_entrega_centavos || 0) / 100,
     min: (l.pedido_minimo_centavos || 0) / 100,
@@ -659,7 +659,7 @@ function renderCuponsPublicos() {
   if (!el) return;
   el.classList.remove('hidden');
   if (!cs.length) { el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><p class="small muted">Nenhuma loja publicou cupons válidos nesta região.</p>'; return; }
-  el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
+  el.innerHTML='<h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons ativos</h2><div class="list">'+cs.map(function(c){var loja=Number(c.loja_id)||0;return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><div class="small">'+esc(c.titulo||'Cupom')+'</div><div class="xs muted"><i class="fa-solid fa-store"></i> '+esc(c.loja_nome||'Todas as lojas participantes')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+'</div>'+(c.descricao?'<div class="xs">'+esc(c.descricao)+'</div>':'')+'<div class="xs muted">Válido de '+(c.inicio?esc(String(c.inicio).slice(0,10).split('-').reverse().join('/')):'agora')+' até '+(c.fim?esc(String(c.fim).slice(0,10).split('-').reverse().join('/')):'sem data final')+(c.limite_total>0?' · '+Math.max(0,c.limite_total-(c.usados||0))+' restantes':'')+'</div>'+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<div class="row">'+(loja?'<button class="btn btn-primary btn-xs grow" onclick="codigoCupom=\''+esc(c.codigo)+'\';openStore('+loja+')">Ver loja e usar</button>':'')+'<button class="btn btn-soft btn-xs" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(c.codigo)+'\');toast(\'Código copiado. Use no checkout.\')">Copiar código</button></div></article>';}).join('')+'</div>';
 } window.renderCuponsPublicos = renderCuponsPublicos; window.CUPONS_PUBLICOS = [];
 function carregarCuponsPublicos() { if (!MODO_API || !window.API_URL) return; var v=($('bairro')||{}).value, bairroId=v==='cidade'?0:(Number(v)||0); fetch(API_URL+'/api/cupons?bairro_id='+encodeURIComponent(bairroId)).then(function(r){if(!r.ok)throw new Error('Falha ao carregar cupons');return r.json()}).then(function(d){window.setCupons(d.cupons||[])}).catch(function(){window.setCupons([])}); }
 window.addEventListener('load', function(){carregarCuponsPublicos()});
@@ -807,11 +807,16 @@ function htmlConta() {
       '<div class="tile brand" id="perfil-avatar">' + (USUARIO.foto ? '<img src="'+esc(midia(USUARIO.foto))+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">' : esc(USUARIO.emoji_perfil || '👤')) + '</div>' +
       '<div class="grow"><div class="bold">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
       '</div><div class="row account-controls"><label class="btn btn-soft btn-xs" for="cliente-avatar-input">Alterar foto</label><input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)"><select id="cliente-emoji" class="field" aria-label="Escolher emoji de perfil" onchange="salvarEmojiCliente(this.value)"><option value="">Escolher emoji</option><option>😀</option><option>😎</option><option>🥰</option><option>🐶</option><option>🐱</option><option>🌟</option><option>🍔</option><option>🚲</option></select></div></section>' +
-    '<section class="summary account-summary">' +
+    '<section class="summary account-summary stack">' +
       '<div class="row between muted"><span>Bairro</span><span>' + esc(($('bairro').selectedOptions[0] || {}).textContent || 'Boa Vista') + '</span></div>' +
+      (USUARIO.email?'<div class="row between muted"><span>E-mail</span><span>'+esc(USUARIO.email)+'</span></div>':'') +
+      (USUARIO.cpf?'<div class="row between muted"><span>CPF</span><span>'+esc(USUARIO.cpf)+'</span></div>':'') +
+      ((USUARIO.endereco_texto||USUARIO.endereco||USUARIO.rua)?'<div class="stack"><span class="small muted">Endereço salvo</span><span>'+esc(USUARIO.endereco_texto||USUARIO.endereco||[USUARIO.rua,USUARIO.numero,USUARIO.complemento].filter(Boolean).join(', '))+'</span></div>':'') +
+      (USUARIO.cor_casa?'<div class="row between muted"><span>Referência da casa</span><span>'+esc(USUARIO.cor_casa)+'</span></div>':'') +
+      (USUARIO.observacao?'<div class="row between muted"><span>Observação</span><span>'+esc(USUARIO.observacao)+'</span></div>':'') +
     '</section>' +
     '<button class="btn btn-ghost btn-block" onclick="sairConta()"><i class="fa-solid fa-right-from-bracket"></i> Sair da conta</button>' +
-    '<p class="small muted center">Seu endereço salvo aparece no carrinho e pode ser ajustado a cada pedido.</p>';
+      '<p class="small muted center">Seu endereço salvo aparece no carrinho e pode ser ajustado a cada pedido.</p>';
 }
 function openParceiros() { $('parceiros-ov').classList.remove('hidden'); }
 function closeParceiros() { $('parceiros-ov').classList.add('hidden'); }
@@ -1431,7 +1436,7 @@ async function openStore(id) {
   }
 
   var cuponsLoja = (window.CUPONS_PUBLICOS || []).filter(function(c){ return Number(c.loja_id) === Number(s.id); });
-  var cuponsHtml = cuponsLoja.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons desta loja</h2>' + cuponsLoja.map(function(c){ return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><b class="small">'+esc(c.titulo||'Cupom')+'</b>'+(c.descricao?'<div class="xs muted">'+esc(c.descricao)+'</div>':'')+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<button class="btn btn-soft btn-xs" onclick="codigoCupom=\''+esc(c.codigo)+'\';toast(\'Cupom copiado para o checkout.\')">Usar cupom</button></article>'; }).join('')+'</section>' : '';
+  var cuponsHtml = cuponsLoja.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2"><i class="fa-solid fa-ticket" style="color:var(--brand)"></i> Cupons desta loja</h2>' + cuponsLoja.map(function(c){ return '<article class="card stack"><div class="row between"><b>'+esc(c.codigo)+'</b><span class="tag brand">'+(c.tipo==='percentual'?esc(c.valor)+'% OFF':brl((Number(c.valor)||0)/100)+' OFF')+'</span></div><b class="small">'+esc(c.titulo||'Cupom')+'</b>'+(c.descricao?'<div class="xs muted">'+esc(c.descricao)+'</div>':'')+'<div class="xs muted">Válido de '+(c.inicio?esc(String(c.inicio).slice(0,10).split('-').reverse().join('/')):'agora')+' até '+(c.fim?esc(String(c.fim).slice(0,10).split('-').reverse().join('/')):'sem data final')+(c.limite_total>0?' · '+Math.max(0,c.limite_total-(c.usados||0))+' restantes':'')+'</div>'+(c.pedido_minimo_centavos?'<div class="xs muted">Pedido mínimo: '+brl(c.pedido_minimo_centavos/100)+'</div>':'')+'<button class="btn btn-soft btn-xs" onclick="codigoCupom=\''+esc(c.codigo)+'\';toast(\'Cupom copiado para o checkout.\')">Usar cupom</button></article>'; }).join('')+'</section>' : '';
   h += cuponsHtml + reviewsHtml;
   $('s-body').innerHTML = h;
   $('s-body').scrollTop = 0;
@@ -1480,10 +1485,17 @@ function addToCart(storeId, itemId) {
   var it = allItems(s).find(function (i) { return i.id === itemId; });
   if (!it) return;
   if(it.controlaEstoque && it.estoque<=0) return toast('Este item está esgotado.');
-  var variacao='';
-  if(it.variacoes&&it.variacoes.length){var vi=prompt('Variação de '+it.name+' (digite o número):\n'+it.variacoes.map(function(x,i){return (i+1)+'. '+x}).join('\n'),'1');if(vi===null)return;var vn=Number(vi);if(!Number.isInteger(vn)||vn<1||vn>it.variacoes.length)return toast('Variação inválida.');variacao=it.variacoes[vn-1];}
-  var adicionais=[];
-  if(it.adicionais&&it.adicionais.length){var ai=prompt('Adicionais de '+it.name+' (números separados por vírgula; deixe vazio para nenhum):\n'+it.adicionais.map(function(x,i){return (i+1)+'. '+x}).join('\n'),'');if(ai===null)return;adicionais=ai.split(',').map(function(x){return Number(x.trim())}).filter(function(x){return Number.isInteger(x)&&x>0&&x<=it.adicionais.length}).map(function(x){return it.adicionais[x-1]});}
+  var variacao='', adicionais=[];
+  if((it.variacoes&&it.variacoes.length)||(it.adicionais&&it.adicionais.length)){
+    var old=document.getElementById('item-opcoes-modal');if(old)old.remove();
+    var vhtml=(it.variacoes||[]).length?'<div class="stack"><b>'+(/pizz|lanch|hamb|comida|restaur/i.test(s.commerceType||'')?'Escolha o tamanho ou sabor':'Escolha uma opção')+'</b><div class="choices">'+it.variacoes.map(function(x,i){return '<button type="button" class="choice" data-var="'+i+'" onclick="this.parentNode.querySelectorAll(\'[data-var]\').forEach(function(b){b.classList.remove(\'on\')});this.classList.add(\'on\')">'+esc(x)+'</button>';}).join('')+'</div></div>':'';
+    var ahtml=(it.adicionais||[]).length?'<div class="stack"><b>Adicionais (opcional)</b><div class="stack">'+it.adicionais.map(function(x,i){return '<label class="row"><input type="checkbox" data-add="'+i+'"> '+esc(String(x).replace(/:(\d+(?:[.,]\d{1,2})?)$/,' · R$ $1'))+'</label>';}).join('')+'</div></div>':'';
+    var ov=document.createElement('div');ov.id='item-opcoes-modal';ov.className='overlay';ov.style.cssText='z-index:13000;display:flex';ov.innerHTML='<div class="sheet" style="max-width:520px"><div class="sheet-head"><b class="grow">'+esc(it.name)+'</b><button class="iconbtn" onclick="document.getElementById(\'item-opcoes-modal\').remove()">×</button></div><div class="sheet-body stack">'+vhtml+ahtml+'<button class="btn btn-primary btn-block" id="item-opcoes-ok">Adicionar à sacola · '+brl(it.price)+'</button></div></div>';document.body.appendChild(ov);
+    ov.querySelector('#item-opcoes-ok').onclick=function(){var b=ov.querySelector('[data-var].on');if((it.variacoes||[]).length&&!b)return toast('Escolha uma opção para continuar.');variacao=b?it.variacoes[Number(b.dataset.var)]:'';adicionais=Array.prototype.map.call(ov.querySelectorAll('[data-add]:checked'),function(c){return it.adicionais[Number(c.dataset.add)]});ov.remove();finalizarAdicao(s,it,storeId,itemId,variacao,adicionais);};return;
+  }
+  finalizarAdicao(s,it,storeId,itemId,variacao,adicionais);return;
+}
+function finalizarAdicao(s,it,storeId,itemId,variacao,adicionais){
   if (cart.length && cart[0].storeId !== storeId) {
     if (!confirm('Sua sacola tem itens de ' + cart[0].storeName + '. Esvaziar e comecar um pedido em ' + s.name + '?')) return;
     cart = [];

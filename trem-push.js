@@ -165,6 +165,7 @@
     t.onclick = async function () {
       t.disabled = true;
       try {
+        await reativar();
         var r = await api.pushTeste(), s = (r && r.resultado) || {};
         if (s.aceitas) toast('Teste aceito pelo serviço de Push para este aparelho. Confira as notificações do sistema.');
         else toast('Teste sem entrega: ' + (s.sem_inscricao ? 'este aparelho não tem inscrição ativa.' : 'houve falha no envio.'));
