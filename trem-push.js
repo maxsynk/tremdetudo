@@ -226,7 +226,7 @@
   }
 
   window.TremPush = {
-    ativar: ativar, gerenciar: gerenciar, reativar: reativar, pintar: pintar,
+    ativar: ativar, gerenciar: gerenciar, reativar: reativar, pintar: pintar, atualizar: pintar,
     apitoTrem: apitoTrem, acompanharCarrinho: acompanharCarrinho,
     testar: function () { return api.pushTeste(); }
   };

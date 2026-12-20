@@ -866,7 +866,7 @@ function renderAuth() {
   ligarEnter('a-senha', enviarAuth);
   if (!entrar && typeof TremCad !== 'undefined') { TremCad.ligarEndereco('a'); var cpfEl = $('a-cpf'); if (cpfEl) TremCad.ligarMascara('a-cpf', TremCad.mCPF); var waE = $('a-wa'); if (waE) TremCad.ligarMascara('a-wa', TremCad.mTel); }
   var wa = $('a-wa'); if (wa) wa.focus();
-  if (window.TremPush) TremPush.atualizar();
+  if (window.TremPush) { try { (TremPush.pintar || TremPush.atualizar || function () {})(); } catch (_) {} }
 }
 
 async function enviarAuth() {
