@@ -41,8 +41,22 @@
 .install-btn{margin-left:2px}
 .brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}
 .brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}
-#auth-ov .sheet{width:min(460px,calc(100vw - 28px));border-radius:24px;overflow:hidden;box-shadow:0 24px 70px rgba(12,34,22,.24)}#auth-ov .sheet-head{padding:20px 22px;border-bottom:1px solid var(--line)}#auth-ov .sheet-body{display:block!important;overflow:auto;padding:24px 24px 28px}.auth-form-content{display:flex;flex-direction:column;gap:15px;width:100%;min-width:0}.auth-form-content>*{min-width:0}.auth-form-content .row{flex-wrap:wrap}.auth-form-content .row>*{min-width:0;flex:1 1 140px}.auth-form-content .label{display:block;margin-bottom:6px;font-weight:700;color:var(--ink)}.auth-form-content .field{min-height:48px;border-radius:12px}.auth-form-content #a-ok{min-height:50px;margin-top:4px}.auth-form-content .auth-intro{padding:0 0 4px}.auth-form-content .auth-intro h2{font-size:24px;margin:0 0 6px}.auth-form-content .auth-intro p{margin:0;line-height:1.5}.auth-notifications{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:2px}.auth-notifications .grow{min-width:0}.auth-notifications .btn{flex:none}@media(max-width:480px){#auth-ov .sheet{width:100%;max-width:100%;max-height:92dvh;border-radius:22px 22px 0 0}#auth-ov .sheet-body{padding:20px 18px 26px}.auth-form-content .field{width:100%;min-width:0}}
-#auth-ov{z-index:12000;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:var(--bg)}#auth-ov .sheet{width:100%;height:100%;max-height:100dvh;border-radius:0;box-shadow:none;display:flex;flex-direction:column}#auth-ov .sheet-body{width:min(560px,100%);margin:0 auto;flex:1}
+#auth-ov{z-index:12000;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:var(--bg)}
+#auth-ov .sheet{width:100%;height:100%;max-height:100dvh;border-radius:0;box-shadow:none;display:flex;flex-direction:column;background:var(--bg)}
+#auth-ov .sheet-head,#auth-ov .sheet-body{box-sizing:border-box;width:min(560px,100%);margin-left:auto;margin-right:auto}
+#auth-ov .sheet-head{flex:none;padding:18px 22px;border-bottom:1px solid var(--line);background:var(--bg)}
+#auth-ov .sheet-body{display:block!important;flex:1;overflow-y:auto;padding:24px 22px 32px}
+.auth-form-content{display:flex;flex-direction:column;gap:15px;width:100%;min-width:0}
+.auth-form-content>*{min-width:0}
+.auth-form-content .row{flex-wrap:wrap}
+.auth-form-content .row>*{min-width:0;flex:1 1 140px}
+.auth-form-content .label{display:block;margin-bottom:6px;font-weight:700;color:var(--ink)}
+.auth-form-content .field{box-sizing:border-box;width:100%;min-height:48px;border-radius:12px}
+.auth-form-content #a-ok{min-height:50px;margin-top:4px}
+.auth-form-content .auth-intro{padding:0 0 4px}
+.auth-form-content .auth-intro h2{font-size:24px;margin:0 0 6px}
+.auth-form-content .auth-intro p{margin:0;line-height:1.5}
+@media(max-width:480px){#auth-ov .sheet-head{padding:16px}#auth-ov .sheet-body{padding:20px 16px 28px}.auth-form-content .row>*{flex-basis:100%}}
 </style>
 
 <style>.tabbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
@@ -83,7 +97,8 @@
 @keyframes vipGoldPulse{0%,100%{box-shadow:0 0 8px rgba(245,193,59,.35);border-color:#c99c35}50%{box-shadow:0 0 20px rgba(255,215,90,.8);border-color:#ffe084}}
 @media(prefers-reduced-motion:reduce){#hl .dd-card{animation:none}}
 .promo-track{display:flex;gap:10px;overflow:hidden;padding:0 16px 10px}
-.promo-track .promo-banner{position:relative;display:flex;align-items:flex-end;flex:1 0 100%;width:100%;height:clamp(210px,28vw,300px);margin:0;padding:20px;border:1px solid #b3efcb;border-radius:18px;overflow:hidden;text-align:left;font:inherit;color:#fff;scroll-snap-align:start;background:linear-gradient(135deg,#123b27,#101512);box-shadow:0 12px 28px -18px rgba(0,0,0,.7)}
+.promo-track .promo-banner{position:relative;display:flex;align-items:flex-end;flex:1 0 100%;width:100%;height:clamp(210px,28vw,300px);margin:0;padding:20px;border:2px solid #00C853;border-radius:18px;overflow:hidden;text-align:left;font:inherit;color:#fff;scroll-snap-align:start;background:linear-gradient(135deg,#123b27,#101512);box-shadow:0 0 9px rgba(0,200,83,.38);animation:promoPulse 2s ease-in-out infinite}
+@keyframes promoPulse{0%,100%{border-color:#00a844;box-shadow:0 0 8px rgba(0,200,83,.35)}50%{border-color:#79ffad;box-shadow:0 0 22px rgba(0,230,118,.8)}}
 .promo-banner:hover{transform:none}
 .promo-banner:active{transform:scale(.99)}
 .promo-banner::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.34) 72%),var(--promo-image,linear-gradient(135deg,#0b6b3a,#111));background-size:cover;background-position:center}
@@ -91,7 +106,6 @@
 .promo-banner .promo-icon-image,.promo-banner .promo-icon{width:54px;height:54px;border-radius:13px;object-fit:cover;flex:0 0 auto}
 .promo-banner .promo-icon{display:flex;align-items:center;justify-content:center;background:rgba(0,200,83,.8);color:white;font-size:22px}
 .promo-banner .promo-body{min-width:0;flex:1}
-.promo-banner .dd-selo{position:static;display:inline-flex;margin-bottom:8px;background:#e6bd54;color:#241b08}
 .promo-banner .promo-hero-img{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover}
 .promo-banner .promo-txt{display:block;color:#fff;font-size:clamp(20px,3vw,30px);line-height:1.12}
 .promo-banner .promo-sub{display:block;color:#e5f7eb;font-size:13px;margin-top:7px}
@@ -101,6 +115,7 @@
 #hl-title{padding:4px 16px 0}
 #hl-title h2{font-size:16px;margin:0}
 @media(max-width:620px){#hl .dd-card{flex-basis:clamp(160px,44vw,205px)}.promo-track .promo-banner{height:clamp(205px,58vw,270px);padding:16px}}
+@media(prefers-reduced-motion:reduce){.promo-track .promo-banner{animation:none}}
 /* Hero 2 por vez */
 .hero-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
   -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 10px;
@@ -281,7 +296,6 @@
 
   <div class="greet" id="greet"></div>
 
-  <div class="sec" id="anuncios-title"><div class="row between"><h2 class="h2">Anúncios e lançamentos</h2></div></div>
   <div id="promo-banner"></div>
 
   <div class="searchbar">
@@ -499,7 +513,7 @@ var flt = { open:false, agenda:false, top:false };
 var cart = [], delivery = 'entrega', pay = 'Pix', troco = '', addrSalvo = '', codigoCupom='', cupomAplicado='', cupomDesconto=0;
 function enderecoSalvoTexto() { if (addrSalvo) return addrSalvo; return (USUARIO && USUARIO.endereco) || ''; }
 var active = null, svc = null, slot = null, day = 'Hoje';
-var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login';
+var LOJAS = [], BAIRROS_API = [], USUARIO = null, MODO_API = false, authModo = 'login', authContaMode = false;
 var MEUS_PEDIDOS = [];
 var AREA_VITRINE_KEY = 'tt:area-vitrine';
 function salvarAreaVitrine() { try { localStorage.setItem(AREA_VITRINE_KEY, String($('bairro').value || '')); } catch (_) {} }
@@ -700,33 +714,32 @@ function vigente(x) { var hoje=new Date().toISOString().slice(0,10),fim=String((
 function promosAtivos() {
   if (!HOME_CFG.avisos_on) return [];
   return (HOME_CFG.avisos || []).filter(function (a) {
-    return vigente(a) && Number(a.valor_pago_centavos)>0 && String(a.titulo || '').trim();
+    return vigente(a) && Number(a.valor_pago_centavos)>0 && Number(a.loja_id)>0 && String(a.titulo || '').trim();
   });
 }
 
 /* ===================== BANNER DE AVISOS ===================== */
 var promoIdx = 0, promoTimer = null;
 function renderPromoBanner() {
-  var el = $('promo-banner'), title=$('anuncios-title'); if (!el) return;
+  var el = $('promo-banner'); if (!el) return;
   var lista = promosAtivos().slice(0,5);
   var hasFilter = ($('q').value || '').trim() || flt.open || flt.agenda || flt.top;
-  if (hasFilter || !lista.length) { el.style.display = 'none'; if(title)title.style.display='none'; el.innerHTML = ''; return; }
-  el.style.display = ''; if(title)title.style.display='';
+  if (hasFilter || !lista.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
   var mostra = lista.length > 1 ? [lista[promoIdx % lista.length]] : lista;
   el.innerHTML = '<div class="promo-track" aria-label="Anúncios e lançamentos pagos">' + mostra.map(function(p){
     var nome=p.loja_nome||(p.loja_id?((LOJAS.find(function(s){return Number(s.id)===Number(p.loja_id)})||{}).name||'Loja participante'):'Trem de Tudo');
-    var selo=p.tipo==='destaque'?'Lançamento':p.tipo==='propaganda'?'Propaganda':p.tipo==='oferta'?'Oferta':'Promoção';
-    return '<button type="button" class="promo-banner fade-up" onclick="clickPromo('+Number(p.loja_id||0)+','+Number(p.id||0)+')">'+
-      (p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-hero-img">':'')+
+    return '<button type="button" class="promo-banner fade-up" aria-label="Abrir a loja '+esc(nome)+'" onclick="openStore('+Number(p.loja_id)+')">'+
+      (p.imagem?'<img src="'+esc(midia(p.imagem))+'" alt="" class="promo-hero-img" onerror="this.style.display=\'none\'">':'')+
       '<span class="promo-content"><span>'+(p.imagem?'':'<span class="promo-icon"><i class="fa-solid '+esc(p.icone||'fa-bullhorn')+'"></i></span>')+'</span>'+
-      '<span class="promo-body"><span class="dd-selo">'+esc(selo)+' pago</span><b class="promo-txt">'+esc(p.titulo)+'</b>'+
+      '<span class="promo-body"><b class="promo-txt">'+esc(p.titulo)+'</b>'+
       (p.sub?'<span class="promo-sub">'+esc(p.sub)+'</span>':'')+
       '<span class="promo-sub"><i class="fa-solid fa-store"></i> '+esc(nome)+'</span></span>'+
       '<i class="fa-solid fa-chevron-right promo-arrow"></i></span></button>';
   }).join('')+'</div>';
 }
 function clickPromo(lojaId,id) {
-  if(Number(lojaId)>0){window.__ttDeepLinkLoja=Number(lojaId);if(!$('store-ov').classList.contains('hidden'))return openStore(Number(lojaId));return openStore(Number(lojaId));}
+  if(Number(lojaId)>0){window.__ttDeepLinkLoja=Number(lojaId);return openStore(Number(lojaId));}
   var l=promosAtivos().slice(0,5),i=l.findIndex(function(p){return Number(p.id)===Number(id)});if(i>=0){promoIdx=(i+1)%l.length;renderPromoBanner();}
 }
 window.addEventListener('DOMContentLoaded',function(){var id=Number((new URLSearchParams(location.search)).get('loja'));if(id)window.__ttDeepLinkLoja=id;});
@@ -757,9 +770,10 @@ async function atualizarConta() {
 }
 
 function abrirConta() {
-  if (!USUARIO) { openAuth('login'); return; }
-  $('conta-body').innerHTML =
-    '<div class="card row">' +
+  openAuth('login', true);
+}
+function htmlConta() {
+  return '<div class="card row">' +
       '<div class="tile brand" id="perfil-avatar">' + (USUARIO.foto ? '<img src="'+esc(midia(USUARIO.foto))+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">' : esc(USUARIO.emoji_perfil || '👤')) + '</div>' +
       '<div class="grow"><div class="bold">' + esc(USUARIO.nome || 'Morador') + '</div><div class="small muted">' + esc(USUARIO.whatsapp || '') + '</div></div>' +
       '<label class="btn btn-soft btn-xs" for="cliente-avatar-input">Alterar foto</label><input id="cliente-avatar-input" type="file" accept="image/*" class="hidden" onchange="salvarAvatarCliente(event)"><select id="cliente-emoji" class="field" aria-label="Escolher emoji de perfil" onchange="salvarEmojiCliente(this.value)"><option value="">Emoji</option><option>😀</option><option>😎</option><option>🥰</option><option>🐶</option><option>🐱</option><option>🌟</option><option>🍔</option><option>🚲</option></select>' +
@@ -770,23 +784,28 @@ function abrirConta() {
     '</div>' +
     '<button class="btn btn-ghost btn-block" onclick="sairConta()"><i class="fa-solid fa-right-from-bracket"></i> Sair da conta</button>' +
     '<p class="small muted center">Seu endereço salvo aparece no carrinho e pode ser ajustado a cada pedido.</p>';
-  $('conta-ov').classList.remove('hidden');
 }
 function openParceiros() { $('parceiros-ov').classList.remove('hidden'); }
 function closeParceiros() { $('parceiros-ov').classList.add('hidden'); }
-function closeConta() { $('conta-ov').classList.add('hidden'); }
+function closeConta() { $('conta-ov').classList.add('hidden'); closeAuth(); }
 function sairConta() {
-  tremApi.sair(); USUARIO = null; window.__ttFavoritesOpen=false; closeConta(); toast('Voce saiu da conta.'); renderGreeting();
+  tremApi.sair(); USUARIO = null; window.__ttFavoritesOpen=false; toast('Voce saiu da conta.'); renderGreeting();
+  if(authContaMode){authModo='login';renderAuth();}else closeConta();
 }
 async function salvarEmojiCliente(emoji){if(!USUARIO||!emoji)return;try{var d=await api.ir('/api/perfil/avatar',{method:'POST',body:{emoji_perfil:emoji}});USUARIO=d.usuario||Object.assign(USUARIO,{emoji_perfil:emoji});abrirConta();toast('Emoji do perfil atualizado.');}catch(e){toast(e.message||'Não foi possível salvar o emoji.');}}
 async function salvarAvatarCliente(ev){var f=ev.target.files&&ev.target.files[0];if(!f||!USUARIO)return;try{var blob=await comprimirImagem(f,400,120*1024);var d=await api.ir('/api/perfil/avatar',{method:'POST',body:blob,headers:{'Content-Type':blob.type}});USUARIO=d.usuario||Object.assign(USUARIO,{foto:d.foto});abrirConta();toast('Foto do perfil atualizada.');}catch(e){toast(e.message||'Não foi possível salvar a foto.');}}
 window.salvarEmojiCliente=salvarEmojiCliente;window.salvarAvatarCliente=salvarAvatarCliente;window.toggleFav=toggleFav;
 
-function openAuth(modo) { authModo = modo || 'login'; renderAuth(); $('auth-ov').classList.remove('hidden'); }
-function closeAuth() { $('auth-ov').classList.add('hidden'); }
+function openAuth(modo, telaConta) { authModo = modo || 'login'; authContaMode=!!telaConta; renderAuth(); $('auth-ov').classList.remove('hidden'); }
+function closeAuth() { $('auth-ov').classList.add('hidden'); authContaMode=false; }
 function trocarAuth() { authModo = (authModo === 'login' ? 'cadastro' : 'login'); renderAuth(); }
 
 function renderAuth() {
+  if (authContaMode && USUARIO) {
+    $('auth-title').textContent = 'Sua conta';
+    $('auth-body').innerHTML = '<div class="auth-form-content">' + htmlConta() + '</div>';
+    return;
+  }
   var entrar = authModo === 'login';
   $('auth-title').textContent = entrar ? 'Entrar' : 'Criar conta';
   var cad = '';
@@ -847,11 +866,11 @@ async function enviarAuth() {
     }
     await atualizarConta();
     carregarCuponsPublicos();
-    closeAuth();
+    if(authContaMode){authModo='login';renderAuth();}else closeAuth();
     toast('Bem-vindo ao Trem de Tudo!');
     window.dispatchEvent(new Event('tt:login'));
     renderGreeting();
-    if (cart.length) openCart();
+    if (cart.length && !authContaMode) openCart();
   } catch (e) {
     toast(e.message || 'Nao consegui entrar.');
   }
