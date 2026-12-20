@@ -119,23 +119,33 @@
   window.closeMessagesApp = fechar;
 
   /* a cada 30 s: mensagem nova acende o ponto, toca o apito e avisa na tela */
+  var K_VISTO_AV = 'tt:avisos-ultimo-id';
+  var ultimoAv = Number(localStorage.getItem(K_VISTO_AV) || 0);
+  function detectar(lista, ultimo, chave) {
+    if (!lista.length) return ultimo;
+    var maior = lista.reduce(function (a, n) { return Math.max(a, Number(n.id) || 0); }, 0);
+    if (ultimo && maior > ultimo) {
+      var nova = lista.filter(function (n) { return Number(n.id) === maior; })[0] || lista[0];
+      var temNova = lista.some(function (n) { return Number(n.id) > ultimo && lidas.indexOf(Number(n.id) || 0) < 0; });
+      if (temNova) {
+        ponto(true);
+        if (window.TremPush && typeof window.TremPush.apitoTrem === 'function') window.TremPush.apitoTrem();
+        else { try { if (navigator.vibrate) navigator.vibrate([140, 90, 260]); } catch (_) {} }
+        toast('Nova mensagem: ' + (nova.titulo || 'Aviso'));
+      }
+    }
+    if (maior > ultimo) { try { localStorage.setItem(chave, String(maior)); } catch (_) {} return maior; }
+    return ultimo;
+  }
   function conferir() {
     if (document.hidden) return;
     buscar().then(function (ns) {
       if (!ns.length) return;
-      cache = ns.slice(0, 7);
-      var maior = ns.reduce(function (a, n) { return Math.max(a, Number(n.id) || 0); }, 0);
-      if (ultimoId && maior > ultimoId) {
-        var nova = ns.filter(function (n) { return Number(n.id) === maior; })[0] || ns[0];
-        var temNovaNaoLida = ns.some(function (n) { return Number(n.id) > ultimoId && lidas.indexOf(Number(n.id) || 0) < 0; });
-        if (temNovaNaoLida) {
-          ponto(true);
-          if (window.TremPush && typeof window.TremPush.apitoTrem === 'function') window.TremPush.apitoTrem();
-          else { try { if (navigator.vibrate) navigator.vibrate([140, 90, 260]); } catch (_) {} }
-          toast('Nova mensagem: ' + (nova.titulo || 'Aviso'));
-        }
-      }
-      if (maior > ultimoId) { ultimoId = maior; try { localStorage.setItem(K_VISTO, String(maior)); } catch (_) {} }
+      var reais = ns.filter(function (n) { return !n._aviso; });
+      var avs = ns.filter(function (n) { return n._aviso; });
+      cache = ns.slice().sort(function (a, b) { return String(b.criado_em || '').localeCompare(String(a.criado_em || '')); }).slice(0, 7);
+      ultimoId = detectar(reais, ultimoId, K_VISTO);
+      ultimoAv = detectar(avs, ultimoAv, K_VISTO_AV);
       if (aberto) desenhar();
     });
   }
