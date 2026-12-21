@@ -1,8 +1,7 @@
 /* ======================================================================
-   trem-ajustes-v5.js — 5 ajustes pedidos:
-   1) Sino de mensagens: a mensagem expande DENTRO do sino, sem fechar.
-      CORREÇÃO: ao fechar o sino (e ao reabrir), a mensagem expandida é
-      recolhida (t5AbertaId = null).
+   trem-ajustes-v5.js — 5 ajustes:
+   1) Sino de mensagens: clicar na mensagem abre ela NO MEIO da tela
+      (modal centralizado). O sino fecha. Sem "expandir dentro".
    2) Botao "Copiar cupom" nos cupons dentro da loja.
    3) Data do dia em que o pedido foi feito, no cartao do pedido.
    4) Compra em 2+ lojas: aviso que o pagamento e feito direto para cada
@@ -11,7 +10,9 @@
       e canceladas.
 
    Como usar (index.html, antes de </body>):
-       <script src="trem-ajustes.js"></script>
+       <script src="trem-ajustes-v4.js"></script>
+       <script src="trem-ajustes-v5.js"></script>
+   O v5 precisa carregar DEPOIS do v4 e do trem-index-extras.js.
    ====================================================================== */
 (function () {
   'use strict';
@@ -20,18 +21,17 @@
   function brl(n) { return typeof window.brl === 'function' ? window.brl(n) : 'R$ ' + Number(n || 0).toFixed(2).replace('.', ','); }
   function toast(m) { if (typeof window.toast === 'function') window.toast(m); }
   function midia(f) { if (!f) return ''; if (/^(https?:|data:|blob:)/i.test(f)) return f; return ((typeof API_URL !== 'undefined' ? API_URL : window.API_URL) || '') + f; }
-  function logado() { return !!(window.USUARIO || (window.api && api.temToken && api.temToken())); }
+  function logado() { return !!(window.api && api.temToken && api.temToken()); }
 
   var css = document.createElement('style');
   css.textContent =
-    /* 1. sino v5 */
+    /* 1. sino v5 — lista compacta, sem expandir dentro */
     '#t5-sino{position:fixed;z-index:11500;width:min(380px,calc(100vw - 16px));max-height:72vh;display:flex;flex-direction:column;background:var(--bg,#fff);border:1px solid var(--line,#e5e5e5);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;animation:t5Pop .18s ease-out}' +
     '#t5-sino.hidden{display:none!important}' +
     '.t5-sino-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line,#e5e5e5)}' +
     '.t5-sino-lista{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}' +
     '.t5-msg{text-align:left;border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:8px 10px;background:var(--surface,#f7f7f7);cursor:pointer;width:100%;font:inherit;color:inherit;display:block;box-sizing:border-box}' +
     '.t5-msg.nova{border-color:var(--brand,#00C853);background:var(--brand-soft,#E6F9EE)}' +
-    '.t5-msg.open{border-color:var(--brand-line,#B3EFCB)}' +
     '.t5-row{display:flex;gap:10px;align-items:center}' +
     '.t5-msg .th{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface-2,#eee);display:block}' +
     '.t5-msg .th.ph{display:grid;place-items:center;color:var(--brand,#00C853);font-size:18px}' +
@@ -40,18 +40,15 @@
     '.t5-msg .t{display:block;font-size:12.5px;margin-top:1px;line-height:1.3;color:var(--muted,#6E6E6E);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.t5-msg .d{display:block;font-size:10.5px;color:var(--muted,#6E6E6E);margin-top:2px}' +
     '.t5-seta{font-size:11px;color:var(--muted,#6E6E6E);flex:none}' +
-    '.t5-msg.open b,.t5-msg.open .t{white-space:normal;overflow:visible}' +
-    '.t5-msg.open .t{color:inherit;font-size:13.5px}' +
-    '.t5-msg.open .th{width:36px;height:36px}' +
-    '.t5-det{margin-top:10px;display:flex;flex-direction:column;gap:10px;animation:t5Pop .18s ease-out}' +
-    '.t5-det .big{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:var(--surface-2,#eee);display:block}' +
     '.t5-vazio{padding:18px 12px;text-align:center;font-size:13px;color:var(--muted,#6E6E6E)}' +
-    /* 4. aviso multi-loja */
+    /* 1b. modal de mensagem aberta no CENTRO da tela */
     '.t5-ov{position:fixed;inset:0;z-index:12500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;animation:t5Fade .2s both}' +
     '.t5-box{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:var(--bg,#fff);color:var(--ink,#111);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:t5Pop2 .3s cubic-bezier(.2,1.2,.4,1) both}' +
+    '.t5-box .t5-mens-img{width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:var(--surface-2,#eee);display:block}' +
+    '.t5-box .t5-mens-txt{margin:0;font-size:14px;line-height:1.45;white-space:pre-wrap}' +
     /* 5. minhas compras */
     '.t5-filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}' +
-    '.t5-filtro{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#e5e5e5);font-size:13px;font-weight:700;background:var(--bg,#fff);color:var(--ink-2,#333);cursor:pointer}' +
+    '.t5-filtro{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#e5e5e5);font-size:13px;font-weight:700;background:var(--bg,#fff);color:var(--ink-2,#333)}' +
     '.t5-filtro.on{background:var(--brand,#00C853);border-color:var(--brand,#00C853);color:#fff}' +
     '@keyframes t5Pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
     '@keyframes t5Fade{from{opacity:0}to{opacity:1}}' +
@@ -60,12 +57,11 @@
   document.head.appendChild(css);
 
   /* =====================================================================
-     1. SINO DE MENSAGENS — a mensagem abre DENTRO do sino, sem fechar.
-     CORREÇÃO: ao fechar (e ao abrir), recolhe a mensagem expandida.
+     1. SINO DE MENSAGENS — clicar abre a mensagem NO MEIO DA TELA.
      ===================================================================== */
   var K_LIDAS = 'tt:msgs-lidas';
   var lidas = (function () { try { return JSON.parse(localStorage.getItem(K_LIDAS) || '[]'); } catch (_) { return []; } })();
-  var t5Msgs = [], t5Aberto = false, t5AbertaId = null;
+  var t5Msgs = [], t5Aberto = false;
 
   function marcarLida(id) {
     id = Number(id) || 0; if (!id) return;
@@ -108,58 +104,80 @@
       '<div class="t5-sino-head"><b>Mensagens e avisos</b><button type="button" class="btn btn-ghost btn-xs" id="t5-sino-x">Fechar</button></div>' +
       '<div class="t5-sino-lista">' +
       (itens.length ? itens.map(function (n) {
-        var id = Number(n.id) || 0, nova = lidas.indexOf(id) < 0, aberta = t5AbertaId !== null && String(id) === String(t5AbertaId), loja = Number(n.loja_id) || 0;
+        var id = Number(n.id) || 0, nova = lidas.indexOf(id) < 0;
         var img = n.imagem ? midia(n.imagem) : '';
-        return '<div class="t5-msg' + (nova ? ' nova' : '') + (aberta ? ' open' : '') + '" data-id="' + id + '" role="button" tabindex="0" aria-expanded="' + (aberta ? 'true' : 'false') + '">' +
+        return '<button type="button" class="t5-msg' + (nova ? ' nova' : '') + '" data-id="' + id + '">' +
           '<div class="t5-row">' +
             (img ? '<img class="th" src="' + esc(img) + '" alt="" loading="lazy">' : '<span class="th ph"><i class="fa-solid fa-bell"></i></span>') +
             '<div class="t5-txt"><b>' + esc(n.titulo || 'Aviso') + '</b>' +
               (n.texto ? '<span class="t">' + esc(n.texto) + '</span>' : '') +
               '<span class="d">' + esc(dataCurta(n.criado_em)) + '</span></div>' +
-            '<i class="fa-solid fa-chevron-' + (aberta ? 'up' : 'down') + ' t5-seta"></i>' +
+            '<i class="fa-solid fa-chevron-right t5-seta"></i>' +
           '</div>' +
-          (aberta ? '<div class="t5-det">' + (img ? '<img class="big" src="' + esc(img) + '" alt="">' : '') +
-            (loja ? '<button type="button" class="btn btn-primary btn-xs" data-loja="' + loja + '">Abrir loja</button>' : '') + '</div>' : '') +
-        '</div>';
+        '</button>';
       }).join('') : '<div class="t5-vazio">' + (logado() ? 'Você não tem mensagens recentes.' : 'Entre na sua conta para ver as mensagens.') + '</div>') +
       '</div>';
     var x = $('t5-sino-x'); if (x) x.onclick = fecharSino;
     Array.prototype.forEach.call(c.querySelectorAll('.t5-msg'), function (b) {
-      b.addEventListener('click', function (ev) {
-        var bl = ev.target.closest ? ev.target.closest('[data-loja]') : null;
-        if (bl) { ev.stopPropagation(); fecharSino(); if (typeof window.openStore === 'function') window.openStore(Number(bl.getAttribute('data-loja'))); return; }
-        /* Clique na mensagem: expande/recolhe AQUI DENTRO. O sino NAO fecha. */
+      b.addEventListener('click', function () {
         var id = Number(b.getAttribute('data-id')) || 0;
-        marcarLida(id);
-        t5AbertaId = (t5AbertaId !== null && String(t5AbertaId) === String(id)) ? null : id;
-        desenharSino();
-      });
-      b.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); b.click(); }
+        var msg = null;
+        for (var i = 0; i < t5Msgs.length; i++) { if (Number(t5Msgs[i].id) === id) { msg = t5Msgs[i]; break; } }
+        if (msg) abrirMensagemModal(msg);
       });
     });
   }
   function abrirSino() {
-    t5AbertaId = null;
     caixaSino(); t5Aberto = true; desenharSino(); posicionarSino();
     caixaSino().classList.remove('hidden');
-    t5Msgs.slice(0, 7).forEach(function (n) { marcarLida(n.id); });
     var d = $('tt-messages-dot'); if (d) d.classList.add('hidden');
   }
-  function fecharSino() {
-    var c = $('t5-sino'); if (c) c.classList.add('hidden');
-    t5Aberto = false;
-    t5AbertaId = null;
+  function fecharSino() { var c = $('t5-sino'); if (c) c.classList.add('hidden'); t5Aberto = false; }
+
+  /* modal centralizado com a mensagem completa */
+  function abrirMensagemModal(n) {
+    fecharSino();
+    var id = Number(n.id) || 0;
+    marcarLida(id);
+    var loja = Number(n.loja_id) || 0;
+    var img = n.imagem ? midia(n.imagem) : '';
+    var o = document.createElement('div');
+    o.className = 't5-ov';
+    o.setAttribute('role', 'dialog');
+    o.setAttribute('aria-modal', 'true');
+    o.innerHTML = '<div class="t5-box">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
+        '<b style="font-size:17px;line-height:1.2">' + esc(n.titulo || 'Aviso') + '</b>' +
+        '<button type="button" class="btn btn-ghost btn-xs" data-fechar>Fechar</button>' +
+      '</div>' +
+      (img ? '<img class="t5-mens-img" src="' + esc(img) + '" alt="">' : '') +
+      (n.texto ? '<p class="t5-mens-txt">' + esc(n.texto) + '</p>' : '') +
+      '<div class="xs muted"><i class="fa-regular fa-clock"></i> ' + esc(dataCurta(n.criado_em)) + '</div>' +
+      (loja ? '<button type="button" class="btn btn-primary btn-block" data-loja="' + loja + '">Abrir loja</button>' : '') +
+    '</div>';
+    document.body.appendChild(o);
+    var fechar = function () { o.remove(); document.removeEventListener('keydown', onKey); };
+    var onKey = function (ev) { if (ev.key === 'Escape') fechar(); };
+    document.addEventListener('keydown', onKey);
+    o.addEventListener('click', function (ev) {
+      if (ev.target === o) { fechar(); return; }
+      var f = ev.target.closest ? ev.target.closest('[data-fechar]') : null;
+      if (f) { fechar(); return; }
+      var l = ev.target.closest ? ev.target.closest('[data-loja]') : null;
+      if (l) {
+        fechar();
+        if (typeof window.openStore === 'function') window.openStore(Number(l.getAttribute('data-loja')));
+      }
+    });
   }
 
   window.abrirMensagensApp = function () {
     if (t5Aberto) { fecharSino(); return; }
-    t5Msgs = []; t5AbertaId = null;
+    t5Msgs = [];
     abrirSino();
-    if (!logado() || !window.api || typeof api.ir !== 'function') { desenharSino(); return; }
+    if (!logado()) { desenharSino(); return; }
     api.ir('/api/notificacoes').then(function (d) {
       t5Msgs = (d && d.notificacoes) || [];
-      t5AbertaId = null;
       if (t5Aberto) desenharSino();
     }).catch(function () { if (t5Aberto) desenharSino(); });
   };
@@ -169,7 +187,6 @@
      2. BOTAO "COPIAR CUPOM" DENTRO DA LOJA
      ===================================================================== */
   function copiarTexto(txt, okMsg) {
-    if (!txt) return;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).then(function () { toast(okMsg); }, function () { toast('Código: ' + txt); });
@@ -179,52 +196,71 @@
     } catch (_) { toast('Código: ' + txt); }
   }
   function injetarBotoesCopiar() {
-    document.querySelectorAll('#s-body article.card').forEach(function (card) {
+    /* cupons do index (botao "Usar no meu pedido") */
+    document.querySelectorAll('#s-body article.card, article.card').forEach(function (card) {
       if (card.querySelector('.t5-copiar')) return;
       var btnUsar = card.querySelector('button[onclick*="usarCupomPublicado"]');
       if (!btnUsar) return;
       var m = String(btnUsar.getAttribute('onclick') || '').match(/usarCupomPublicado\('([^']+)'/);
-      var cod = m ? m[1] : ((card.querySelector('b') || {}).textContent || '');
+      var cod = m ? m[1] : '';
+      if (!cod) {
+        var bEl = card.querySelector('b');
+        cod = bEl ? String(bEl.textContent || '').trim() : '';
+      }
       cod = String(cod).trim();
+      if (!cod) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'btn btn-soft btn-xs t5-copiar'; b.style.marginTop = '6px';
       b.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar cupom';
-      b.onclick = function (ev) { ev.stopPropagation(); if (cod) copiarTexto(cod, 'Cupom ' + cod + ' copiado. Use no checkout.'); };
+      b.onclick = function (ev) { ev.stopPropagation(); copiarTexto(cod, 'Cupom ' + cod + ' copiado.'); };
       (btnUsar.parentNode || card).appendChild(b);
     });
+    /* cupons injetados pelo trem-ajustes-v4 */
     document.querySelectorAll('#s-body .ttv4-cupom, .ttv4-cupom').forEach(function (card) {
       if (card.querySelector('.t5-copiar')) return;
       var bUsar = card.querySelector('[data-cod]');
       if (!bUsar) return;
       var cod = String(bUsar.getAttribute('data-cod') || '').trim();
+      if (!cod) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'btn btn-soft btn-xs t5-copiar';
       b.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar cupom';
-      b.onclick = function (ev) { ev.stopPropagation(); if (cod) copiarTexto(cod, 'Cupom ' + cod + ' copiado.'); };
+      b.onclick = function (ev) { ev.stopPropagation(); copiarTexto(cod, 'Cupom ' + cod + ' copiado.'); };
       card.appendChild(b);
     });
   }
+  function observarCuponsLoja() {
+    var body = $('s-body');
+    if (!body || body.__t5obs) return;
+    body.__t5obs = true;
+    try {
+      var mo = new MutationObserver(function () { injetarBotoesCopiar(); });
+      mo.observe(body, { childList: true, subtree: true });
+    } catch (_) {}
+  }
   var openStoreBase = window.openStore;
-  window.openStore = function (id) {
-    var r = openStoreBase ? openStoreBase.apply(this, arguments) : null;
-    Promise.resolve(r).then(function () { setTimeout(injetarBotoesCopiar, 150); }).catch(function () {});
-    return r;
-  };
+  if (typeof openStoreBase === 'function') {
+    window.openStore = function (id) {
+      var r = openStoreBase.apply(this, arguments);
+      Promise.resolve(r).then(function () {
+        setTimeout(function () { observarCuponsLoja(); injetarBotoesCopiar(); }, 120);
+        setTimeout(injetarBotoesCopiar, 500);
+      }).catch(function () {});
+      return r;
+    };
+  }
 
   /* =====================================================================
      3. DATA DO PEDIDO NO CARTAO DO CLIENTE
      ===================================================================== */
   function dataPedido(o) {
-    var t = String(o && (o.criado_em || o.data || o.created_at || '') || '');
-    if (!t) {
-      var hoje = new Date();
-      return 'Feito em ' + String(hoje.getDate()).padStart(2, '0') + '/' + String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear();
-    }
+    var t = String(o && (o.criado_em || o.data || '') || '');
+    if (!t) return '';
     if (/^\d{4}-\d{2}-\d{2}/.test(t)) {
       var p = t.slice(0, 10).split('-'), h = t.slice(11, 16);
       return 'Feito em ' + p[2] + '/' + p[1] + '/' + p[0] + (h ? ' às ' + h : '');
     }
-    return 'Feito em ' + t;
+    return t ? 'Feito em ' + t : '';
   }
   var cartaoBase = window.cartaoPedido;
   if (typeof cartaoBase === 'function') {
@@ -235,10 +271,11 @@
       try {
         var t = document.createElement('div'); t.innerHTML = html;
         var card = t.querySelector('.card');
-        var header = card && card.querySelector(':scope > .row.between');
-        if (header && !card.querySelector('.t5-data-pedido')) {
+        if (!card) return html;
+        var header = card.querySelector(':scope > .row.between') || card.querySelector('.row.between');
+        if (header) {
           var p = document.createElement('div');
-          p.className = 'xs muted t5-data-pedido';
+          p.className = 'xs muted';
           p.style.marginTop = '6px';
           p.innerHTML = '<i class="fa-regular fa-clock"></i> ' + esc(d);
           header.parentNode.insertBefore(p, header.nextSibling);
@@ -265,6 +302,7 @@
     document.body.appendChild(o);
     o.querySelector('#t5-ml-no').onclick = function () { o.remove(); };
     o.querySelector('#t5-ml-ok').onclick = function () { o.remove(); aoAceitar(); };
+    o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
   }
 
   var finalizarAdicaoBase = window.finalizarAdicao;
@@ -316,7 +354,7 @@
     pintarCompras();
   };
   window.t5VerCompras = async function (filtroInicial) {
-    if (!logado()) { toast('Entre na sua conta para ver suas compras.'); if (typeof openAuth === 'function') openAuth('login'); return; }
+    if (!window.USUARIO) { toast('Entre na sua conta para ver suas compras.'); if (typeof openAuth === 'function') openAuth('login'); return; }
     if (filtroInicial) t5FiltroCompras = filtroInicial;
     var antigo = $('t5-compras-ov'); if (antigo) antigo.remove();
     var ov = overlayCompras();
@@ -396,7 +434,8 @@
     var cards = body.querySelectorAll('.card');
     var textoCard = function (c) { var t = c.querySelector('.tag'); return t ? String(t.textContent).trim() : ''; };
     cards.forEach(function (c) {
-      if (c.id === 't5-orders-chips' || c.contains($('t5-orders-chips'))) return;
+      if (c.id === 't5-orders-chips') return;
+      if (c.querySelector && c.querySelector('#t5-orders-chips')) return;
       if (c.closest && c.closest('#t5-orders-chips')) return;
       var st = textoCard(c);
       var mostrar = f === 'todos' ? true
@@ -406,4 +445,5 @@
       c.style.display = mostrar ? '' : 'none';
     });
   };
+
 })();
