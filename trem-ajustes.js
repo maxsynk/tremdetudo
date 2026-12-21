@@ -1,18 +1,18 @@
 /* ======================================================================
-   trem-ajustes-v5.js — 5 ajustes pedidos:
+   trem-ajustes.js — 6 ajustes:
    1) Sino de mensagens: clicar numa mensagem ABRE EM MODAL no meio da tela
-      (fora do sino). Corrige o bug de "mensagem expandida ao reabrir o sino".
+      (fora do sino). Corrige o bug "mensagem expandida ao reabrir o sino".
    2) Botao "Copiar cupom" nos cupons dentro da loja.
    3) Data do dia em que o pedido foi feito, no cartao do pedido.
-   4) Compra em 2+ lojas: aviso que o pagamento e feito direto para cada
-      loja e que a opcao ainda nao esta disponivel.
-   5) Botao "Minhas compras" no login/conta, com finalizadas, em aberto
-      e canceladas.
+   4) Compra em 2+ lojas: aviso de pagamento direto por loja.
+   5) Botao "Minhas compras" no login/conta (abertas/finalizadas/canceladas).
+   6) BUG DO CUPOM: recalcula cupomDesconto a partir de CUPONS_PUBLICOS,
+      respeitando tipo (percentual vs centavos) e valor.
 
-   Como usar (index.html, antes de </body>):
+   Carregar em index.html, antes de </body>, NESTA ORDEM:
        <script src="trem-ajustes-v4.js"></script>
-       <script src="trem-ajustes-v5.js"></script>
-   O v5 precisa carregar DEPOIS do v4 e do trem-index-extras.js.
+       <script src="trem-index-extras.js"></script>
+       <script src="trem-ajustes.js"></script>
    ====================================================================== */
 (function () {
   'use strict';
@@ -25,12 +25,12 @@
 
   var css = document.createElement('style');
   css.textContent =
-    /* 1. sino v5 — lista compacta, sem expansão inline */
+    /* 1. sino */
     '#t5-sino{position:fixed;z-index:11500;width:min(380px,calc(100vw - 16px));max-height:72vh;display:flex;flex-direction:column;background:var(--bg,#fff);border:1px solid var(--line,#e5e5e5);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;animation:t5Pop .18s ease-out}' +
     '#t5-sino.hidden{display:none!important}' +
     '.t5-sino-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line,#e5e5e5)}' +
     '.t5-sino-lista{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}' +
-    '.t5-msg{text-align:left;border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:8px 10px;background:var(--surface,#f7f7f7);cursor:pointer;width:100%;font:inherit;color:inherit;display:block;box-sizing:border-box;transition:background .15s ease,border-color .15s ease}' +
+    '.t5-msg{text-align:left;border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:8px 10px;background:var(--surface,#f7f7f7);cursor:pointer;width:100%;font:inherit;color:inherit;display:block;box-sizing:border-box;transition:background .15s ease}' +
     '.t5-msg:hover{background:var(--surface-2,#eee)}' +
     '.t5-msg.nova{border-color:var(--brand,#00C853);background:var(--brand-soft,#E6F9EE)}' +
     '.t5-row{display:flex;gap:10px;align-items:center}' +
@@ -41,7 +41,7 @@
     '.t5-msg .t{display:block;font-size:12.5px;margin-top:1px;line-height:1.3;color:var(--muted,#6E6E6E);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.t5-msg .d{display:block;font-size:10.5px;color:var(--muted,#6E6E6E);margin-top:2px}' +
     '.t5-vazio{padding:18px 12px;text-align:center;font-size:13px;color:var(--muted,#6E6E6E)}' +
-    /* 1b. modal de mensagem (fora do sino, no meio da tela) */
+    /* modal genérico */
     '.t5-ov{position:fixed;inset:0;z-index:12500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;animation:t5Fade .2s both}' +
     '.t5-box{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:var(--bg,#fff);color:var(--ink,#111);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:t5Pop2 .3s cubic-bezier(.2,1.2,.4,1) both}' +
     '.t5-box .msg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}' +
@@ -49,7 +49,7 @@
     '.t5-box .msg-meta{font-size:11.5px;color:var(--muted,#6E6E6E)}' +
     '.t5-box .msg-img{width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:var(--surface-2,#eee);display:block}' +
     '.t5-box .msg-texto{margin:0;line-height:1.55;white-space:pre-wrap;font-size:14px;word-break:break-word}' +
-    /* 5. minhas compras */
+    /* filtros minhas compras */
     '.t5-filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}' +
     '.t5-filtro{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#e5e5e5);font-size:13px;font-weight:700;background:var(--bg,#fff);color:var(--ink-2,#333)}' +
     '.t5-filtro.on{background:var(--brand,#00C853);border-color:var(--brand,#00C853);color:#fff}' +
@@ -60,9 +60,7 @@
   document.head.appendChild(css);
 
   /* =====================================================================
-     1. SINO DE MENSAGENS — clicar numa mensagem ABRE EM MODAL no meio da tela.
-     Não há mais estado "aberta dentro do sino": o clique sempre: fecha o sino,
-     marca como lida e abre um modal centralizado com os detalhes completos.
+     1. SINO: mensagem abre em MODAL no meio da tela (não expande inline)
      ===================================================================== */
   var K_LIDAS = 'tt:msgs-lidas';
   var lidas = (function () { try { return JSON.parse(localStorage.getItem(K_LIDAS) || '[]'); } catch (_) { return []; } })();
@@ -87,13 +85,11 @@
       c = document.createElement('div'); c.id = 't5-sino'; c.className = 'hidden';
       c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Mensagens e avisos');
       document.body.appendChild(c);
-      /* fecha o sino ao clicar fora dele (nem no botão do sino) */
       document.addEventListener('click', function (ev) {
         if (!t5Aberto) return;
         var b = $('t5-sino'), sino = $('tt-messages-btn');
         if (b && !b.contains(ev.target) && sino && !sino.contains(ev.target)) fecharSino();
       });
-      /* ESC: fecha primeiro o modal; se não houver modal, fecha o sino */
       document.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape') return;
         var modal = $('t5-msg-modal');
@@ -144,18 +140,14 @@
     });
   }
 
-  /* Modal centralizado com os detalhes da mensagem (fora do sino). */
   function abrirModalMensagem(n) {
     if (!n) return;
-    var antigo = $('t5-msg-modal');
-    if (antigo) antigo.remove();
+    var antigo = $('t5-msg-modal'); if (antigo) antigo.remove();
     var loja = Number(n.loja_id) || 0;
     var img = n.imagem ? midia(n.imagem) : '';
     var o = document.createElement('div');
-    o.className = 't5-ov';
-    o.id = 't5-msg-modal';
-    o.setAttribute('role', 'dialog');
-    o.setAttribute('aria-modal', 'true');
+    o.className = 't5-ov'; o.id = 't5-msg-modal';
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
     o.setAttribute('aria-label', n.titulo || 'Mensagem');
     o.innerHTML = '<div class="t5-box">' +
       '<div class="msg-head"><b>' + esc(n.titulo || 'Aviso') + '</b>' +
@@ -172,10 +164,7 @@
     o.querySelector('#t5-mm-fechar').onclick = fechar;
     o.addEventListener('click', function (ev) { if (ev.target === o) fechar(); });
     var lojaBtn = o.querySelector('#t5-mm-loja');
-    if (lojaBtn) lojaBtn.onclick = function () {
-      fechar();
-      if (typeof window.openStore === 'function') window.openStore(loja);
-    };
+    if (lojaBtn) lojaBtn.onclick = function () { fechar(); if (typeof window.openStore === 'function') window.openStore(loja); };
   }
 
   function abrirSino() {
@@ -202,7 +191,7 @@
   window.closeMessagesApp = fecharSino;
 
   /* =====================================================================
-     2. BOTAO "COPIAR CUPOM" DENTRO DA LOJA
+     2. BOTÃO "COPIAR CUPOM" DENTRO DA LOJA
      ===================================================================== */
   function copiarTexto(txt, okMsg) {
     try {
@@ -210,7 +199,6 @@
     } catch (_) { toast('Código: ' + txt); }
   }
   function injetarBotoesCopiar() {
-    /* cupons do index (botao "Usar no meu pedido") */
     document.querySelectorAll('#s-body article.card').forEach(function (card) {
       if (card.querySelector('.t5-copiar')) return;
       var btnUsar = card.querySelector('button[onclick*="usarCupomPublicado"]');
@@ -224,7 +212,6 @@
       b.onclick = function (ev) { ev.stopPropagation(); if (cod) copiarTexto(cod, 'Cupom ' + cod + ' copiado. Use no checkout.'); };
       (btnUsar.parentNode || card).appendChild(b);
     });
-    /* cupons injetados pelo trem-ajustes-v4 (cards .ttv4-cupom) */
     document.querySelectorAll('#s-body .ttv4-cupom, .ttv4-cupom').forEach(function (card) {
       if (card.querySelector('.t5-copiar')) return;
       var bUsar = card.querySelector('[data-cod]');
@@ -238,14 +225,16 @@
     });
   }
   var openStoreBase = window.openStore;
-  window.openStore = function (id) {
-    var r = openStoreBase ? openStoreBase.apply(this, arguments) : null;
-    Promise.resolve(r).then(function () { setTimeout(injetarBotoesCopiar, 120); }).catch(function () {});
-    return r;
-  };
+  if (typeof openStoreBase === 'function') {
+    window.openStore = function (id) {
+      var r = openStoreBase.apply(this, arguments);
+      Promise.resolve(r).then(function () { setTimeout(injetarBotoesCopiar, 120); }).catch(function () {});
+      return r;
+    };
+  }
 
   /* =====================================================================
-     3. DATA DO PEDIDO NO CARTAO DO CLIENTE
+     3. DATA DO PEDIDO NO CARTÃO
      ===================================================================== */
   function dataPedido(o) {
     var t = String(o && (o.criado_em || o.data || '') || '');
@@ -268,8 +257,7 @@
         var header = card && card.querySelector(':scope > .row.between');
         if (header) {
           var p = document.createElement('div');
-          p.className = 'xs muted';
-          p.style.marginTop = '6px';
+          p.className = 'xs muted'; p.style.marginTop = '6px';
           p.innerHTML = '<i class="fa-regular fa-clock"></i> ' + esc(d);
           header.parentNode.insertBefore(p, header.nextSibling);
           return t.innerHTML;
@@ -280,7 +268,7 @@
   }
 
   /* =====================================================================
-     4. COMPRA EM 2+ LOJAS: AVISO (opcao ainda indisponivel)
+     4. COMPRA EM 2+ LOJAS — AVISO
      ===================================================================== */
   function avisoMultiLojas(lojaAntiga, lojaNova, aoAceitar) {
     var o = document.createElement('div'); o.className = 't5-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
@@ -296,23 +284,24 @@
     o.querySelector('#t5-ml-no').onclick = function () { o.remove(); };
     o.querySelector('#t5-ml-ok').onclick = function () { o.remove(); aoAceitar(); };
   }
-
   var finalizarAdicaoBase = window.finalizarAdicao;
-  window.finalizarAdicao = function (s, it, storeId, itemId, variacao, adicionais) {
-    var cart = window.cart || [];
-    if (cart.length && Number(cart[0].storeId) !== Number(storeId)) {
-      avisoMultiLojas(cart[0].storeName, s.name, function () {
-        window.cart = [];
-        if (typeof updateCart === 'function') updateCart();
-        finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
-      });
-      return;
-    }
-    return finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
-  };
+  if (typeof finalizarAdicaoBase === 'function') {
+    window.finalizarAdicao = function (s, it, storeId, itemId, variacao, adicionais) {
+      var cart = window.cart || [];
+      if (cart.length && Number(cart[0].storeId) !== Number(storeId)) {
+        avisoMultiLojas(cart[0].storeName, s.name, function () {
+          window.cart = [];
+          if (typeof updateCart === 'function') updateCart();
+          finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
+        });
+        return;
+      }
+      return finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
+    };
+  }
 
   /* =====================================================================
-     5. BOTAO "MINHAS COMPRAS" (finalizadas, em aberto e canceladas)
+     5. BOTÃO "MINHAS COMPRAS" + FILTROS
      ===================================================================== */
   var t5FiltroCompras = 'abertos';
   function overlayCompras() {
@@ -336,11 +325,8 @@
   }
   window.t5TrocarFiltroCompras = function (f) {
     t5FiltroCompras = f;
-    var ov = $('t5-compras-ov');
-    if (!ov) return;
-    Array.prototype.forEach.call(ov.querySelectorAll('.t5-filtro'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-f') === f);
-    });
+    var ov = $('t5-compras-ov'); if (!ov) return;
+    Array.prototype.forEach.call(ov.querySelectorAll('.t5-filtro'), function (b) { b.classList.toggle('on', b.getAttribute('data-f') === f); });
     pintarCompras();
   };
   window.t5VerCompras = async function (filtroInicial) {
@@ -361,8 +347,7 @@
     pintarCompras();
   };
   function pintarCompras() {
-    var lb = document.querySelector('#t5-comp-lista');
-    if (!lb) return;
+    var lb = document.querySelector('#t5-comp-lista'); if (!lb) return;
     var tudo = window.__t5Pedidos || [];
     var lista = tudo.filter(function (p) {
       var st = p.status;
@@ -374,46 +359,45 @@
       ? lista.map(window.cartaoPedido).join('')
       : '<p class="small muted" style="text-align:center;padding:16px 0">Nenhuma compra ' + (t5FiltroCompras === 'finalizados' ? 'finalizada' : t5FiltroCompras === 'cancelados' ? 'cancelada' : 'em aberto') + ' por enquanto.</p>';
   }
-
-  /* botao entra na tela de login e na tela "Sua conta" */
   var renderAuthAnterior = window.renderAuth;
-  window.renderAuth = function () {
-    renderAuthAnterior.apply(this, arguments);
-    try {
-      var ok = $('a-ok');
-      var container = ok && ok.parentNode;
-      var eLogin = ($('a-wa') && $('a-senha') && $('a-ok')) && !(window.authContaMode && window.USUARIO);
-      var eConta = !!(window.authContaMode && window.USUARIO);
-      if (!container || container.querySelector('#t5-btn-compras')) return;
-      if (eLogin || eConta) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.id = 't5-btn-compras';
-        b.className = 'btn btn-soft btn-block';
-        b.style.marginTop = '8px';
-        b.innerHTML = '<i class="fa-solid fa-receipt"></i> Minhas compras (finalizadas, em aberto e canceladas)';
-        b.onclick = function () { window.t5VerCompras('abertos'); };
-        container.insertBefore(b, ok.nextSibling);
-      }
-    } catch (_) {}
-  };
-
-  /* no index, o "Meus pedidos" ganha os mesmos filtros rapidos no topo */
+  if (typeof renderAuthAnterior === 'function') {
+    window.renderAuth = function () {
+      renderAuthAnterior.apply(this, arguments);
+      try {
+        var ok = $('a-ok');
+        var container = ok && ok.parentNode;
+        var eLogin = ($('a-wa') && $('a-senha') && $('a-ok')) && !(window.authContaMode && window.USUARIO);
+        var eConta = !!(window.authContaMode && window.USUARIO);
+        if (!container || container.querySelector('#t5-btn-compras')) return;
+        if (eLogin || eConta) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.id = 't5-btn-compras';
+          b.className = 'btn btn-soft btn-block'; b.style.marginTop = '8px';
+          b.innerHTML = '<i class="fa-solid fa-receipt"></i> Minhas compras (finalizadas, em aberto e canceladas)';
+          b.onclick = function () { window.t5VerCompras('abertos'); };
+          container.insertBefore(b, ok.nextSibling);
+        }
+      } catch (_) {}
+    };
+  }
   var openOrdersBase = window.openOrders;
-  window.openOrders = function () {
-    var r = openOrdersBase ? openOrdersBase.apply(this, arguments) : null;
-    Promise.resolve(r).then(function () {
-      var body = $('orders-body');
-      if (!body || $('t5-orders-chips')) return;
-      var chips = document.createElement('div');
-      chips.className = 't5-filtros'; chips.id = 't5-orders-chips';
-      chips.innerHTML = '<button class="t5-filtro on" data-f="abertos" onclick="t5FiltrarPedidos(\'abertos\',this)">Em aberto</button>' +
-        '<button class="t5-filtro" data-f="finalizados" onclick="t5FiltrarPedidos(\'finalizados\',this)">Finalizadas</button>' +
-        '<button class="t5-filtro" data-f="cancelados" onclick="t5FiltrarPedidos(\'cancelados\',this)">Canceladas</button>' +
-        '<button class="t5-filtro" data-f="todos" onclick="t5FiltrarPedidos(\'todos\',this)">Todas</button>';
-      body.insertBefore(chips, body.firstChild);
-    }).catch(function () {});
-    return r;
-  };
+  if (typeof openOrdersBase === 'function') {
+    window.openOrders = function () {
+      var r = openOrdersBase.apply(this, arguments);
+      Promise.resolve(r).then(function () {
+        var body = $('orders-body');
+        if (!body || $('t5-orders-chips')) return;
+        var chips = document.createElement('div');
+        chips.className = 't5-filtros'; chips.id = 't5-orders-chips';
+        chips.innerHTML = '<button class="t5-filtro on" data-f="abertos" onclick="t5FiltrarPedidos(\'abertos\',this)">Em aberto</button>' +
+          '<button class="t5-filtro" data-f="finalizados" onclick="t5FiltrarPedidos(\'finalizados\',this)">Finalizadas</button>' +
+          '<button class="t5-filtro" data-f="cancelados" onclick="t5FiltrarPedidos(\'cancelados\',this)">Canceladas</button>' +
+          '<button class="t5-filtro" data-f="todos" onclick="t5FiltrarPedidos(\'todos\',this)">Todas</button>';
+        body.insertBefore(chips, body.firstChild);
+      }).catch(function () {});
+      return r;
+    };
+  }
   window.t5FiltrarPedidos = function (f, btn) {
     var body = $('orders-body'); if (!body) return;
     Array.prototype.forEach.call(body.querySelectorAll('#t5-orders-chips .t5-filtro'), function (b) { b.classList.toggle('on', b === btn); });
@@ -430,5 +414,84 @@
       c.style.display = mostrar ? '' : 'none';
     });
   };
+
+  /* =====================================================================
+     6. CORREÇÃO DO BUG: cupom zerando o total da sacola
+     ---------------------------------------------------------------------
+     O valor do cupom tem este formato (confirmado em renderCuponsPublicos):
+       - tipo === 'percentual' : `valor` é a PORCENTAGEM (10 = 10% OFF)
+       - outro tipo            : `valor` está em CENTAVOS (500 = R$ 5,00)
+     O bug era aplicar `cupomDesconto = valor` bruto. Aqui eu intercepto
+     `updateCart` e `aplicarCupomCheckout` para recalcular sempre com base
+     em CUPONS_PUBLICOS, respeitando tipo e valor, e com clamp em subtotal.
+     ===================================================================== */
+  (function () {
+    function calcSubtotal() {
+      var c = window.cart || [], total = 0;
+      for (var i = 0; i < c.length; i++) {
+        var it = c[i];
+        if (it && Array.isArray(it.items)) {
+          for (var j = 0; j < it.items.length; j++) {
+            var s = it.items[j];
+            total += (Number(s.price || s.unitPrice) || 0) * (Number(s.qty || s.quantidade) || 1);
+          }
+        } else if (it) {
+          total += (Number(it.price || it.unitPrice) || 0) * (Number(it.qty || it.quantidade) || 1);
+        }
+      }
+      return total;
+    }
+    function acharCupom(codigo) {
+      var c = String(codigo || '').trim().toUpperCase();
+      if (!c) return null;
+      var lista = window.CUPONS_PUBLICOS || [];
+      for (var i = 0; i < lista.length; i++) {
+        if (String(lista[i].codigo || '').trim().toUpperCase() === c) return lista[i];
+      }
+      return null;
+    }
+    function calcularDesconto(cupom, subtotal) {
+      if (!cupom || subtotal <= 0) return 0;
+      var v = Number(cupom.valor) || 0;
+      var desc = (cupom.tipo === 'percentual')
+        ? (subtotal * v / 100)
+        : (v / 100);
+      if (desc < 0) desc = 0;
+      if (desc > subtotal) desc = subtotal;
+      return desc;
+    }
+    function recalcularDesconto() {
+      var sub = calcSubtotal();
+      var cod = window.cupomAplicado;
+      if (!cod) { window.cupomDesconto = 0; return; }
+      var cup = acharCupom(cod);
+      if (!cup) return; /* cupom privado (não está na lista pública) — respeita o que veio do servidor */
+      window.cupomDesconto = calcularDesconto(cup, sub);
+    }
+
+    /* Recalcula ANTES de renderizar */
+    var updateCartOrig = window.updateCart;
+    if (typeof updateCartOrig === 'function') {
+      window.updateCart = function () {
+        try { recalcularDesconto(); } catch (_) {}
+        return updateCartOrig.apply(this, arguments);
+      };
+    }
+
+    /* Recalcula logo após aplicar (o original costuma ser async) */
+    var aplicarOrig = window.aplicarCupomCheckout;
+    if (typeof aplicarOrig === 'function') {
+      window.aplicarCupomCheckout = function () {
+        var r = aplicarOrig.apply(this, arguments);
+        Promise.resolve(r).then(function () {
+          try {
+            recalcularDesconto();
+            if (typeof window.updateCart === 'function') window.updateCart();
+          } catch (_) {}
+        }).catch(function () {});
+        return r;
+      };
+    }
+  })();
 
 })();
