@@ -1,7 +1,7 @@
 /* ======================================================================
-   trem-ajustes-v5.js — 5 ajustes:
-   1) Sino de mensagens: clicar na mensagem abre ela NO MEIO da tela
-      (modal centralizado). O sino fecha. Sem "expandir dentro".
+   trem-ajustes-v5.js — 5 ajustes pedidos:
+   1) Sino de mensagens: clicar numa mensagem ABRE EM MODAL no meio da tela
+      (fora do sino). Corrige o bug de "mensagem expandida ao reabrir o sino".
    2) Botao "Copiar cupom" nos cupons dentro da loja.
    3) Data do dia em que o pedido foi feito, no cartao do pedido.
    4) Compra em 2+ lojas: aviso que o pagamento e feito direto para cada
@@ -25,12 +25,13 @@
 
   var css = document.createElement('style');
   css.textContent =
-    /* 1. sino v5 — lista compacta, sem expandir dentro */
+    /* 1. sino v5 — lista compacta, sem expansão inline */
     '#t5-sino{position:fixed;z-index:11500;width:min(380px,calc(100vw - 16px));max-height:72vh;display:flex;flex-direction:column;background:var(--bg,#fff);border:1px solid var(--line,#e5e5e5);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;animation:t5Pop .18s ease-out}' +
     '#t5-sino.hidden{display:none!important}' +
     '.t5-sino-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line,#e5e5e5)}' +
     '.t5-sino-lista{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}' +
-    '.t5-msg{text-align:left;border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:8px 10px;background:var(--surface,#f7f7f7);cursor:pointer;width:100%;font:inherit;color:inherit;display:block;box-sizing:border-box}' +
+    '.t5-msg{text-align:left;border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:8px 10px;background:var(--surface,#f7f7f7);cursor:pointer;width:100%;font:inherit;color:inherit;display:block;box-sizing:border-box;transition:background .15s ease,border-color .15s ease}' +
+    '.t5-msg:hover{background:var(--surface-2,#eee)}' +
     '.t5-msg.nova{border-color:var(--brand,#00C853);background:var(--brand-soft,#E6F9EE)}' +
     '.t5-row{display:flex;gap:10px;align-items:center}' +
     '.t5-msg .th{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface-2,#eee);display:block}' +
@@ -39,13 +40,15 @@
     '.t5-msg b{display:block;font-size:13.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.t5-msg .t{display:block;font-size:12.5px;margin-top:1px;line-height:1.3;color:var(--muted,#6E6E6E);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.t5-msg .d{display:block;font-size:10.5px;color:var(--muted,#6E6E6E);margin-top:2px}' +
-    '.t5-seta{font-size:11px;color:var(--muted,#6E6E6E);flex:none}' +
     '.t5-vazio{padding:18px 12px;text-align:center;font-size:13px;color:var(--muted,#6E6E6E)}' +
-    /* 1b. modal de mensagem aberta no CENTRO da tela */
+    /* 1b. modal de mensagem (fora do sino, no meio da tela) */
     '.t5-ov{position:fixed;inset:0;z-index:12500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;animation:t5Fade .2s both}' +
     '.t5-box{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:var(--bg,#fff);color:var(--ink,#111);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:t5Pop2 .3s cubic-bezier(.2,1.2,.4,1) both}' +
-    '.t5-box .t5-mens-img{width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:var(--surface-2,#eee);display:block}' +
-    '.t5-box .t5-mens-txt{margin:0;font-size:14px;line-height:1.45;white-space:pre-wrap}' +
+    '.t5-box .msg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}' +
+    '.t5-box .msg-head b{font-size:16px;line-height:1.3;flex:1;min-width:0;word-break:break-word}' +
+    '.t5-box .msg-meta{font-size:11.5px;color:var(--muted,#6E6E6E)}' +
+    '.t5-box .msg-img{width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:var(--surface-2,#eee);display:block}' +
+    '.t5-box .msg-texto{margin:0;line-height:1.55;white-space:pre-wrap;font-size:14px;word-break:break-word}' +
     /* 5. minhas compras */
     '.t5-filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}' +
     '.t5-filtro{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#e5e5e5);font-size:13px;font-weight:700;background:var(--bg,#fff);color:var(--ink-2,#333)}' +
@@ -57,7 +60,9 @@
   document.head.appendChild(css);
 
   /* =====================================================================
-     1. SINO DE MENSAGENS — clicar abre a mensagem NO MEIO DA TELA.
+     1. SINO DE MENSAGENS — clicar numa mensagem ABRE EM MODAL no meio da tela.
+     Não há mais estado "aberta dentro do sino": o clique sempre: fecha o sino,
+     marca como lida e abre um modal centralizado com os detalhes completos.
      ===================================================================== */
   var K_LIDAS = 'tt:msgs-lidas';
   var lidas = (function () { try { return JSON.parse(localStorage.getItem(K_LIDAS) || '[]'); } catch (_) { return []; } })();
@@ -82,12 +87,19 @@
       c = document.createElement('div'); c.id = 't5-sino'; c.className = 'hidden';
       c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Mensagens e avisos');
       document.body.appendChild(c);
+      /* fecha o sino ao clicar fora dele (nem no botão do sino) */
       document.addEventListener('click', function (ev) {
         if (!t5Aberto) return;
         var b = $('t5-sino'), sino = $('tt-messages-btn');
         if (b && !b.contains(ev.target) && sino && !sino.contains(ev.target)) fecharSino();
       });
-      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && t5Aberto) fecharSino(); });
+      /* ESC: fecha primeiro o modal; se não houver modal, fecha o sino */
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        var modal = $('t5-msg-modal');
+        if (modal) { modal.remove(); return; }
+        if (t5Aberto) fecharSino();
+      });
     }
     return c;
   }
@@ -106,69 +118,75 @@
       (itens.length ? itens.map(function (n) {
         var id = Number(n.id) || 0, nova = lidas.indexOf(id) < 0;
         var img = n.imagem ? midia(n.imagem) : '';
-        return '<button type="button" class="t5-msg' + (nova ? ' nova' : '') + '" data-id="' + id + '">' +
+        return '<div class="t5-msg' + (nova ? ' nova' : '') + '" data-id="' + id + '" role="button" tabindex="0">' +
           '<div class="t5-row">' +
             (img ? '<img class="th" src="' + esc(img) + '" alt="" loading="lazy">' : '<span class="th ph"><i class="fa-solid fa-bell"></i></span>') +
             '<div class="t5-txt"><b>' + esc(n.titulo || 'Aviso') + '</b>' +
               (n.texto ? '<span class="t">' + esc(n.texto) + '</span>' : '') +
               '<span class="d">' + esc(dataCurta(n.criado_em)) + '</span></div>' +
-            '<i class="fa-solid fa-chevron-right t5-seta"></i>' +
           '</div>' +
-        '</button>';
+        '</div>';
       }).join('') : '<div class="t5-vazio">' + (logado() ? 'Você não tem mensagens recentes.' : 'Entre na sua conta para ver as mensagens.') + '</div>') +
       '</div>';
     var x = $('t5-sino-x'); if (x) x.onclick = fecharSino;
     Array.prototype.forEach.call(c.querySelectorAll('.t5-msg'), function (b) {
       b.addEventListener('click', function () {
         var id = Number(b.getAttribute('data-id')) || 0;
+        marcarLida(id);
         var msg = null;
         for (var i = 0; i < t5Msgs.length; i++) { if (Number(t5Msgs[i].id) === id) { msg = t5Msgs[i]; break; } }
-        if (msg) abrirMensagemModal(msg);
+        fecharSino();
+        abrirModalMensagem(msg);
+      });
+      b.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); b.click(); }
       });
     });
   }
-  function abrirSino() {
-    caixaSino(); t5Aberto = true; desenharSino(); posicionarSino();
-    caixaSino().classList.remove('hidden');
-    var d = $('tt-messages-dot'); if (d) d.classList.add('hidden');
-  }
-  function fecharSino() { var c = $('t5-sino'); if (c) c.classList.add('hidden'); t5Aberto = false; }
 
-  /* modal centralizado com a mensagem completa */
-  function abrirMensagemModal(n) {
-    fecharSino();
-    var id = Number(n.id) || 0;
-    marcarLida(id);
+  /* Modal centralizado com os detalhes da mensagem (fora do sino). */
+  function abrirModalMensagem(n) {
+    if (!n) return;
+    var antigo = $('t5-msg-modal');
+    if (antigo) antigo.remove();
     var loja = Number(n.loja_id) || 0;
     var img = n.imagem ? midia(n.imagem) : '';
     var o = document.createElement('div');
     o.className = 't5-ov';
+    o.id = 't5-msg-modal';
     o.setAttribute('role', 'dialog');
     o.setAttribute('aria-modal', 'true');
+    o.setAttribute('aria-label', n.titulo || 'Mensagem');
     o.innerHTML = '<div class="t5-box">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
-        '<b style="font-size:17px;line-height:1.2">' + esc(n.titulo || 'Aviso') + '</b>' +
-        '<button type="button" class="btn btn-ghost btn-xs" data-fechar>Fechar</button>' +
-      '</div>' +
-      (img ? '<img class="t5-mens-img" src="' + esc(img) + '" alt="">' : '') +
-      (n.texto ? '<p class="t5-mens-txt">' + esc(n.texto) + '</p>' : '') +
-      '<div class="xs muted"><i class="fa-regular fa-clock"></i> ' + esc(dataCurta(n.criado_em)) + '</div>' +
-      (loja ? '<button type="button" class="btn btn-primary btn-block" data-loja="' + loja + '">Abrir loja</button>' : '') +
+      '<div class="msg-head"><b>' + esc(n.titulo || 'Aviso') + '</b>' +
+        '<button type="button" class="btn btn-ghost btn-xs" id="t5-mm-x" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>' +
+      '<div class="msg-meta"><i class="fa-regular fa-clock"></i> ' + esc(dataCurta(n.criado_em)) + '</div>' +
+      (img ? '<img class="msg-img" src="' + esc(img) + '" alt="">' : '') +
+      (n.texto ? '<p class="msg-texto">' + esc(n.texto) + '</p>' : '') +
+      (loja ? '<button type="button" class="btn btn-primary btn-block" id="t5-mm-loja"><i class="fa-solid fa-store"></i> Abrir loja</button>' : '') +
+      '<button type="button" class="btn btn-ghost btn-block" id="t5-mm-fechar">Fechar</button>' +
     '</div>';
     document.body.appendChild(o);
-    var fechar = function () { o.remove(); document.removeEventListener('keydown', onKey); };
-    var onKey = function (ev) { if (ev.key === 'Escape') fechar(); };
-    document.addEventListener('keydown', onKey);
-    o.addEventListener('click', function (ev) {
-      if (ev.target === o) { fechar(); return; }
-      var f = ev.target.closest ? ev.target.closest('[data-fechar]') : null;
-      if (f) { fechar(); return; }
-      var l = ev.target.closest ? ev.target.closest('[data-loja]') : null;
-      if (l) {
-        fechar();
-        if (typeof window.openStore === 'function') window.openStore(Number(l.getAttribute('data-loja')));
-      }
-    });
+    function fechar() { o.remove(); }
+    o.querySelector('#t5-mm-x').onclick = fechar;
+    o.querySelector('#t5-mm-fechar').onclick = fechar;
+    o.addEventListener('click', function (ev) { if (ev.target === o) fechar(); });
+    var lojaBtn = o.querySelector('#t5-mm-loja');
+    if (lojaBtn) lojaBtn.onclick = function () {
+      fechar();
+      if (typeof window.openStore === 'function') window.openStore(loja);
+    };
+  }
+
+  function abrirSino() {
+    caixaSino(); t5Aberto = true; desenharSino(); posicionarSino();
+    caixaSino().classList.remove('hidden');
+    t5Msgs.slice(0, 7).forEach(function (n) { marcarLida(n.id); });
+    var d = $('tt-messages-dot'); if (d) d.classList.add('hidden');
+  }
+  function fecharSino() {
+    var c = $('t5-sino'); if (c) c.classList.add('hidden');
+    t5Aberto = false;
   }
 
   window.abrirMensagensApp = function () {
@@ -188,67 +206,43 @@
      ===================================================================== */
   function copiarTexto(txt, okMsg) {
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(function () { toast(okMsg); }, function () { toast('Código: ' + txt); });
-      } else {
-        toast('Código: ' + txt);
-      }
+      navigator.clipboard.writeText(txt).then(function () { toast(okMsg); }, function () { toast('Código: ' + txt); });
     } catch (_) { toast('Código: ' + txt); }
   }
   function injetarBotoesCopiar() {
     /* cupons do index (botao "Usar no meu pedido") */
-    document.querySelectorAll('#s-body article.card, article.card').forEach(function (card) {
+    document.querySelectorAll('#s-body article.card').forEach(function (card) {
       if (card.querySelector('.t5-copiar')) return;
       var btnUsar = card.querySelector('button[onclick*="usarCupomPublicado"]');
       if (!btnUsar) return;
       var m = String(btnUsar.getAttribute('onclick') || '').match(/usarCupomPublicado\('([^']+)'/);
-      var cod = m ? m[1] : '';
-      if (!cod) {
-        var bEl = card.querySelector('b');
-        cod = bEl ? String(bEl.textContent || '').trim() : '';
-      }
+      var cod = m ? m[1] : (card.querySelector('b') || {}).textContent || '';
       cod = String(cod).trim();
-      if (!cod) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'btn btn-soft btn-xs t5-copiar'; b.style.marginTop = '6px';
       b.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar cupom';
-      b.onclick = function (ev) { ev.stopPropagation(); copiarTexto(cod, 'Cupom ' + cod + ' copiado.'); };
+      b.onclick = function (ev) { ev.stopPropagation(); if (cod) copiarTexto(cod, 'Cupom ' + cod + ' copiado. Use no checkout.'); };
       (btnUsar.parentNode || card).appendChild(b);
     });
-    /* cupons injetados pelo trem-ajustes-v4 */
+    /* cupons injetados pelo trem-ajustes-v4 (cards .ttv4-cupom) */
     document.querySelectorAll('#s-body .ttv4-cupom, .ttv4-cupom').forEach(function (card) {
       if (card.querySelector('.t5-copiar')) return;
       var bUsar = card.querySelector('[data-cod]');
       if (!bUsar) return;
       var cod = String(bUsar.getAttribute('data-cod') || '').trim();
-      if (!cod) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'btn btn-soft btn-xs t5-copiar';
       b.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar cupom';
-      b.onclick = function (ev) { ev.stopPropagation(); copiarTexto(cod, 'Cupom ' + cod + ' copiado.'); };
+      b.onclick = function (ev) { ev.stopPropagation(); if (cod) copiarTexto(cod, 'Cupom ' + cod + ' copiado.'); };
       card.appendChild(b);
     });
   }
-  function observarCuponsLoja() {
-    var body = $('s-body');
-    if (!body || body.__t5obs) return;
-    body.__t5obs = true;
-    try {
-      var mo = new MutationObserver(function () { injetarBotoesCopiar(); });
-      mo.observe(body, { childList: true, subtree: true });
-    } catch (_) {}
-  }
   var openStoreBase = window.openStore;
-  if (typeof openStoreBase === 'function') {
-    window.openStore = function (id) {
-      var r = openStoreBase.apply(this, arguments);
-      Promise.resolve(r).then(function () {
-        setTimeout(function () { observarCuponsLoja(); injetarBotoesCopiar(); }, 120);
-        setTimeout(injetarBotoesCopiar, 500);
-      }).catch(function () {});
-      return r;
-    };
-  }
+  window.openStore = function (id) {
+    var r = openStoreBase ? openStoreBase.apply(this, arguments) : null;
+    Promise.resolve(r).then(function () { setTimeout(injetarBotoesCopiar, 120); }).catch(function () {});
+    return r;
+  };
 
   /* =====================================================================
      3. DATA DO PEDIDO NO CARTAO DO CLIENTE
@@ -271,8 +265,7 @@
       try {
         var t = document.createElement('div'); t.innerHTML = html;
         var card = t.querySelector('.card');
-        if (!card) return html;
-        var header = card.querySelector(':scope > .row.between') || card.querySelector('.row.between');
+        var header = card && card.querySelector(':scope > .row.between');
         if (header) {
           var p = document.createElement('div');
           p.className = 'xs muted';
@@ -302,24 +295,21 @@
     document.body.appendChild(o);
     o.querySelector('#t5-ml-no').onclick = function () { o.remove(); };
     o.querySelector('#t5-ml-ok').onclick = function () { o.remove(); aoAceitar(); };
-    o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
   }
 
   var finalizarAdicaoBase = window.finalizarAdicao;
-  if (typeof finalizarAdicaoBase === 'function') {
-    window.finalizarAdicao = function (s, it, storeId, itemId, variacao, adicionais) {
-      var cart = window.cart || [];
-      if (cart.length && Number(cart[0].storeId) !== Number(storeId)) {
-        avisoMultiLojas(cart[0].storeName, s.name, function () {
-          window.cart = [];
-          if (typeof updateCart === 'function') updateCart();
-          finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
-        });
-        return;
-      }
-      return finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
-    };
-  }
+  window.finalizarAdicao = function (s, it, storeId, itemId, variacao, adicionais) {
+    var cart = window.cart || [];
+    if (cart.length && Number(cart[0].storeId) !== Number(storeId)) {
+      avisoMultiLojas(cart[0].storeName, s.name, function () {
+        window.cart = [];
+        if (typeof updateCart === 'function') updateCart();
+        finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
+      });
+      return;
+    }
+    return finalizarAdicaoBase(s, it, storeId, itemId, variacao, adicionais);
+  };
 
   /* =====================================================================
      5. BOTAO "MINHAS COMPRAS" (finalizadas, em aberto e canceladas)
@@ -387,55 +377,50 @@
 
   /* botao entra na tela de login e na tela "Sua conta" */
   var renderAuthAnterior = window.renderAuth;
-  if (typeof renderAuthAnterior === 'function') {
-    window.renderAuth = function () {
-      renderAuthAnterior.apply(this, arguments);
-      try {
-        var ok = $('a-ok');
-        var container = ok && ok.parentNode;
-        var eLogin = ($('a-wa') && $('a-senha') && $('a-ok')) && !(window.authContaMode && window.USUARIO);
-        var eConta = !!(window.authContaMode && window.USUARIO);
-        if (!container || container.querySelector('#t5-btn-compras')) return;
-        if (eLogin || eConta) {
-          var b = document.createElement('button');
-          b.type = 'button'; b.id = 't5-btn-compras';
-          b.className = 'btn btn-soft btn-block';
-          b.style.marginTop = '8px';
-          b.innerHTML = '<i class="fa-solid fa-receipt"></i> Minhas compras (finalizadas, em aberto e canceladas)';
-          b.onclick = function () { window.t5VerCompras('abertos'); };
-          container.insertBefore(b, ok.nextSibling);
-        }
-      } catch (_) {}
-    };
-  }
+  window.renderAuth = function () {
+    renderAuthAnterior.apply(this, arguments);
+    try {
+      var ok = $('a-ok');
+      var container = ok && ok.parentNode;
+      var eLogin = ($('a-wa') && $('a-senha') && $('a-ok')) && !(window.authContaMode && window.USUARIO);
+      var eConta = !!(window.authContaMode && window.USUARIO);
+      if (!container || container.querySelector('#t5-btn-compras')) return;
+      if (eLogin || eConta) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.id = 't5-btn-compras';
+        b.className = 'btn btn-soft btn-block';
+        b.style.marginTop = '8px';
+        b.innerHTML = '<i class="fa-solid fa-receipt"></i> Minhas compras (finalizadas, em aberto e canceladas)';
+        b.onclick = function () { window.t5VerCompras('abertos'); };
+        container.insertBefore(b, ok.nextSibling);
+      }
+    } catch (_) {}
+  };
 
   /* no index, o "Meus pedidos" ganha os mesmos filtros rapidos no topo */
   var openOrdersBase = window.openOrders;
-  if (typeof openOrdersBase === 'function') {
-    window.openOrders = function () {
-      var r = openOrdersBase.apply(this, arguments);
-      Promise.resolve(r).then(function () {
-        var body = $('orders-body');
-        if (!body || $('t5-orders-chips')) return;
-        var chips = document.createElement('div');
-        chips.className = 't5-filtros'; chips.id = 't5-orders-chips';
-        chips.innerHTML = '<button class="t5-filtro on" data-f="abertos" onclick="t5FiltrarPedidos(\'abertos\',this)">Em aberto</button>' +
-          '<button class="t5-filtro" data-f="finalizados" onclick="t5FiltrarPedidos(\'finalizados\',this)">Finalizadas</button>' +
-          '<button class="t5-filtro" data-f="cancelados" onclick="t5FiltrarPedidos(\'cancelados\',this)">Canceladas</button>' +
-          '<button class="t5-filtro" data-f="todos" onclick="t5FiltrarPedidos(\'todos\',this)">Todas</button>';
-        body.insertBefore(chips, body.firstChild);
-      }).catch(function () {});
-      return r;
-    };
-  }
+  window.openOrders = function () {
+    var r = openOrdersBase ? openOrdersBase.apply(this, arguments) : null;
+    Promise.resolve(r).then(function () {
+      var body = $('orders-body');
+      if (!body || $('t5-orders-chips')) return;
+      var chips = document.createElement('div');
+      chips.className = 't5-filtros'; chips.id = 't5-orders-chips';
+      chips.innerHTML = '<button class="t5-filtro on" data-f="abertos" onclick="t5FiltrarPedidos(\'abertos\',this)">Em aberto</button>' +
+        '<button class="t5-filtro" data-f="finalizados" onclick="t5FiltrarPedidos(\'finalizados\',this)">Finalizadas</button>' +
+        '<button class="t5-filtro" data-f="cancelados" onclick="t5FiltrarPedidos(\'cancelados\',this)">Canceladas</button>' +
+        '<button class="t5-filtro" data-f="todos" onclick="t5FiltrarPedidos(\'todos\',this)">Todas</button>';
+      body.insertBefore(chips, body.firstChild);
+    }).catch(function () {});
+    return r;
+  };
   window.t5FiltrarPedidos = function (f, btn) {
     var body = $('orders-body'); if (!body) return;
     Array.prototype.forEach.call(body.querySelectorAll('#t5-orders-chips .t5-filtro'), function (b) { b.classList.toggle('on', b === btn); });
     var cards = body.querySelectorAll('.card');
     var textoCard = function (c) { var t = c.querySelector('.tag'); return t ? String(t.textContent).trim() : ''; };
     cards.forEach(function (c) {
-      if (c.id === 't5-orders-chips') return;
-      if (c.querySelector && c.querySelector('#t5-orders-chips')) return;
+      if (c.id === 't5-orders-chips' || c.contains($('t5-orders-chips'))) return;
       if (c.closest && c.closest('#t5-orders-chips')) return;
       var st = textoCard(c);
       var mostrar = f === 'todos' ? true
