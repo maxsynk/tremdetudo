@@ -1,6 +1,8 @@
 /* ======================================================================
    trem-ajustes-v5.js — 5 ajustes pedidos:
    1) Sino de mensagens: a mensagem expande DENTRO do sino, sem fechar.
+      CORREÇÃO: ao fechar o sino, a mensagem expandida é recolhida
+      (t5AbertaId = null), para que ao reabrir nenhuma esteja aberta.
    2) Botao "Copiar cupom" nos cupons dentro da loja.
    3) Data do dia em que o pedido foi feito, no cartao do pedido.
    4) Compra em 2+ lojas: aviso que o pagamento e feito direto para cada
@@ -61,10 +63,11 @@
 
   /* =====================================================================
      1. SINO DE MENSAGENS — a mensagem abre DENTRO do sino, sem fechar.
+     CORREÇÃO: ao fechar o sino, recolhe a mensagem expandida.
      ===================================================================== */
   var K_LIDAS = 'tt:msgs-lidas';
   var lidas = (function () { try { return JSON.parse(localStorage.getItem(K_LIDAS) || '[]'); } catch (_) { return []; } })();
-  var t5Msgs = [], t5Aberto = false, t5AbertaId = null, t5FechouFora = false;
+  var t5Msgs = [], t5Aberto = false, t5AbertaId = null;
 
   function marcarLida(id) {
     id = Number(id) || 0; if (!id) return;
@@ -144,7 +147,12 @@
     t5Msgs.slice(0, 7).forEach(function (n) { marcarLida(n.id); });
     var d = $('tt-messages-dot'); if (d) d.classList.add('hidden');
   }
-  function fecharSino() { var c = $('t5-sino'); if (c) c.classList.add('hidden'); t5Aberto = false; }
+  /* CORREÇÃO: ao fechar, recolhe a mensagem que estava expandida. */
+  function fecharSino() {
+    var c = $('t5-sino'); if (c) c.classList.add('hidden');
+    t5Aberto = false;
+    t5AbertaId = null;   /* <-- aqui: nenhuma mensagem fica aberta ao reabrir */
+  }
 
   window.abrirMensagensApp = function () {
     if (t5Aberto) { fecharSino(); return; }
