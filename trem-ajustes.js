@@ -1,16 +1,18 @@
 /* ======================================================================
    trem-ajustes.js — versão autossuficiente (não depende de v4/v5)
-   Corrige:
-     1) Sino de mensagens -> clique abre MODAL centralizado (fora do sino)
-     2) Botão "Copiar cupom" dentro da loja (detecta "Usar no meu pedido")
+   Correções aplicadas:
+     1) Sino: clique na mensagem abre MODAL centralizado (fora do sino)
+     2) Botão "Copiar cupom" dentro da loja
      3) Data do pedido no cartão ("Feito em DD/MM/AAAA às HH:MM")
      4) Aviso ao tentar comprar em 2+ lojas
      5) Botão "Minhas compras" no login/conta (abertas/finalizadas/canceladas)
-     6) BUG do cupom: total R$ 0,00 após aplicar cupom (NaN em cupomDesconto)
+     6) Cupom: reconhece percentual E reais, recalcula desconto e total
+     7) Rodapé "Tem um comércio? [Cadastrar]" -> mesma função do
+        "Falar com o gestor" (abrirSolicitarAcesso)
    Como usar:
-     - No index.html, REMOVA <script src="trem-ajustes-v4.js"></script> (dá 404)
-     - REMOVA também <script src="trem-ajustes-v5.js"></script> se existir
-     - Adicione APENAS: <script src="trem-ajustes.js" defer></script>
+     - No index.html REMOVA <script src="trem-ajustes-v4.js"> (404)
+     - REMOVA <script src="trem-ajustes-v5.js"> se existir
+     - Adicione: <script src="trem-ajustes.js" defer></script>
    ====================================================================== */
 (function () {
   'use strict';
@@ -21,6 +23,16 @@
   function toast(m) { if (typeof window.toast === 'function') window.toast(m); }
   function midia(f) { if (!f) return ''; if (/^(https?:|data:|blob:)/i.test(f)) return f; return ((typeof API_URL !== 'undefined' ? API_URL : window.API_URL) || '') + f; }
   function logado() { return !!(window.api && api.temToken && api.temToken()); }
+  function norm(s) {
+    s = String(s == null ? '' : s).toLowerCase();
+    return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s;
+  }
+  function parseNum(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v == null ? '' : v).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.');
+    var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
 
   /* ===================== CSS ===================== */
   var css = document.createElement('style');
@@ -57,7 +69,7 @@
   document.head.appendChild(css);
 
   /* =====================================================================
-     1. SINO — clique na mensagem abre MODAL no centro da tela
+     1. SINO — clique na mensagem abre MODAL centralizado
      ===================================================================== */
   var K_LIDAS = 'tt:msgs-lidas';
   var lidas = (function () { try { return JSON.parse(localStorage.getItem(K_LIDAS) || '[]'); } catch (_) { return []; } })();
@@ -180,7 +192,6 @@
       t5Msgs = (d && d.notificacoes) || [];
       if (t5Aberto) desenharSino();
     }).catch(function () {
-      /* fallback local/protótipo quando worker offline */
       try {
         if (typeof local !== 'undefined' && typeof local.notificacoes === 'function') {
           Promise.resolve(local.notificacoes()).then(function (r) {
@@ -195,7 +206,6 @@
   }
   window.abrirMensagensApp = abrirMensagensApp;
   window.closeMessagesApp = fecharSino;
-  /* Captura clique no sino mesmo se onclick inline apontar para função antiga */
   document.addEventListener('click', function (ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('#tt-messages-btn') : null;
     if (!btn) return;
@@ -232,7 +242,7 @@
     var attr = btn.getAttribute('data-cod') || btn.getAttribute('data-codigo') || btn.getAttribute('data-coupon') || btn.getAttribute('data-cupom');
     if (attr) return String(attr).trim();
     if (container) {
-      var cel = container.querySelector('[data-cod], [data-codigo], .cupom-codigo, .bold, b, strong');
+      var cel = container.querySelector('[data-cod], [data-codigo], .cupom-codigo, b, strong');
       if (cel) {
         var t = String(cel.getAttribute('data-cod') || cel.textContent || '').trim();
         var mm = t.match(/\b[A-Z0-9][A-Z0-9_-]{2,20}\b/g);
@@ -273,17 +283,14 @@
       };
       btn.insertAdjacentElement('afterend', b);
     });
-    /* cupons globais da aba Cupons também */
     var lista = $('cupons-lista');
     if (lista) {
       Array.prototype.forEach.call(lista.querySelectorAll('article.card, .card'), function (card) {
         if (card.querySelector('.t5-copiar')) return;
         var btns = card.querySelectorAll('button');
         var alvo = null;
-        Array.prototype.forEach.call(btns, function (b) {
-          if (/copiar/i.test(String(b.textContent || ''))) alvo = b;
-        });
-        if (alvo) return; /* já tem copiar */
+        Array.prototype.forEach.call(btns, function (b) { if (/copiar/i.test(String(b.textContent || ''))) alvo = b; });
+        if (alvo) return;
         var cod = extrairCodigoCupom(card, card);
         if (!cod) return;
         var b = document.createElement('button');
@@ -294,8 +301,8 @@
         card.appendChild(b);
       });
     }
+    try { coletarCuponsDoDom(); } catch (_) {}
   }
-  /* Observa #s-body para pegar cupons renderizados async */
   var obsSBody = null;
   function observarSBody() {
     var sb = $('s-body');
@@ -357,7 +364,6 @@
     o.querySelector('#t5-ml-no').onclick = function () { o.remove(); };
     o.querySelector('#t5-ml-ok').onclick = function () { o.remove(); aoAceitar(); };
   }
-  var t5MultiLojaLigado = false;
   function extrairStoreIdArgs(args) {
     if (!args || !args.length) return 0;
     if (args.length >= 3 && args[2] != null && !isNaN(Number(args[2])) && typeof args[2] !== 'object') return Number(args[2]);
@@ -411,7 +417,7 @@
   }
 
   /* =====================================================================
-     5. MINHAS COMPRAS (LOGIN / CONTA)
+     5. MINHAS COMPRAS
      ===================================================================== */
   var t5FiltroCompras = 'abertos';
   function overlayCompras() {
@@ -478,7 +484,7 @@
       return;
     }
     if (filtroInicial) t5FiltroCompras = filtroInicial;
-    var ov = overlayCompras();
+    overlayCompras();
     window.t5TrocarFiltroCompras(t5FiltroCompras);
     var lista = await carregarMeusPedidosParaModal();
     window.__t5Pedidos = lista || [];
@@ -505,7 +511,7 @@
   function injetarBotaoComprasAuth() {
     var body = $('auth-body'); if (!body) return;
     var ok = $('a-ok');
-    if (!ok) return; /* só aparece na tela de login/cadastro */
+    if (!ok) return;
     if (body.querySelector('#t5-btn-compras')) return;
     var b = document.createElement('button');
     b.type = 'button'; b.id = 't5-btn-compras';
@@ -525,23 +531,125 @@
   }
 
   /* =====================================================================
-     6. BUG DO CUPOM: total R$ 0,00 após aplicar cupom
+     6. CUPOM (PERCENTUAL E REAIS) — reconhece, recalcula e pinta total
      ===================================================================== */
   var t5InUpdateCart = false;
   var t5CuponsCache = [];
+
+  function registrarCupomNormalizado(c) {
+    if (!c) return;
+    var cod = String(c.codigo || c.code || c.cod || '').trim().toUpperCase();
+    if (!cod) return;
+    var tipoRaw = String(c.tipo || c.type || c.tipo_desconto || c.modo || '').toLowerCase();
+    var tipoNorm = norm(tipoRaw);
+    var isPercent = /percent/.test(tipoNorm) || /%/.test(tipoNorm);
+    var percentual = 0, reais = 0;
+
+    if (isPercent) {
+      if (c.percentual != null) percentual = Number(c.percentual) || 0;
+      else {
+        var raw = c.valor != null ? c.valor : (c.value != null ? c.value : c.desconto);
+        var num = parseNum(raw);
+        percentual = num > 100 ? num / 100 : num;
+      }
+    } else {
+      if (c._t5_reais != null) reais = Number(c._t5_reais) || 0;
+      else if (c.valor_reais != null) reais = Number(c.valor_reais) || 0;
+      else if (c.valor_centavos != null) reais = (Number(c.valor_centavos) || 0) / 100;
+      else {
+        var raw2 = c.valor != null ? c.valor : (c.value != null ? c.value : c.desconto);
+        var num2 = parseNum(raw2);
+        /* heurística: valores >= 100 quase sempre estão em centavos
+           (R$ 5,00 = 500). Valores < 100 são tratados como reais. */
+        reais = num2 >= 100 ? num2 / 100 : num2;
+      }
+    }
+    var normObj = { codigo: cod, isPercent: isPercent, percentual: percentual, reais: reais };
+    var idx = -1;
+    for (var i = 0; i < t5CuponsCache.length; i++) {
+      if (t5CuponsCache[i].codigo === cod) { idx = i; break; }
+    }
+    if (idx >= 0) t5CuponsCache[idx] = normObj; else t5CuponsCache.push(normObj);
+  }
   function registrarCupons(lista) {
     if (!Array.isArray(lista)) return;
-    lista.forEach(function (c) {
-      if (!c) return;
-      var cod = String(c.codigo || c.code || '').trim().toUpperCase();
-      if (!cod) return;
-      var idx = -1;
-      for (var i = 0; i < t5CuponsCache.length; i++) {
-        if (String(t5CuponsCache[i].codigo || t5CuponsCache[i].code || '').trim().toUpperCase() === cod) { idx = i; break; }
-      }
-      if (idx >= 0) t5CuponsCache[idx] = c; else t5CuponsCache.push(c);
+    lista.forEach(registrarCupomNormalizado);
+  }
+
+  /* Lê cupons renderizados no DOM (loja e modal de cupons) */
+  function coletarCuponsDoDom() {
+    var raizes = [];
+    var sb = $('s-body'); if (sb) raizes.push(sb);
+    var cl = $('cupons-lista'); if (cl) raizes.push(cl);
+    raizes.forEach(function (raiz) {
+      var cards = raiz.querySelectorAll('article.card, .card, .ttv4-cupom, [class*="cupom"]');
+      Array.prototype.forEach.call(cards, function (card) {
+        var cod = extrairCodigoCupom(card, card);
+        if (!cod) return;
+        var txt = String(card.textContent || '');
+        var mP = txt.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:de\s*)?(?:off|desconto)/i);
+        var mR = txt.match(/R\$\s*([\d.,]+)\s*(?:off|de\s*desconto)/i);
+        if (mP) {
+          var pct = parseNum(mP[1]);
+          registrarCupomNormalizado({ codigo: cod, tipo: 'percentual', percentual: pct });
+        } else if (mR) {
+          var reais = parseNum(mR[1]);
+          registrarCupomNormalizado({ codigo: cod, tipo: 'reais', _t5_reais: reais });
+        }
+      });
     });
   }
+
+  /* Tenta recolher do objeto `local` (prototype) e afins */
+  function coletarCuponsDeFontes() {
+    if (window.CUPONS_PUBLICOS) registrarCupons(window.CUPONS_PUBLICOS);
+    try {
+      if (typeof local !== 'undefined' && local) {
+        if (Array.isArray(local.cupons)) registrarCupons(local.cupons);
+        if (typeof local.cupons === 'function') {
+          Promise.resolve(local.cupons()).then(function (r) {
+            registrarCupons((r && (r.cupons || r)) || []);
+          }).catch(function () {});
+        }
+        if (local.dados && Array.isArray(local.dados.cupons)) registrarCupons(local.dados.cupons);
+      }
+    } catch (_) {}
+    try {
+      if (window.tremApi && typeof tremApi.cupons === 'function') {
+        Promise.resolve(tremApi.cupons()).then(function (r) {
+          registrarCupons((r && (r.cupons || r)) || []);
+        }).catch(function () {});
+      }
+    } catch (_) {}
+  }
+
+  function acharCupomNormalizado(codigo) {
+    var c = String(codigo || '').trim().toUpperCase();
+    if (!c) return null;
+    for (var i = 0; i < t5CuponsCache.length; i++) {
+      if (t5CuponsCache[i].codigo === c) return t5CuponsCache[i];
+    }
+    /* fallback nas fontes atuais */
+    var fontes = [];
+    if (window.CUPONS_PUBLICOS) fontes.push(window.CUPONS_PUBLICOS);
+    if (window.active && (active.cupons || active.coupons)) fontes.push(active.cupons || active.coupons);
+    if (typeof local !== 'undefined' && local && Array.isArray(local.cupons)) fontes.push(local.cupons);
+    for (var f = 0; f < fontes.length; f++) {
+      var arr = fontes[f];
+      if (!Array.isArray(arr)) continue;
+      for (var j = 0; j < arr.length; j++) {
+        var x = arr[j];
+        if (String(x.codigo || x.code || '').trim().toUpperCase() === c) {
+          registrarCupomNormalizado(x);
+          for (var k = 0; k < t5CuponsCache.length; k++) {
+            if (t5CuponsCache[k].codigo === c) return t5CuponsCache[k];
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   function calcSubtotal() {
     var c = window.cart || [], total = 0;
     for (var i = 0; i < c.length; i++) {
@@ -562,84 +670,179 @@
     }
     return total;
   }
-  function acharCupom(codigo) {
-    var c = String(codigo || '').trim().toUpperCase();
-    if (!c) return null;
-    var fontes = [];
-    if (window.CUPONS_PUBLICOS) fontes.push(window.CUPONS_PUBLICOS);
-    if (t5CuponsCache.length) fontes.push(t5CuponsCache);
-    if (window.active && (active.cupons || active.coupons)) fontes.push(active.cupons || active.coupons);
-    if (typeof local !== 'undefined' && local.cupons) fontes.push(local.cupons);
-    for (var f = 0; f < fontes.length; f++) {
-      var arr = fontes[f];
-      if (!Array.isArray(arr)) continue;
-      for (var i = 0; i < arr.length; i++) {
-        var x = arr[i];
-        if (String(x.codigo || x.code || '').trim().toUpperCase() === c) return x;
-      }
-    }
-    /* heurística de emergência para cupons percentuais óbvios tipo MAX10 / 10% */
-    var m = c.match(/(\d{1,2})\s*$/);
-    if (m) return { codigo: c, tipo: 'percentual', valor: Number(m[1]) };
-    if (/MAX/i.test(c)) return { codigo: c, tipo: 'percentual', valor: 10 };
-    return null;
-  }
+
   function calcularDesconto(cupom, subtotal) {
     if (!cupom || subtotal <= 0) return 0;
-    var raw = cupom.valor != null ? cupom.valor : (cupom.desconto != null ? cupom.desconto : cupom.value);
-    var tipo = String(cupom.tipo || cupom.type || '').toLowerCase();
-    var num = 0;
-    if (typeof raw === 'number') num = raw;
-    else {
-      var s = String(raw == null ? '' : raw).replace(/[^\d,.-]/g, '').replace(',', '.');
-      num = parseFloat(s);
-    }
-    if (!isFinite(num) || num <= 0) return 0;
-    var isPercent = tipo.indexOf('percent') >= 0 || tipo.indexOf('%') >= 0 || String(raw).indexOf('%') >= 0;
-    var desc = 0;
-    if (isPercent) {
-      if (num > 100) num = num / 100; /* ex: 1000 basis points -> 10% */
-      desc = subtotal * (num / 100);
-    } else {
-      desc = num / 100; /* fixo em centavos */
-    }
+    var desc = cupom.isPercent
+      ? (subtotal * (Number(cupom.percentual) || 0) / 100)
+      : (Number(cupom.reais) || 0);
     if (!isFinite(desc) || desc < 0) desc = 0;
     if (desc > subtotal) desc = subtotal;
     return desc;
   }
+
+  function codigoCupomAtivo() {
+    var a = String(window.cupomAplicado || '').trim().toUpperCase();
+    if (a) return a;
+    var b = String(window.codigoCupom || '').trim().toUpperCase();
+    var inp = $('ck-cupom');
+    if (inp && inp.value && inp.value.trim()) return inp.value.trim().toUpperCase();
+    return b;
+  }
+
   function sanitizarCupom() {
     var sub = calcSubtotal();
-    var cod = String(window.cupomAplicado || '').trim().toUpperCase();
+    var cod = codigoCupomAtivo();
     if (!cod) {
-      if (!isFinite(Number(window.cupomDesconto)) || Number(window.cupomDesconto) < 0) window.cupomDesconto = 0;
-      return;
+      var d0 = Number(window.cupomDesconto);
+      if (!isFinite(d0) || d0 < 0) window.cupomDesconto = 0;
+      return 0;
     }
-    var cup = acharCupom(cod);
+    var cup = acharCupomNormalizado(cod);
     if (cup) {
-      window.cupomDesconto = calcularDesconto(cup, sub);
-    } else {
-      var d = Number(window.cupomDesconto);
-      if (!isFinite(d) || d < 0) window.cupomDesconto = 0;
-      else if (sub > 0 && d > sub) window.cupomDesconto = sub;
+      var desc = calcularDesconto(cup, sub);
+      window.cupomDesconto = desc;
+      try {
+        if (typeof window.descontoCupom !== 'undefined') window.descontoCupom = desc;
+        if (typeof window.valorDesconto !== 'undefined') window.valorDesconto = desc;
+      } catch (_) {}
+      return desc;
     }
+    var d = Number(window.cupomDesconto);
+    if (!isFinite(d) || d < 0) { window.cupomDesconto = 0; d = 0; }
+    if (sub > 0 && d > sub) { window.cupomDesconto = sub; d = sub; }
+    return d;
   }
-  function corrigirTotalSeZero() {
-    var sub = calcSubtotal();
-    if (sub <= 0) return;
-    var desc = Number(window.cupomDesconto) || 0;
-    if (!isFinite(desc)) { desc = 0; window.cupomDesconto = 0; }
-    var cartSum = $('cart-sum');
-    if (cartSum && /R\$\s*0,00/.test(cartSum.textContent || '') && desc < sub) {
-      /* deixa o updateCart refazer se ainda estiver zerado */
-      var body = $('cart-body');
-      if (body && window.__t5OrigUpdateCart && !t5InUpdateCart) {
-        t5InUpdateCart = true;
-        try { window.__t5OrigUpdateCart(); } finally { t5InUpdateCart = false; }
+
+  /* ---- Pinta linhas Subtotal / Desconto / Total no cart-body ---- */
+  function normalizarTexto(t) {
+    return norm(String(t || '').replace(/[^a-zA-ZÀ-ÿ0-9 ]/g, ' ')).replace(/\s+/g, ' ').trim();
+  }
+  function labelDaRow(el) {
+    /* pega o primeiro filho de texto (label) da row */
+    if (!el) return '';
+    var clone = el.cloneNode(true);
+    var filhos = clone.querySelectorAll('b, strong, [class*="val"], [class*="price"], [class*="amount"]');
+    Array.prototype.forEach.call(filhos, function (f) {
+      if (/R\$\s*\d/.test(f.textContent || '')) f.remove();
+    });
+    return normalizarTexto(clone.textContent);
+  }
+  function acharRowsPorLabel(root, patterns) {
+    var out = [];
+    if (!root) return out;
+    var rows = root.querySelectorAll('.row, .line, .summary > div, .checkout-row, .totais > div, div');
+    Array.prototype.forEach.call(rows, function (r) {
+      if (r.children.length === 0) return;
+      var lab = labelDaRow(r);
+      if (!lab) return;
+      for (var i = 0; i < patterns.length; i++) {
+        if (patterns[i].test(lab)) { out.push(r); return; }
       }
+    });
+    return out;
+  }
+  function valorNaRow(row) {
+    if (!row) return null;
+    var cands = row.querySelectorAll('b, strong, span, div');
+    var best = null;
+    Array.prototype.forEach.call(cands, function (el) {
+      if (el.children.length > 0) return;
+      var t = String(el.textContent || '');
+      if (/R\$\s*[\d.,]+/.test(t)) best = el;
+    });
+    if (!best) {
+      /* fallback: qualquer filho com R$ */
+      Array.prototype.forEach.call(cands, function (el) {
+        var t = String(el.textContent || '');
+        if (/R\$\s*[\d.,]+/.test(t) && !best) best = el;
+      });
+    }
+    return best;
+  }
+  function lerEntregaDom(root) {
+    var fee = null;
+    var rows = acharRowsPorLabel(root, [/^entrega$/, /taxa de entrega/, /^frete$/]);
+    for (var i = 0; i < rows.length && fee === null; i++) {
+      var el = valorNaRow(rows[i]);
+      if (!el) continue;
+      var t = String(el.textContent || '');
+      if (/gratis|grátis|free/i.test(t)) { fee = 0; break; }
+      var m = t.match(/R\$\s*([\d.,]+)/i);
+      if (m) fee = parseNum(m[1]);
+    }
+    return fee;
+  }
+  function calcularFee() {
+    var cart = window.cart || [];
+    var fee = null;
+    try { fee = lerEntregaDom($('cart-body')); } catch (_) {}
+    if (fee === null && cart.length) {
+      var first = cart[0];
+      var sid = first.storeId != null ? first.storeId : (first.loja_id != null ? first.loja_id : null);
+      if (sid != null && Array.isArray(window.LOJAS)) {
+        for (var i = 0; i < window.LOJAS.length; i++) {
+          if (Number(window.LOJAS[i].id) === Number(sid)) { fee = Number(window.LOJAS[i].fee) || 0; break; }
+        }
+      }
+      if (fee === null && first.store && first.store.fee != null) fee = Number(first.store.fee) || 0;
+    }
+    return fee == null ? 0 : fee;
+  }
+
+  function pintarTotais() {
+    var body = $('cart-body'); if (!body) return;
+    var sub = calcSubtotal();
+    var desc = Number(window.cupomDesconto) || 0;
+    if (!isFinite(desc) || desc < 0) desc = 0;
+    if (desc > sub) desc = sub;
+    var fee = calcularFee();
+    var total = sub + fee - desc;
+    if (total < 0) total = 0;
+
+    /* Subtotal */
+    acharRowsPorLabel(body, [/^subtotal$/]).forEach(function (r) {
+      var el = valorNaRow(r); if (el) el.textContent = brl(sub);
+    });
+    /* Desconto */
+    acharRowsPorLabel(body, [/^desconto/, /cupom/]).forEach(function (r) {
+      var lab = labelDaRow(r);
+      if (/total/.test(lab)) return;
+      var el = valorNaRow(r);
+      if (!el) return;
+      el.textContent = desc > 0 ? '- ' + brl(desc) : brl(0);
+    });
+    /* Total */
+    acharRowsPorLabel(body, [/^total$/, /^total a pagar$/, /^total do pedido$/, /^valor total$/]).forEach(function (r) {
+      var el = valorNaRow(r);
+      if (el) el.textContent = brl(total);
+    });
+    /* Elementos com id que contenha total */
+    Array.prototype.forEach.call(body.querySelectorAll('[id]'), function (el) {
+      var id = String(el.id || '').toLowerCase();
+      if (id.indexOf('total') >= 0 && id.indexOf('subtotal') < 0) {
+        if (el.children.length === 0 && /R\$/i.test(el.textContent || '')) {
+          el.textContent = brl(total);
+        }
+      }
+    });
+    /* Botão de pagar/finalizar com R$ no texto */
+    Array.prototype.forEach.call(body.querySelectorAll('button, .btn'), function (b) {
+      var t = String(b.textContent || '');
+      if (!/R\$\s*[\d.,]+/.test(t)) return;
+      if (!/pagar|finalizar|pedir|confirmar/i.test(t)) return;
+      b.textContent = t.replace(/R\$\s*[\d.,]+/i, brl(total));
+    });
+    /* Barra inferior "Ver sacola" (cart-sum) */
+    var sum = $('cart-sum');
+    if (sum) {
+      /* A barra costuma mostrar soma dos itens; mantemos coerência com o total cobrado */
+      sum.textContent = brl(total);
     }
   }
+
   function ligarCupom() {
-    /* captura cupons do app para consulta local */
+    /* Captura setCupons para registrar cupons */
     var setCuponsOrig = window.setCupons;
     if (typeof setCuponsOrig === 'function' && !setCuponsOrig.__t5Cup) {
       var wrapSet = function (items) {
@@ -650,6 +853,7 @@
       window.setCupons = wrapSet;
     }
     if (Array.isArray(window.CUPONS_PUBLICOS)) registrarCupons(window.CUPONS_PUBLICOS);
+    coletarCuponsDeFontes();
 
     /* wrap updateCart */
     if (typeof window.updateCart === 'function' && !window.updateCart.__t5Cart) {
@@ -661,7 +865,9 @@
         try {
           sanitizarCupom();
           var r = origUpdate.apply(this, arguments);
-          corrigirTotalSeZero();
+          /* re-sanitiza caso o original tenha sobrescrito com valor errado */
+          sanitizarCupom();
+          pintarTotais();
           return r;
         } finally {
           t5InUpdateCart = false;
@@ -677,30 +883,88 @@
       var wrappedAplicar = function () {
         var inp = $('ck-cupom');
         if (inp && inp.value) window.codigoCupom = String(inp.value).trim().toUpperCase();
-        var r = origAplicar.apply(this, arguments);
+        var r;
+        try { r = origAplicar.apply(this, arguments); }
+        catch (_) { r = null; }
         function posFix() {
-          var cod = String(window.cupomAplicado || (inp && inp.value) || window.codigoCupom || '').trim().toUpperCase();
+          try { coletarCuponsDoDom(); } catch (_) {}
+          try { coletarCuponsDeFontes(); } catch (_) {}
+          var cod = codigoCupomAtivo();
           if (cod) {
-            var cup = acharCupom(cod);
+            var cup = acharCupomNormalizado(cod);
             if (cup) {
               window.cupomAplicado = cod;
+              window.codigoCupom = cod;
               sanitizarCupom();
+              /* re-renderiza com valor correto */
               if (window.__t5OrigUpdateCart && !t5InUpdateCart) {
                 t5InUpdateCart = true;
                 try { window.__t5OrigUpdateCart(); } finally { t5InUpdateCart = false; }
               }
+              sanitizarCupom();
+              pintarTotais();
             }
           }
         }
         posFix();
-        setTimeout(posFix, 50);
+        setTimeout(posFix, 60);
         setTimeout(posFix, 250);
-        setTimeout(posFix, 600);
+        setTimeout(posFix, 700);
+        setTimeout(posFix, 1500);
         return r;
       };
       wrappedAplicar.__t5Cup = true;
       window.aplicarCupomCheckout = wrappedAplicar;
     }
+
+    /* Observa cart-body para repintar quando abrir/mudar */
+    var cb = $('cart-body');
+    if (cb && !cb.__t5Obs) {
+      cb.__t5Obs = true;
+      var mo = new MutationObserver(function () {
+        if (t5InUpdateCart) return;
+        try {
+          sanitizarCupom();
+          pintarTotais();
+        } catch (_) {}
+      });
+      mo.observe(cb, { childList: true, subtree: true });
+    }
+  }
+
+  /* =====================================================================
+     7. RODAPÉ "Tem um comércio? [Cadastrar]"
+     ===================================================================== */
+  document.addEventListener('click', function (ev) {
+    if (!ev.target || !ev.target.closest) return;
+    var dentro = ev.target.closest('#seja-parceiro');
+    if (!dentro) return;
+    var b = ev.target.closest('button, a, [role="button"]');
+    if (!b) return;
+    var txt = norm(String(b.textContent || '').trim());
+    if (/cadastr/.test(txt) || /quero cadastr/.test(txt)) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      if (typeof window.abrirSolicitarAcesso === 'function') {
+        window.abrirSolicitarAcesso();
+      } else if (typeof window.openParceiros === 'function') {
+        window.openParceiros();
+        setTimeout(function () {
+          if (typeof window.abrirSolicitarAcesso === 'function') window.abrirSolicitarAcesso();
+        }, 60);
+      } else {
+        toast('Fale com o gestor para cadastrar sua loja.');
+      }
+    }
+  }, true);
+  var obsSeja = null;
+  function observarSejaParceiro() {
+    var alvo = $('seja-parceiro');
+    if (!alvo || obsSeja) return;
+    obsSeja = new MutationObserver(function () {
+      /* nada a fazer: o listener em capture já intercepta */
+    });
+    obsSeja.observe(alvo, { childList: true, subtree: true });
   }
 
   /* =====================================================================
@@ -772,6 +1036,18 @@
       window.openOrders = wrap;
     }
   }
+  function ligarRenderCupons() {
+    if (typeof window.renderCuponsPublicos === 'function' && !window.renderCuponsPublicos.__t5RC) {
+      var orig = window.renderCuponsPublicos;
+      var wrap = function () {
+        var r = orig.apply(this, arguments);
+        setTimeout(function () { try { injetarBotoesCopiar(); coletarCuponsDoDom(); } catch (_) {} }, 60);
+        return r;
+      };
+      wrap.__t5RC = true;
+      window.renderCuponsPublicos = wrap;
+    }
+  }
   window.t5FiltrarPedidos = function (f, btn) {
     var body = $('orders-body'); if (!body) return;
     Array.prototype.forEach.call(body.querySelectorAll('#t5-orders-chips .t5-filtro'), function (b) { b.classList.toggle('on', b === btn); });
@@ -795,21 +1071,26 @@
     ligarMultiLoja();
     ligarRenderAuth();
     ligarOpenOrders();
+    ligarRenderCupons();
     ligarCupom();
+    observarSejaParceiro();
     window.abrirMensagensApp = abrirMensagensApp;
   }
 
-  /* Executa agora, no DOMContentLoaded, no load e re-checa nos primeiros segundos */
   wrapAll();
   document.addEventListener('DOMContentLoaded', function () {
     wrapAll();
     observarSBody();
     observarAuthBody();
+    observarSejaParceiro();
+    try { coletarCuponsDoDom(); } catch (_) {}
   });
   window.addEventListener('load', function () {
     wrapAll();
     observarSBody();
     observarAuthBody();
+    observarSejaParceiro();
+    try { coletarCuponsDoDom(); } catch (_) {}
   });
   var t5Ticks = 0;
   var t5Timer = setInterval(function () {
