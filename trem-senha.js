@@ -1,143 +1,112 @@
-/* ======================================================================
-   trem-senha.js — Fluxo "Esqueci minha senha" no login
-   - Injeta o link "Esqueci minha senha" na tela de login (#auth-body)
-   - Abre modal com input de e-mail
-   - POST /api/auth/forgot-password
-   - Link recebido por e-mail abre reset.html?token=...
-   ====================================================================== */
+/* trem-senha.js — codigo de recuperacao (index, loja, gestor, entregador) */
 (function () {
   'use strict';
+  var pag = location.pathname.toLowerCase().replace(/\/+$/, '').replace(/\.html$/, '').split('/').pop();
+  var PAPEL = { loja: 'comerciante', entregador: 'entregador', gestor: 'gestor' }[pag] || 'cliente';
+  var TK = 'trem-token-v2:' + PAPEL, TICKET = 'trem-troca:' + PAPEL;
+  var $ = function (id) { return document.getElementById(id); };
+  var ler = function (k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
+  var gravar = function (k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (_) {} };
+  var fetchOriginal = window.fetch.bind(window);
 
-  function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function toast(m) {
-    if (typeof window.toast === 'function') return window.toast(m);
-    var t = document.createElement('div');
-    t.textContent = m;
-    t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:99999;font-size:14px';
-    document.body.appendChild(t);
-    setTimeout(function () { t.remove(); }, 3200);
-  }
-  function apiBase() {
-    return (typeof API_URL !== 'undefined' ? API_URL : (window.API_URL || '')) || '';
+  async function post(rota, corpo) {
+    var h = { 'Content-Type': 'application/json' };
+    if (ler(TK)) h.Authorization = 'Bearer ' + ler(TK);
+    var r = await fetchOriginal(API_URL + rota, { method: 'POST', headers: h, body: JSON.stringify(corpo) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível concluir.');
+    return d;
   }
 
-  /* -------- Modal -------- */
-  function abrirModalRecuperar() {
-    var old = $('t6-rec-modal'); if (old) old.remove();
+  /* janela simples: campos = [[id, rotulo, tipo]] */
+  function janela(titulo, texto, campos, botao, acao, fixa, aoFechar) {
     var o = document.createElement('div');
-    o.id = 't6-rec-modal';
-    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
-    o.style.cssText = 'position:fixed;inset:0;z-index:13000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
-    o.onclick = function (ev) { if (ev.target === o) o.remove(); };
-    o.innerHTML =
-      '<div style="background:var(--bg,#fff);color:var(--ink,#111);border-radius:22px;padding:22px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.4)">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">' +
-          '<h2 style="margin:0;font-size:20px">Recuperar senha</h2>' +
-          '<button type="button" id="t6-rec-x" style="border:0;background:#f3f3f3;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer">✕</button>' +
-        '</div>' +
-        '<p class="small" style="margin:0 0 14px;color:#666">Digite o e-mail cadastrado. Enviaremos um link para você criar uma nova senha.</p>' +
-        '<label class="label" for="t6-rec-email">E-mail</label>' +
-        '<input class="field" id="t6-rec-email" type="email" placeholder="voce@email.com" autocomplete="email" style="width:100%;box-sizing:border-box;min-height:48px;border-radius:12px">' +
-        '<button type="button" id="t6-rec-send" class="btn btn-primary btn-block" style="margin-top:14px">Enviar link de recuperação</button>' +
-        '<p class="small muted" style="margin:12px 0 0;text-align:center;font-size:12px">Você receberá um e-mail em até 5 minutos.</p>' +
-      '</div>';
+    o.style.cssText = 'position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<form style="background:#fff;color:#111;border-radius:18px;padding:20px;width:100%;max-width:400px;max-height:90vh;overflow:auto">' +
+      '<h2 style="margin:0 0 8px;font-size:19px">' + titulo + '</h2><p style="margin:0 0 12px;font-size:14px;line-height:1.5">' + texto + '</p>' +
+      campos.map(function (c) { return '<input data-c="' + c[0] + '" type="' + c[2] + '" placeholder="' + c[1] + '" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:13px;border:1px solid #ccc;border-radius:10px;font-size:16px;background:#fff;color:#111">'; }).join('') +
+      '<div data-erro style="color:#c62828;font-size:13px;min-height:18px"></div>' +
+      '<button type="submit" style="width:100%;padding:14px;border:0;border-radius:10px;background:#00A844;color:#fff;font-weight:700;font-size:15px">' + botao + '</button>' +
+      (fixa ? '' : '<button type="button" data-x style="width:100%;padding:10px;border:0;background:none;color:#555;margin-top:6px">Fechar</button>') + '</form>';
     document.body.appendChild(o);
-
-    o.querySelector('#t6-rec-x').onclick = function () { o.remove(); };
-    var btn = o.querySelector('#t6-rec-send');
-    var inp = o.querySelector('#t6-rec-email');
-    inp.focus();
-    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') btn.click(); });
-
-    btn.onclick = async function () {
-      var email = String(inp.value || '').trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        toast('Digite um e-mail válido.');
-        return;
-      }
-      btn.disabled = true; btn.textContent = 'Enviando...';
-      try {
-        var r = await fetch(apiBase() + '/api/auth/forgot-password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email })
-        });
-        /* Sucesso é sempre genérico por segurança (não revela se e-mail existe) */
-        toast('Se o e-mail estiver cadastrado, você receberá um link em instantes.');
-        o.remove();
-      } catch (e) {
-        toast('Não consegui falar com o servidor. Tente novamente.');
-        btn.disabled = false; btn.textContent = 'Enviar link de recuperação';
-      }
+    function fechar() { o.remove(); if (aoFechar) aoFechar(); }
+    if (!fixa) o.querySelector('[data-x]').onclick = fechar;
+    o.querySelector('form').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var v = {}, b = o.querySelector('[type=submit]');
+      o.querySelectorAll('[data-c]').forEach(function (i) { v[i.getAttribute('data-c')] = i.value; });
+      b.disabled = true;
+      try { await acao(v, o); } catch (e) { o.querySelector('[data-erro]').textContent = e.message; b.disabled = false; }
     };
   }
-  window.t6AbrirRecuperarSenha = abrirModalRecuperar;
 
-  /* -------- Injeta link na tela de login (#auth-body) -------- */
-  function injetarLink() {
-    var body = $('auth-body');
-    if (!body) return;
-    if (body.querySelector('#t6-rec-link')) return;
-    /* Só injeta quando estamos no modo login (não em cadastro) */
-    if (typeof window.authModo !== 'undefined' && window.authModo !== 'login') return;
-    if (window.authContaMode) return; /* já logado */
-    /* Procura o botão de entrar para colocar o link logo acima */
-    var alvo = null;
-    Array.prototype.forEach.call(body.querySelectorAll('button'), function (b) {
-      if (/entrar|acessar/i.test(String(b.textContent || ''))) alvo = b;
+  function mostrarCodigo(codigo, depois) {
+    janela('Guarde seu código', 'Anote ou tire um print. Ele vale <b>uma vez</b> e substitui o anterior. Não envie a ninguém, nem a quem disser ser do Trem de Tudo.<br><br><b style="display:block;text-align:center;font-size:22px;letter-spacing:2px">' + codigo + '</b>', [], 'Já guardei', async function (v, o) { o.remove(); if (depois) depois(); }, true);
+  }
+
+  function recuperar() {
+    janela('Esqueci minha senha', 'Informe seu WhatsApp e o código de recuperação.', [['whatsapp', 'WhatsApp com DDD', 'tel'], ['codigo', 'Código de recuperação', 'text']], 'Entrar', async function (v) {
+      var d = await post('/api/senha/recuperar', { app: PAPEL, whatsapp: v.whatsapp, codigo: v.codigo });
+      gravar(TK, d.token); gravar(TICKET, d.ticket); location.reload();
     });
+  }
+
+  function trocar() {
+    janela('Crie uma nova senha', 'Você entrou com o código. Defina a nova senha para continuar.', [['a', 'Nova senha (mín. 6)', 'password'], ['b', 'Repita a senha', 'password']], 'Salvar senha', async function (v, o) {
+      if (v.a !== v.b) throw new Error('As senhas não são iguais.');
+      var d = await post('/api/senha/nova', { ticket: ler(TICKET), senha_nova: v.a });
+      gravar(TICKET, ''); o.remove(); mostrarCodigo(d.codigo);
+    }, true);
+  }
+
+  function gerar() {
+    janela('Código de recuperação', 'Digite sua senha atual para gerar um código novo.', [['s', 'Senha atual', 'password']], 'Gerar código', async function (v, o) {
+      var d = await post('/api/senha/codigo', { senha_atual: v.s });
+      o.remove(); mostrarCodigo(d.codigo);
+    });
+  }
+
+  /* alteracao de Pix/link: o Worker responde 428 pedindo a senha */
+  window.fetch = async function (url, init) {
+    var r = await fetchOriginal(url, init);
+    if (r.status !== 428) return r;
+    var senha = await new Promise(function (ok) {
+      janela('Confirme sua senha', 'Você está alterando o Pix ou o link de pagamento.', [['s', 'Senha', 'password']], 'Confirmar', async function (v, o) { o.remove(); ok(v.s); }, false, function () { ok(''); });
+    });
+    if (!senha) return r;
+    var corpo = JSON.parse(init.body); corpo.senha_atual = senha;
+    return fetchOriginal(url, Object.assign({}, init, { body: JSON.stringify(corpo), signal: undefined }));
+  };
+
+  function botao(id, rotulo, acao) {
     var b = document.createElement('button');
-    b.type = 'button';
-    b.id = 't6-rec-link';
-    b.style.cssText = 'background:none;border:0;color:var(--brand,#00C853);font-weight:600;cursor:pointer;padding:8px 0;font-size:13px;text-align:center;width:100%;display:block';
-    b.textContent = 'Esqueci minha senha';
-    b.onclick = function (ev) { ev.preventDefault(); abrirModalRecuperar(); };
-    if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(b, alvo.nextSibling);
-    else body.appendChild(b);
+    b.type = 'button'; b.id = id; b.textContent = rotulo; b.onclick = acao;
+    b.style.cssText = 'display:block;width:100%;background:none;border:0;color:#00A844;font-weight:700;padding:12px;cursor:pointer;font-size:14px';
+    return b;
   }
 
-  /* -------- Reage a mudanças no #auth-body -------- */
-  var obs = null;
-  function observar() {
-    var body = $('auth-body');
-    if (!body || obs) { injetarLink(); return; }
-    obs = new MutationObserver(function () { injetarLink(); });
-    obs.observe(body, { childList: true, subtree: true });
-    injetarLink();
-  }
-
-  /* -------- Wrapper em renderAuth / openAuth -------- */
-  function wrapAuth() {
-    if (typeof window.renderAuth === 'function' && !window.renderAuth.__t6Senha) {
-      var orig = window.renderAuth;
-      var wrap = function () {
-        var r = orig.apply(this, arguments);
-        setTimeout(injetarLink, 30);
-        return r;
-      };
-      wrap.__t6Senha = true;
-      window.renderAuth = wrap;
+  function injetar() {
+    var senha = $('l-senha') || $('a-senha');
+    var cadastro = senha && senha.id === 'a-senha' && typeof authModo !== 'undefined' && authModo !== 'login';
+    if (senha && !cadastro && !$('tr-esqueci') && !ler(TK)) {
+      var alvo = senha.closest('.pw, .pw-wrap') || senha;
+      alvo.parentNode.insertBefore(botao('tr-esqueci', 'Esqueci minha senha', recuperar), alvo.nextSibling);
     }
-    if (typeof window.openAuth === 'function' && !window.openAuth.__t6Senha) {
-      var orig2 = window.openAuth;
-      var wrap2 = function () {
-        var r = orig2.apply(this, arguments);
-        setTimeout(injetarLink, 60);
-        setTimeout(injetarLink, 300);
-        return r;
-      };
-      wrap2.__t6Senha = true;
-      window.openAuth = wrap2;
+    if (!ler(TK) || $('tr-gerar')) return;
+    var caixa = PAPEL === 'comerciante' ? $('tab-ajustes') : PAPEL === 'entregador' ? $('tab-perfil') : null;
+    if (PAPEL === 'cliente' && typeof authContaMode !== 'undefined' && authContaMode) caixa = $('auth-body');
+    if (PAPEL === 'gestor') {
+      caixa = document.body;
+      var g = botao('tr-gerar', '🔑 Código de recuperação', gerar);
+      g.style.cssText += ';position:fixed;left:12px;bottom:12px;width:auto;z-index:900;background:#fff;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+      caixa.appendChild(g); return;
     }
+    if (caixa) caixa.appendChild(botao('tr-gerar', '🔑 Código de recuperação', gerar));
   }
 
-  wrapAuth();
-  document.addEventListener('DOMContentLoaded', function () { wrapAuth(); observar(); });
-  window.addEventListener('load', function () { wrapAuth(); observar(); });
-  var ticks = 0;
-  var timer = setInterval(function () {
-    wrapAuth(); observar();
-    if (++ticks > 25) clearInterval(timer);
-  }, 300);
+  function iniciar() {
+    if (ler(TICKET) && ler(TK)) trocar(); else gravar(TICKET, '');
+    setInterval(injetar, 700);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
