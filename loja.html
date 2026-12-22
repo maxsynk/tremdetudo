@@ -644,7 +644,7 @@ function pintarPedidos() {
     var rotuloAvancar = g.entrega === 'entrega' && g.status === 'Em Preparo' ? 'Aguardar entregador' : (proximoStatus === 'Concluído' ? 'Finalizar pedido' : 'Avançar');
     var bloquearAvancoLoja = g.entrega === 'entrega' && g.status === 'Em Preparo';
     if (g.entrega === 'entrega' && g.status === 'Em Preparo' && g.entregador_id) rotuloAvancar = 'Aguardando saída do entregador';
-    if (g.entrega === 'entrega' && g.status === 'Em Preparo' && !g.entregador_id) rotuloAvancar = 'Aguardando aceite do entregador';
+    if (g.entrega === 'entrega' && g.status === 'Em Preparo' && !g.entregador_id) rotuloAvancar = (g.pagamento !== 'Dinheiro' && g.pagamento_status !== 'confirmado') ? 'Confirme o pagamento para chamar o entregador' : 'Aguardando aceite do entregador';
     if (g.entrega === 'entrega' && g.status === 'Saiu para Entrega') rotuloAvancar = 'Em rota com entregador';
     if (g.entrega === 'entrega' && g.status === 'Concluído') rotuloAvancar = 'Concluído';
     var aguardandoEntregador = g.entrega === 'entrega' && (g.status === 'Em Preparo' || g.status === 'Saiu para Entrega');
