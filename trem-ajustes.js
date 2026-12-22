@@ -1157,7 +1157,7 @@
     ligarOpenOrders();
     ligarRenderCupons();
     ligarUsarCupom();
-    ligarCupom();
+    /* ligarCupom desativado: o index.html ja calcula o cupom */
     window.abrirMensagensApp = abrirMensagensApp;
   }
 

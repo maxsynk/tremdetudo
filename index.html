@@ -1684,14 +1684,14 @@ function renderCart() {
         '<button class="choice ' + (delivery === 'retirada' ? 'on' : '') + '" onclick="setDelivery(\'retirada\')">Retirar na loja</button>' +
       '</div>' +
       (delivery === 'entrega' ? '<input class="field" id="addr" style="margin-top:8px" value="' + esc(enderecoSalvoTexto()) + '" placeholder="Rua, numero e complemento" enterkeyhint="done" oninput="addrSalvo=this.value">' : '') + '</div>' +
-    payHtml(cart[0], Math.max(0,sub + fee - cupomDesconto)) +
+    payHtml(cart[0], Math.max(0,sub + fee - cupomDesconto/100)) +
     '<div class="card stack"><b>Cupom de desconto</b><div class="row"><input class="field grow" id="ck-cupom" maxlength="32" placeholder="Digite o código do cupom" value="' + esc(codigoCupom) + '" oninput="codigoCupom=this.value.toUpperCase();if(codigoCupom!==cupomAplicado){cupomAplicado=\'\';cupomDesconto=0}"><button class="btn btn-soft btn-sm" onclick="aplicarCupomCheckout()">Aplicar</button></div>'+(cupomAplicado?'<span class="xs" style="color:var(--brand)">Cupom '+esc(cupomAplicado)+' aplicado: −'+brl(cupomDesconto/100)+'</span>':'<span class="xs muted">Valide o cupom antes de pagar. O desconto vale sobre os produtos, não sobre a entrega.</span>')+'</div>' +
     '<div class="summary">' +
       '<div class="row between muted"><span>Subtotal</span><span>' + brl(sub) + '</span></div>' +
       '<div class="row between muted"><span>Entrega</span><span>' + (fee === 0 ? 'Gratis' : brl(fee)) + '</span></div>' +
-      (cupomDesconto?'<div class="row between muted"><span>Desconto</span><span>−'+brl(cupomDesconto/100)+'</span></div>':'')+'<div class="row between total"><span>Total</span><span>' + brl(Math.max(0,sub + fee-cupomDesconto)) + '</span></div></div>' +
-    '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : (pay === 'Dinheiro' ? 'Enviar pedido · '+brl(Math.max(0,sub+fee-cupomDesconto)) : 'Já paguei · '+brl(Math.max(0,sub+fee-cupomDesconto))+' e enviar pedido')) + '</button>' +
-    (cupomDesconto?'<p class="small muted center">Total cobrado após o cupom: <b>'+brl(Math.max(0,sub+fee-cupomDesconto))+'</b></p>':'') +
+      (cupomDesconto?'<div class="row between muted"><span>Desconto</span><span>−'+brl(cupomDesconto/100)+'</span></div>':'')+'<div class="row between total"><span>Total</span><span>' + brl(Math.max(0,sub + fee-cupomDesconto/100)) + '</span></div></div>' +
+    '<button class="btn btn-primary btn-block" onclick="sendOrder()">' + (aberto ? 'Adicionar ao pedido em aberto' : (pay === 'Dinheiro' ? 'Enviar pedido · '+brl(Math.max(0,sub+fee-cupomDesconto/100)) : 'Já paguei · '+brl(Math.max(0,sub+fee-cupomDesconto/100))+' e enviar pedido')) + '</button>' +
+    (cupomDesconto?'<p class="small muted center">Total cobrado após o cupom: <b>'+brl(Math.max(0,sub+fee-cupomDesconto/100))+'</b></p>':'') +
     '<p class="small muted center">Voce recebe um codigo de 4 digitos. Informe esse codigo na entrega.</p>';
   var a = $('addr');
   if (a) ligarEnter('addr', sendOrder);
