@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="light" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#00C853">
+<title>Redefinir senha | Trem de Tudo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="trem.css">
+<link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
+<style>
+  body{padding:0;margin:0;font-family:'Inter',sans-serif;background:linear-gradient(135deg,#E8FAF0,#D3F5E1);min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .reset-box{width:100%;max-width:420px;margin:20px;background:#fff;border-radius:22px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.15);text-align:center}
+  .reset-box img{width:min(180px,60vw);height:54px;object-fit:contain;margin-bottom:10px}
+  .reset-box h1{font-size:22px;margin:0 0 8px;color:#111}
+  .reset-box p{font-size:14px;color:#666;margin:0 0 20px;line-height:1.5}
+  .reset-box label{display:block;text-align:left;font-weight:700;font-size:13px;color:#111;margin:12px 0 6px}
+  .reset-box input{width:100%;box-sizing:border-box;min-height:48px;border:1px solid #ddd;border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit}
+  .reset-box input:focus{outline:none;border-color:#00C853}
+  .reset-box button{width:100%;margin-top:18px;min-height:50px;border:0;border-radius:12px;background:#00C853;color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+  .reset-box button:disabled{opacity:.7;cursor:wait}
+  .reset-box .msg{margin-top:12px;font-size:13px;min-height:18px}
+  .reset-box .msg.ok{color:#00A844}
+  .reset-box .msg.err{color:#D32F2F}
+  .reset-box a{display:inline-block;margin-top:16px;color:#00C853;font-weight:700;text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="reset-box">
+  <img src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo">
+  <h1>Redefinir senha</h1>
+  <p id="reset-intro">Crie uma nova senha para sua conta.</p>
+
+  <div id="reset-form" class="hidden" style="display:none">
+    <label for="nova-senha">Nova senha</label>
+    <input id="nova-senha" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+    <label for="conf-senha">Confirme a nova senha</label>
+    <input id="conf-senha" type="password" placeholder="Digite novamente" autocomplete="new-password">
+    <button id="btn-reset">Salvar nova senha</button>
+    <div id="reset-msg" class="msg"></div>
+  </div>
+
+  <a href="index.html">Voltar ao início</a>
+</div>
+
+<script>
+(function () {
+  var API_URL = window.API_URL || '';
+  var params = new URLSearchParams(location.search);
+  var token = params.get('token') || params.get('t') || '';
+
+  var form = document.getElementById('reset-form');
+  var intro = document.getElementById('reset-intro');
+  var msg = document.getElementById('reset-msg');
+  var btn = document.getElementById('btn-reset');
+  var inp1 = document.getElementById('nova-senha');
+  var inp2 = document.getElementById('conf-senha');
+
+  function showMsg(txt, cls) {
+    msg.textContent = txt;
+    msg.className = 'msg ' + (cls || '');
+  }
+
+  if (!token) {
+    intro.textContent = 'Link inválido ou expirado. Solicite uma nova recuperação de senha.';
+    return;
+  }
+
+  /* Valida token ao carregar (opcional mas recomendado) */
+  fetch(API_URL + '/api/auth/validar-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: token })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.valido) {
+      intro.textContent = 'Este link expirou ou é inválido. Solicite uma nova recuperação.';
+      return;
+    }
+    intro.textContent = 'Escolha uma nova senha para sua conta.';
+    form.style.display = 'block';
+  }).catch(function () {
+    /* Se o endpoint de validação não existir, assume válido e deixa o /reset responder */
+    form.style.display = 'block';
+  });
+
+  btn.onclick = async function () {
+    var s1 = String(inp1.value || '');
+    var s2 = String(inp2.value || '');
+    if (s1.length < 6) { showMsg('A senha precisa ter ao menos 6 caracteres.', 'err'); return; }
+    if (s1 !== s2) { showMsg('As senhas não coincidem.', 'err'); return; }
+    btn.disabled = true; btn.textContent = 'Salvando...';
+    try {
+      var r = await fetch(API_URL + '/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token, nova_senha: s1 })
+      });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) {
+        showMsg(d.erro || d.message || 'Não foi possível redefinir.', 'err');
+        btn.disabled = false; btn.textContent = 'Salvar nova senha';
+        return;
+      }
+      showMsg('Senha redefinida com sucesso! Redirecionando...', 'ok');
+      setTimeout(function () { location.href = 'index.html?senha_ok=1'; }, 1800);
+    } catch (e) {
+      showMsg('Erro de conexão. Tente novamente.', 'err');
+      btn.disabled = false; btn.textContent = 'Salvar nova senha';
+    }
+  };
+})();
+</script>
+</body>
+</html>
