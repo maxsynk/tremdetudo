@@ -197,9 +197,7 @@
       <section id="tab-avaliacoes" class="stack hidden"><h2 class="h2">Avaliações dos clientes</h2><div id="lista-avaliacoes-loja" class="stack"></div></section>
       <section id="tab-entregador" class="stack hidden"><div class="card stack"><h2 class="h2">Entregador da loja</h2><p class="small muted">Cadastre alguem para entregar so os pedidos da sua loja.</p><div id="e-form"></div><button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador da loja</button></div></section>
       <section id="tab-ajustes" class="stack hidden">
-        <div class="card">
-          <div class="row between"><div class="grow"><b>Aberta para pedidos</b><div class="small muted">O cliente so consegue pedir com a loja aberta.</div></div><button class="switch" id="sw-aberta" onclick="alternarAberta()" aria-label="Abrir ou fechar a loja"><b></b></button></div>
-        </div>
+        
 
         <div class="card stack">
           <h2 class="h2">Logo da loja</h2>
@@ -419,13 +417,13 @@ function pintarLoja() {
   else { av.textContent = String(LOJA.nome || 'T').trim().charAt(0).toUpperCase(); }
 
   var aberta = !!LOJA.aberta;
-  $('sw-aberta').classList.toggle('on', aberta);
   $('status').innerHTML =
     '<div class="row">' +
       '<div class="tile ' + (aberta ? 'ok' : 'bad') + '"><i class="fa-solid ' + (aberta ? 'fa-door-open' : 'fa-door-closed') + '"></i></div>' +
       '<div class="grow"><b>' + (aberta ? 'Loja aberta' : 'Loja fechada') + '</b>' +
       '<div class="small muted">' + (aberta ? 'Aparecendo na lista e recebendo pedidos' : 'Abra para receber pedidos') + '</div></div>' +
       '<span class="tag ' + (LOJA.plano === 'destaque' ? 'brand' : '') + '">' + (LOJA.plano === 'destaque' ? 'Destaque' : 'Basico') + '</span>' +
+      '<button class="switch ' + (aberta ? 'on' : '') + '" id="sw-aberta" onclick="alternarAberta()" aria-label="Abrir ou fechar a loja"><b></b></button>' +
     '</div>';
 
   $('r-taxa').value = tremReais(LOJA.taxa_entrega_centavos).toFixed(2);
@@ -1212,6 +1210,7 @@ async function excluirEntregador(id) {
 </script>
 
 <script src="trem-cupom-editar.js"></script>
+<script src="trem-cupons.js"></script>
 <script src="trem-loja-extras.js"></script>
 <script src="trem-loja-pagamento.js"></script>
 </body>

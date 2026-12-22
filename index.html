@@ -978,7 +978,7 @@ function renderAuth() {
     cad = '<div class="notice"><i class="fa-solid fa-id-card"></i><div><b>Cadastro completo.</b> Nome como no documento, telefone, CPF e endereço de entrega (rua, número, complemento, bairro, cidade, UF e ponto de referência).</div></div>' +
       '<div><label class="label" for="a-nome">Nome completo (como no documento)</label><input id="a-nome" class="field" placeholder="Nome e sobrenome" autocomplete="name" enterkeyhint="next"></div>' +
       '<div><label class="label" for="a-cpf">CPF</label><input id="a-cpf" class="field" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off" enterkeyhint="next"></div>' +
-      '<div><label class="label" for="a-email">E-mail <span class="muted xs">(opcional)</span></label><input id="a-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email" enterkeyhint="next"></div>';
+      '<div><label class="label" for="a-email">E-mail <span class="muted xs">(obrigatório, para recuperar a senha)</span></label><input id="a-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email" enterkeyhint="next"></div>';
     cad += hasCad ? TremCad.enderecoHTML('a', { semReferencia:false }) : '<div><label class="label">Rua, número, complemento</label><input id="a-endereco" class="field" placeholder="Rua, 142 - Apto 201" enterkeyhint="done"></div>';
     cad += '<div class="row"><div class="grow"><label class="label" for="a-cor">Cor da casa / portão (opcional)</label><input id="a-cor" class="field" placeholder="Portão azul" maxlength="60"></div><div class="grow"><label class="label" for="a-obs">Observação (opcional)</label><input id="a-obs" class="field" placeholder="Ex.: tocar interfone" maxlength="120"></div></div>';
   }
@@ -1611,7 +1611,7 @@ async function confirmBooking() {
 /* ===================== SACOLA ===================== */
 function pedidoAbertoDa(lojaId) {
   return MEUS_PEDIDOS.find(function (p) {
-    return Number(p.loja_id || p.storeId) === Number(lojaId) && p.status !== 'Concluído' && p.status !== 'Cancelado';
+    return Number(p.loja_id || p.storeId) === Number(lojaId) && p.status !== 'Concluído' && p.status !== 'Cancelado' && p.status !== 'Saiu para Entrega';
   }) || null;
 }
 
@@ -1786,7 +1786,7 @@ async function sendOrder() {
 }
 
 /* ===================== MEUS PEDIDOS ===================== */
-function openOrders() { $('orders-dot').classList.add('hidden'); $('orders-ov').classList.remove('hidden'); renderOrders(); }
+function openOrders() { verFinalizados = false; $('orders-dot').classList.add('hidden'); $('orders-ov').classList.remove('hidden'); renderOrders(); }
 function closeOrders() { $('orders-ov').classList.add('hidden'); }
 var _ordersRefreshBusy = false;
 setInterval(function () {
@@ -1822,7 +1822,7 @@ function cartaoPedido(o) {
     '<div class="row between sep"><span class="muted small">' + esc(pagTxt(o)) + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
     (o.status === 'Cancelado' ? '<div class="x muted center" style="margin-top:10px">Pedido cancelado.</div>' : (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div><div class="row" style="margin-top:8px"><button class="btn btn-soft btn-sm grow" onclick="avaliarPedidoCliente(' + o.id + ')"><i class="fa-solid fa-star"></i> Avaliar</button><button class="btn btn-ghost btn-sm grow" onclick="relatarProblemaPedido(' + o.id + ')"><i class="fa-solid fa-life-ring"></i> Relatar problema</button></div>'
          : '<div class="stack" style="margin-top:10px">' +
-           '<button class="btn btn-soft btn-block btn-sm" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>' +
+           (o.status === 'Saiu para Entrega' ? '<button class="btn btn-soft btn-block btn-sm" disabled style="opacity:.5">Pedido a caminho: não aceita mais itens</button>' : '<button class="btn btn-soft btn-block btn-sm" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>') +
            ((o.status === 'Novo Pedido' || o.status === 'Em Preparo') ? '<button class="btn btn-soft btn-block btn-sm" onclick="editarPedidoCliente(' + o.id + ')">Alterar endereço ou instruções</button><button class="btn btn-perigo btn-block btn-sm" onclick="cancelarPedidoCliente(' + o.id + ')">Cancelar pedido</button>' : '') +
          '</div>')) +
   '</div>';
@@ -1867,6 +1867,8 @@ async function editarPedidoCliente(id) {
   } catch (e) { toast(e.message || 'Não foi possível atualizar o pedido.'); }
 }
 
+var verFinalizados = false;
+function filtroPedido(o) { return verFinalizados === (o.status === 'Concluído' || o.status === 'Cancelado'); }
 async function renderOrders() {
   var box = $('orders-body');
   box.innerHTML = '<p class="small muted">Carregando...</p>';
@@ -1883,7 +1885,8 @@ async function renderOrders() {
     var dataBR = function (iso) { return (iso && iso.indexOf('-') > 0) ? iso.split('-').reverse().join('/') : esc(iso || ''); };
     box.innerHTML =
       '<div class="h2">Compras</div>' +
-      (MEUS_PEDIDOS.length ? MEUS_PEDIDOS.map(cartaoPedido).join('') : '<p class="small muted">Voce ainda nao fez pedidos.</p>') +
+      '<button class="btn btn-soft btn-block btn-sm" onclick="verFinalizados=!verFinalizados;renderOrders()">' + (verFinalizados ? 'Voltar aos pedidos em aberto' : 'Pedidos finalizados') + '</button>' +
+      (MEUS_PEDIDOS.filter(filtroPedido).map(cartaoPedido).join('') || '<p class="small muted">' + (verFinalizados ? 'Nenhum pedido finalizado.' : 'Nenhum pedido em aberto.') + '</p>') +
       '<div class="h2" style="margin-top:8px">Horarios marcados</div>' +
       (marcados.length ? marcados.map(function (a) {
         return '<div class="card row between"><div><b>' + esc(a.loja_nome) + '</b><div class="small muted">' + esc(a.servico_nome || '') + '</div><div class="small bold">' + dataBR(a.dia) + ' as ' + esc(a.horario) + '</div></div><span class="tag ok">' + esc(a.status) + '</span></div>';

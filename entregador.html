@@ -105,7 +105,7 @@
             <div class="fgrp" id="g-nasc"><label>Nascimento</label><input id="c-nasc" class="field" type="date"><span class="msg">Precisa ter 18 anos ou mais.</span></div>
           </div>
           <div class="fgrp" id="g-wa"><label>WhatsApp</label><input id="c-wa" class="field" inputmode="numeric" placeholder="DDD + número" maxlength="11" autocomplete="tel"><span class="msg">Digite DDD + número (10 ou 11 dígitos).</span></div>
-          <div class="fgrp" id="g-email"><label>E-mail <span class="opt">(opcional)</span></label><input id="c-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email"><span class="msg">E-mail inválido.</span></div>
+          <div class="fgrp" id="g-email"><label>E-mail <span class="opt">(obrigatório)</span></label><input id="c-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email"><span class="msg">E-mail inválido.</span></div>
           <div class="fgrp" id="g-bairro"><label>Bairro onde vai rodar</label><select id="c-bairro" class="field"></select><span class="msg">Escolha o bairro.</span></div>
           <div class="fgrp" id="g-senha"><label>Senha</label><div class="pw"><input id="c-senha" class="field" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"><button type="button" onclick="verSenha('c-senha',this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button></div><span class="msg">A senha precisa ter 6 caracteres ou mais.</span></div>
           <div class="fgrp" id="g-senha2"><label>Repita a senha</label><input id="c-senha2" class="field" type="password" placeholder="Digite de novo" autocomplete="new-password"><span class="msg">As senhas não conferem.</span></div>
@@ -557,7 +557,7 @@
       var wa = apenasDigitos(document.getElementById('c-wa').value);
       chk('g-wa', wa.length === 10 || wa.length === 11);
       var em = document.getElementById('c-email').value.trim();
-      chk('g-email', !em || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em));
+      chk('g-email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em));
       chk('g-bairro', !!Number(document.getElementById('c-bairro').value));
       chk('g-senha', document.getElementById('c-senha').value.length >= 6);
       chk('g-senha2', document.getElementById('c-senha2').value === document.getElementById('c-senha').value && !!document.getElementById('c-senha2').value);
