@@ -879,6 +879,12 @@
     }
   }
 
+  function botaoLoja(c) {
+    var destino = c.loja_endereco || c.loja_gps;
+    if (!destino) return '<p class="xs muted" style="margin-top:8px">Loja sem endereco cadastrado.</p>';
+    return (c.loja_endereco ? '<p class="small muted"><i class="fa-solid fa-store"></i> Coleta: ' + (typeof esc==='function'?esc(c.loja_endereco):c.loja_endereco) + '</p>' : '') +
+      '<a class="btn btn-soft btn-sm btn-block" style="margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destino) + '"><i class="fa-solid fa-store"></i> 1. Ir ate a loja</a>';
+  }
   function botoesMapa(c) {
     var txt = (c.endereco || '') + ((c.referencia || c.endereco_ref) ? ' perto de ' + (c.referencia || c.endereco_ref) : '');
     if (!txt.trim()) return '';
@@ -902,7 +908,7 @@
         ((c.referencia || c.endereco_ref) ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.referencia || c.endereco_ref):(c.referencia || c.endereco_ref)) + '</p>' : '') +
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
         (c.distancia_km != null ? '<p class="small"><i class="fa-solid fa-route"></i> Loja a ' + c.distancia_km.toFixed(1) + ' km de voce (linha reta)</p>' : '') +
-        botoesMapa(c) +
+        botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
         '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">Aceitar corrida</button>' +
       '</div>';
     }).join('');
@@ -957,7 +963,7 @@
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
         (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
-        botoesMapa(c) +
+        botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
         (entregue ? '' :
           '<div class="codigo-box">' +
             '<div><div class="xs muted">Codigo do cliente</div><b class="small">Peca os 4 digitos na porta</b></div>' +

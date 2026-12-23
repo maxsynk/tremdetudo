@@ -1218,6 +1218,7 @@ async function excluirEntregador(id) {
 function salvarLocalLoja() {
   if (!navigator.geolocation) return toast('Este aparelho nao informa a localizacao.');
   navigator.geolocation.getCurrentPosition(function (g) {
+    if (g.coords.accuracy > 100) return toast('Localizacao imprecisa. Use o celular, com GPS ligado, dentro da loja.');
     api.ir('/api/comerciante/local', { method:'POST', body:{ lat:g.coords.latitude, lng:g.coords.longitude } })
       .then(function () { toast('Localizacao da loja salva.'); }).catch(function (e) { toast(e.message); });
   }, function () { toast('Permita o acesso a localizacao.'); }, { enableHighAccuracy:true, timeout:15000 });
