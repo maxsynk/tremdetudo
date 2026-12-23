@@ -901,6 +901,7 @@
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
         ((c.referencia || c.endereco_ref) ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.referencia || c.endereco_ref):(c.referencia || c.endereco_ref)) + '</p>' : '') +
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
+        (c.distancia_km != null ? '<p class="small"><i class="fa-solid fa-route"></i> Loja a ' + c.distancia_km.toFixed(1) + ' km de voce (linha reta)</p>' : '') +
         botoesMapa(c) +
         '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">Aceitar corrida</button>' +
       '</div>';
@@ -1084,5 +1085,17 @@
 })();
 </script>
 
+<script>
+(function () {
+  function enviar() {
+    if (document.hidden || !navigator.geolocation || !window.api || !api.on() || !api.temToken()) return;
+    navigator.geolocation.getCurrentPosition(function (g) {
+      api.ir('/api/entregador/local', { method:'POST', body:{ lat:g.coords.latitude, lng:g.coords.longitude } }).catch(function () {});
+    }, function () {}, { maximumAge:30000, timeout:10000 });
+  }
+  setTimeout(enviar, 3000); setInterval(enviar, 60000);
+  document.addEventListener('visibilitychange', enviar);
+})();
+</script>
 </body>
 </html>

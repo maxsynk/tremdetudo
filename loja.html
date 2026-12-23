@@ -195,7 +195,7 @@
       </section>
 
       <section id="tab-avaliacoes" class="stack hidden"><h2 class="h2">Avaliações dos clientes</h2><div id="lista-avaliacoes-loja" class="stack"></div></section>
-      <section id="tab-entregador" class="stack hidden"><div class="card stack"><h2 class="h2">Entregador da loja</h2><p class="small muted">Cadastre alguem para entregar so os pedidos da sua loja.</p><div id="e-form"></div><button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador da loja</button></div></section>
+      <section id="tab-entregador" class="stack hidden"><button class="btn btn-soft btn-block" onclick="salvarLocalLoja()"><i class="fa-solid fa-location-dot"></i> Salvar localização da loja (toque estando na loja)</button><div class="card stack"><h2 class="h2">Entregador da loja</h2><p class="small muted">Cadastre alguem para entregar so os pedidos da sua loja.</p><div id="e-form"></div><button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador da loja</button></div></section>
       <section id="tab-ajustes" class="stack hidden">
         
 
@@ -643,7 +643,7 @@ function pintarPedidos() {
     var rotuloAvancar = g.entrega === 'entrega' && g.status === 'Em Preparo' ? 'Aguardar entregador' : (proximoStatus === 'Concluído' ? 'Finalizar pedido' : 'Avançar');
     var bloquearAvancoLoja = g.entrega === 'entrega' && g.status === 'Em Preparo';
     if (g.entrega === 'entrega' && g.status === 'Em Preparo' && g.entregador_id) rotuloAvancar = 'Aguardando saída do entregador';
-    if (g.entrega === 'entrega' && g.status === 'Em Preparo' && !g.entregador_id) rotuloAvancar = (g.pagamento !== 'Dinheiro' && g.pagamento_status !== 'confirmado') ? 'Confirme o pagamento para chamar o entregador' : 'Aguardando aceite do entregador';
+    if (g.entrega === 'entrega' && g.status === 'Em Preparo' && !g.entregador_id) rotuloAvancar = (g.pagamento !== 'Dinheiro' && g.pag_status !== 'confirmado') ? 'Confirme o pagamento para chamar o entregador' : 'Aguardando aceite do entregador';
     if (g.entrega === 'entrega' && g.status === 'Saiu para Entrega') rotuloAvancar = 'Em rota com entregador';
     if (g.entrega === 'entrega' && g.status === 'Concluído') rotuloAvancar = 'Concluído';
     var aguardandoEntregador = g.entrega === 'entrega' && (g.status === 'Em Preparo' || g.status === 'Saiu para Entrega');
@@ -1213,5 +1213,14 @@ async function excluirEntregador(id) {
 <script src="trem-cupons.js"></script>
 <script src="trem-loja-extras.js"></script>
 <script src="trem-loja-pagamento.js"></script>
+<script>
+function salvarLocalLoja() {
+  if (!navigator.geolocation) return toast('Este aparelho nao informa a localizacao.');
+  navigator.geolocation.getCurrentPosition(function (g) {
+    api.ir('/api/comerciante/local', { method:'POST', body:{ lat:g.coords.latitude, lng:g.coords.longitude } })
+      .then(function () { toast('Localizacao da loja salva.'); }).catch(function (e) { toast(e.message); });
+  }, function () { toast('Permita o acesso a localizacao.'); }, { enableHighAccuracy:true, timeout:15000 });
+}
+</script>
 </body>
 </html>
