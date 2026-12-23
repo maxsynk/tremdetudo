@@ -195,8 +195,9 @@
       </section>
 
       <section id="tab-avaliacoes" class="stack hidden"><h2 class="h2">Avaliações dos clientes</h2><div id="lista-avaliacoes-loja" class="stack"></div></section>
-      <section id="tab-entregador" class="stack hidden"><button class="btn btn-soft btn-block" onclick="salvarLocalLoja()"><i class="fa-solid fa-location-dot"></i> Salvar localização da loja (toque estando na loja)</button><div class="card stack"><h2 class="h2">Entregador da loja</h2><p class="small muted">Cadastre alguem para entregar so os pedidos da sua loja.</p><div id="e-form"></div><button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador da loja</button></div></section>
+      <section id="tab-entregador" class="stack hidden"><div class="card stack"><h2 class="h2">Entregador da loja</h2><p class="small muted">Cadastre alguem para entregar so os pedidos da sua loja.</p><div id="e-form"></div><button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador da loja</button></div></section>
       <section id="tab-ajustes" class="stack hidden">
+        <div class="card stack"><h2 class="h2">Dados da loja</h2><p class="small muted">O gestor recebe um aviso com o que mudou.</p><label class="small">Nome da loja *<input id="dl-nome" class="field" maxlength="80" ></label><label class="small">Categoria *<input id="dl-categoria" class="field" maxlength="40" ></label><label class="small">Razão social<input id="dl-razao_social" class="field" maxlength="120" ></label><label class="small">CPF ou CNPJ *<input id="dl-documento" class="field" maxlength="18" ></label><label class="small">Inscrição estadual<input id="dl-inscricao_estadual" class="field" maxlength="20" ></label><label class="small">Nome do responsável *<input id="dl-responsavel" class="field" maxlength="100" ></label><label class="small">E-mail *<input id="dl-email" class="field" maxlength="120" type="email"></label><label class="small">Telefone / WhatsApp *<input id="dl-telefone" class="field" maxlength="20" inputmode="tel"></label><label class="small">Outro telefone<input id="dl-telefone2" class="field" maxlength="20" inputmode="tel"></label><label class="small">Instagram<input id="dl-instagram" class="field" maxlength="60" ></label><label class="small">Site<input id="dl-site" class="field" maxlength="120" ></label><label class="small">CEP *<input id="dl-cep" class="field" maxlength="9" inputmode="numeric"></label><label class="small">Rua *<input id="dl-rua" class="field" maxlength="120" ></label><label class="small">Número *<input id="dl-numero" class="field" maxlength="10" ></label><label class="small">Complemento<input id="dl-complemento" class="field" maxlength="60" ></label><label class="small">Bairro *<select id="dl-bairro_id" class="field"></select></label><label class="small">Cidade *<input id="dl-cidade" class="field" maxlength="80" ></label><label class="small">Estado (UF) *<input id="dl-uf" class="field" maxlength="2" ></label><label class="small">Ponto de referência<input id="dl-referencia" class="field" maxlength="120" ></label><p class="small muted">* obrigatório</p><button class="btn btn-primary btn-block" id="dl-salvar" onclick="salvarDadosLoja()" disabled>Salvar dados</button><button class="btn btn-soft btn-block" onclick="salvarLocalLoja()"><i class="fa-solid fa-location-dot"></i> Salvar localizacao (toque estando na loja)</button></div>
         
 
         <div class="card stack">
@@ -1221,6 +1222,42 @@ function salvarLocalLoja() {
       .then(function () { toast('Localizacao da loja salva.'); }).catch(function (e) { toast(e.message); });
   }, function () { toast('Permita o acesso a localizacao.'); }, { enableHighAccuracy:true, timeout:15000 });
 }
+</script>
+<script>
+var DL_CAMPOS = ['nome', 'categoria', 'razao_social', 'documento', 'inscricao_estadual', 'responsavel', 'email', 'telefone', 'telefone2', 'instagram', 'site', 'cep', 'rua', 'numero', 'complemento', 'cidade', 'uf', 'referencia', 'bairro_id'];
+function carregarDadosLoja() {
+  var botao = document.getElementById('dl-salvar');
+  botao.disabled = true;
+  Promise.all([api.ir('/api/comerciante/dados'), api.ir('/api/bairros')]).then(function (r) {
+    var sel = document.getElementById('dl-bairro_id');
+    sel.innerHTML = '';
+    (r[1].bairros || []).forEach(function (b) { sel.add(new Option(b.nome, b.id)); });
+    DL_CAMPOS.forEach(function (k) { document.getElementById('dl-' + k).value = r[0].dados[k] || ''; });
+    botao.disabled = false;
+  }).catch(function (e) { toast(e.message); });
+}
+function salvarDadosLoja() {
+  var d = {};
+  DL_CAMPOS.forEach(function (k) { d[k] = document.getElementById('dl-' + k).value.trim(); });
+  api.ir('/api/comerciante/dados', { method:'POST', body:d }).then(function (r) {
+    toast(r.alterado ? 'Dados salvos. O gestor foi avisado.' : 'Nada mudou.');
+  }).catch(function (e) { toast(e.message); });
+}
+/* cadastro incompleto: leva a loja direto ao formulario, uma vez */
+var dlConferido = false, dlPintar = pintarLoja;
+pintarLoja = function () {
+  dlPintar.apply(this, arguments);
+  if (dlConferido || !window.api || !api.temToken()) return;
+  dlConferido = true;
+  api.ir('/api/comerciante/dados').then(function (r) {
+    if (r.completo) return;
+    trocarTab('ajustes'); carregarDadosLoja();
+    toast('Complete os dados da loja (campos com *).');
+  }).catch(function () { dlConferido = false; });
+};
+document.addEventListener('click', function (ev) {
+  if (ev.target.closest('[data-tab="ajustes"]') && window.api && api.temToken()) carregarDadosLoja();
+});
 </script>
 </body>
 </html>
